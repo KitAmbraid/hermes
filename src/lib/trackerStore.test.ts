@@ -31,6 +31,29 @@ const baseView: TrackerView = {
         },
       ],
     },
+    {
+      id: "zenith",
+      label: "Zenith",
+      locked: true,
+      perVariant: [
+        {
+          variantId: "PLD",
+          progress: { done: 0, total: 1 },
+          objectives: [
+            {
+              id: "zenith_weapon",
+              label: "Upgrade to Zenith",
+              kind: "check",
+              value: 0,
+              target: null,
+              costs: [],
+              groupId: null,
+              groupLabel: null,
+            },
+          ],
+        },
+      ],
+    },
   ],
 };
 
@@ -68,6 +91,7 @@ describe("createTrackerStore", () => {
     await store.update("PLD", "relic", null, "broken_weapon", 1);
 
     expect(store.view?.stages[0]).toEqual(updatedStage);
+    expect(store.view?.stages[1]).toEqual(baseView.stages[1]);
     expect(store.error).toBeNull();
   });
 
@@ -77,6 +101,8 @@ describe("createTrackerStore", () => {
 
     const store = createTrackerStore("t1");
     await store.load();
+    expect(store.view).toEqual(baseView);
+
     await store.update("PLD", "relic", null, "broken_weapon", 2);
 
     expect(store.error).toContain("exceeds target");
