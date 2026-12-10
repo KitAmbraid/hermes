@@ -142,4 +142,92 @@ mod tests {
         let yaml = "pack: bad\nversion: 1\nslot_rule: something_else\nvariants: []\nstages: []\n";
         assert!(serde_yaml::from_str::<Pack>(yaml).is_err());
     }
+
+    #[test]
+    fn resolves_indexed_and_named_template_paths() {
+        let mut attrs = HashMap::new();
+        attrs.insert(
+            "relic".to_string(),
+            serde_json::json!({
+                "base_weapon": "Aeolian Scimitar",
+                "beastmen": ["Zahar'ak Lancer", "Zahar'ak Pugilist", "Zahar'ak Thaumaturge"]
+            }),
+        );
+
+        assert_eq!(
+            resolve_template("{relic.beastmen[0]}", &attrs),
+            "Zahar'ak Lancer"
+        );
+        assert_eq!(
+            resolve_template("Hand in {relic.base_weapon} with materia", &attrs),
+            "Hand in Aeolian Scimitar with materia"
+        );
+        assert_eq!(resolve_template("Chimera trial", &attrs), "Chimera trial");
+    }
+
+    #[test]
+    fn leaves_unresolvable_paths_untouched() {
+        let attrs = HashMap::new();
+        assert_eq!(resolve_template("{relic.beastmen[0]}", &attrs), "{relic.beastmen[0]}");
+    }
+}
+
+pub fn resolve_template(template: &str, attrs: &HashMap<String, Value>) -> String {
+    let mut result = String::new();
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        result.push_str(&rest[..start]);
+        rest = &rest[start + 1..];
+        match rest.find('}') {
+            Some(end) => {
+                let path = &rest[..end];
+                match lookup_path(attrs, path) {
+                    Some(resolved) => result.push_str(&resolved),
+                    None => {
+                        result.push('{');
+                        result.push_str(path);
+                        result.push('}');
+                    }
+                }
+                rest = &rest[end + 1..];
+            }
+            None => {
+                result.push('{');
+                break;
+            }
+        }
+    }
+    result.push_str(rest);
+    result
+}
+
+fn lookup_path(attrs: &HashMap<String, Value>, path: &str) -> Option<String> {
+    let mut tokens: Vec<String> = Vec::new();
+    for segment in path.split('.') {
+        match segment.find('[') {
+            Some(bracket_pos) => {
+                let (name, rest) = segment.split_at(bracket_pos);
+                tokens.push(name.to_string());
+                tokens.push(rest.trim_start_matches('[').trim_end_matches(']').to_string());
+            }
+            None => tokens.push(segment.to_string()),
+        }
+    }
+
+    let mut current: Option<&Value> = None;
+    for (i, token) in tokens.iter().enumerate() {
+        current = if i == 0 {
+            attrs.get(token.as_str())
+        } else if let Ok(idx) = token.parse::<usize>() {
+            current.and_then(|v| v.as_array()).and_then(|a| a.get(idx))
+        } else {
+            current.and_then(|v| v.as_object()).and_then(|o| o.get(token))
+        };
+        current?;
+    }
+
+    current.map(|v| match v {
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    })
 }
