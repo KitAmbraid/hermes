@@ -1,0 +1,280 @@
+use crate::pack::{resolve_template, Objective, ObjectiveKind, Pack, Stage, Variant};
+use serde::Serialize;
+use std::collections::HashMap;
+
+type ProgressMap = HashMap<(String, String, String, String), i64>;
+
+#[derive(Debug, Serialize, Clone)]
+pub struct Fraction {
+    pub done: u32,
+    pub total: u32,
+}
+
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct CostLine {
+    pub label: String,
+    pub qty: u32,
+}
+
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ObjectiveView {
+    pub id: String,
+    pub label: String,
+    pub kind: ObjectiveKind,
+    pub value: u32,
+    pub target: Option<u32>,
+    pub costs: Vec<CostLine>,
+    pub group_id: Option<String>,
+    pub group_label: Option<String>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct VariantStageProgress {
+    pub variant_id: String,
+    pub progress: Fraction,
+    pub objectives: Vec<ObjectiveView>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct StageView {
+    pub id: String,
+    pub label: String,
+    pub locked: bool,
+    pub per_variant: Vec<VariantStageProgress>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct VariantSummary {
+    pub id: String,
+    pub label: String,
+}
+
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct TrackerView {
+    pub id: String,
+    pub pack_id: String,
+    pub variants: Vec<VariantSummary>,
+    pub stages: Vec<StageView>,
+}
+
+fn is_complete(objective: &ObjectiveView) -> bool {
+    match objective.target {
+        Some(target) => objective.value >= target,
+        None => objective.value >= 1,
+    }
+}
+
+fn build_objective_view(
+    objective: &Objective,
+    variant: &Variant,
+    variant_id: &str,
+    stage_id: &str,
+    group_id: Option<&str>,
+    group_label: Option<&str>,
+    progress: &ProgressMap,
+) -> ObjectiveView {
+    let label = resolve_template(&objective.name, &variant.attrs);
+    let key = (
+        variant_id.to_string(),
+        stage_id.to_string(),
+        group_id.unwrap_or("").to_string(),
+        objective.id.clone(),
+    );
+    let value = progress.get(&key).copied().unwrap_or(0) as u32;
+    let target = match objective.kind {
+        ObjectiveKind::Check => None,
+        ObjectiveKind::Counter | ObjectiveKind::Gauge => objective.target,
+    };
+
+    ObjectiveView {
+        id: objective.id.clone(),
+        label,
+        kind: objective.kind,
+        value,
+        target,
+        costs: objective
+            .costs
+            .iter()
+            .map(|c| CostLine {
+                label: c.item.clone().or_else(|| c.currency.clone()).unwrap_or_default(),
+                qty: c.qty,
+            })
+            .collect(),
+        group_id: group_id.map(|g| g.to_string()),
+        group_label: group_label.map(|g| g.to_string()),
+    }
+}
+
+fn flatten_objectives(stage: &Stage, variant: &Variant, variant_id: &str, progress: &ProgressMap) -> Vec<ObjectiveView> {
+    let mut out: Vec<ObjectiveView> = stage
+        .objectives
+        .iter()
+        .map(|o| build_objective_view(o, variant, variant_id, &stage.id, None, None, progress))
+        .collect();
+
+    for group in &stage.groups {
+        out.extend(group.objectives.iter().map(|o| {
+            build_objective_view(
+                o,
+                variant,
+                variant_id,
+                &stage.id,
+                Some(&group.id),
+                Some(&group.name),
+                progress,
+            )
+        }));
+    }
+
+    out
+}
+
+// Stage order in a pack is assumed to be dependency order (a stage's
+// `requires` always names an earlier stage), so a single forward pass
+// can track which stages are already complete.
+pub fn build_tracker_view(tracker_id: &str, pack: &Pack, variant_ids: &[String], progress: &ProgressMap) -> TrackerView {
+    let variant_by_id: HashMap<&str, &Variant> = pack.variants.iter().map(|v| (v.id.as_str(), v)).collect();
+
+    let variants = variant_ids
+        .iter()
+        .filter_map(|id| variant_by_id.get(id.as_str()).map(|v| VariantSummary { id: v.id.clone(), label: v.id.clone() }))
+        .collect();
+
+    let mut completed_stage_ids: Vec<&str> = Vec::new();
+
+    let stages = pack
+        .stages
+        .iter()
+        .map(|stage| {
+            let locked = stage
+                .requires
+                .as_deref()
+                .map(|req| !completed_stage_ids.contains(&req))
+                .unwrap_or(false);
+
+            let per_variant: Vec<VariantStageProgress> = variant_ids
+                .iter()
+                .filter_map(|variant_id| {
+                    let variant = variant_by_id.get(variant_id.as_str())?;
+                    let objectives = flatten_objectives(stage, variant, variant_id, progress);
+                    let done = objectives.iter().filter(|o| is_complete(o)).count() as u32;
+                    let total = objectives.len() as u32;
+                    Some(VariantStageProgress {
+                        variant_id: variant_id.clone(),
+                        progress: Fraction { done, total },
+                        objectives,
+                    })
+                })
+                .collect();
+
+            let fully_done = !per_variant.is_empty() && per_variant.iter().all(|p| p.progress.done == p.progress.total);
+            if fully_done {
+                completed_stage_ids.push(stage.id.as_str());
+            }
+
+            StageView { id: stage.id.clone(), label: stage.name.clone(), locked, per_variant }
+        })
+        .collect();
+
+    TrackerView { id: tracker_id.to_string(), pack_id: pack.pack.clone(), variants, stages }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pack::{Cost, Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant};
+    use std::collections::HashMap;
+
+    fn two_stage_pack() -> Pack {
+        Pack {
+            pack: "test-pack".into(),
+            version: 1,
+            slot_rule: SlotRule::OneVariantPerStage,
+            variants: vec![
+                Variant { id: "PLD".into(), attrs: HashMap::new() },
+                Variant { id: "WAR".into(), attrs: HashMap::new() },
+            ],
+            duties: HashMap::new(),
+            items: vec![],
+            stages: vec![
+                Stage {
+                    id: "stage_a".into(),
+                    name: "Stage A".into(),
+                    objectives: vec![Objective {
+                        id: "obj_a".into(),
+                        kind: ObjectiveKind::Check,
+                        name: "Do the thing".into(),
+                        target: None,
+                        duty: None,
+                        costs: vec![],
+                    }],
+                    groups: vec![],
+                    costs: vec![],
+                    requires: None,
+                    ordered: false,
+                    default_order: vec![],
+                },
+                Stage {
+                    id: "stage_b".into(),
+                    name: "Stage B".into(),
+                    objectives: vec![Objective {
+                        id: "obj_b".into(),
+                        kind: ObjectiveKind::Counter,
+                        name: "Count to 2".into(),
+                        target: Some(2),
+                        duty: None,
+                        costs: vec![Cost { item: Some("widget".into()), currency: None, qty: 3 }],
+                    }],
+                    groups: vec![],
+                    costs: vec![],
+                    requires: Some("stage_a".into()),
+                    ordered: false,
+                    default_order: vec![],
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn second_stage_is_locked_until_the_first_is_complete_for_every_variant() {
+        let pack = two_stage_pack();
+        let variant_ids = vec!["PLD".to_string(), "WAR".to_string()];
+        let empty = HashMap::new();
+
+        let view = build_tracker_view("t1", &pack, &variant_ids, &empty);
+        assert!(!view.stages[0].locked);
+        assert!(view.stages[1].locked);
+
+        let mut progress = HashMap::new();
+        progress.insert(("PLD".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 1);
+        progress.insert(("WAR".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 1);
+
+        let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
+        assert!(!view.stages[1].locked);
+    }
+
+    #[test]
+    fn each_variant_gets_independent_progress_and_cost_lines() {
+        let pack = two_stage_pack();
+        let variant_ids = vec!["PLD".to_string(), "WAR".to_string()];
+        let mut progress = HashMap::new();
+        progress.insert(("PLD".to_string(), "stage_b".to_string(), "".to_string(), "obj_b".to_string()), 1);
+
+        let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
+        let stage_b = &view.stages[1];
+
+        let pld = stage_b.per_variant.iter().find(|p| p.variant_id == "PLD").unwrap();
+        assert_eq!(pld.progress.done, 0); // 1 < target 2, not yet complete
+        assert_eq!(pld.objectives[0].value, 1);
+        assert_eq!(pld.objectives[0].costs[0].qty, 3);
+
+        let war = stage_b.per_variant.iter().find(|p| p.variant_id == "WAR").unwrap();
+        assert_eq!(war.objectives[0].value, 0);
+    }
+}
