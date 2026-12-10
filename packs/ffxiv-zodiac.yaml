@@ -1,0 +1,1227 @@
+pack: ffxiv-zodiac
+version: 1
+source: consolegameswiki.com, checked 2026-12-05
+slot_rule: one_variant_per_stage
+variants:
+- id: PLD
+  relic:
+    base_weapon: Aeolian Scimitar
+    materia: Battledance Materia III
+    beastmen:
+    - Zahar'ak Lancer
+    - Zahar'ak Pugilist
+    - Zahar'ak Thaumaturge
+- id: WAR
+  relic:
+    base_weapon: Barbarian's Bardiche
+    materia: Battledance Materia III
+    beastmen:
+    - U'Ghamaro Quarryman
+    - U'Ghamaro Bedesman
+    - U'Ghamaro Roundsman
+- id: DRG
+  relic:
+    base_weapon: Champion's Lance
+    materia: Savage Aim Materia III
+    beastmen:
+    - Natalan Boldwing
+    - Natalan Fogcaller
+    - Natalan Windtalon
+- id: MNK
+  relic:
+    base_weapon: Wildling's Cesti
+    materia: Savage Aim Materia III
+    beastmen:
+    - Zahar'ak Lancer
+    - Zahar'ak Pugilist
+    - Zahar'ak Archer
+- id: NIN
+  relic:
+    base_weapon: Vamper's Knives
+    materia: Heavens' Eye Materia III
+    beastmen:
+    - Sapsa Shelfspine
+    - Sapsa Shelfclaw
+    - Sapsa Shelftooth
+- id: BRD
+  relic:
+    base_weapon: Longarm's Composite Bow
+    materia: Heavens' Eye Materia III
+    beastmen:
+    - Natalan Boldwing
+    - Natalan Fogcaller
+    - Natalan Windtalon
+- id: BLM
+  relic:
+    base_weapon: Sanguine Scepter
+    materia: Savage Might Materia III
+    beastmen:
+    - U'Ghamaro Quarryman
+    - U'Ghamaro Bedesman
+    - U'Ghamaro Priest
+- id: SMN
+  relic:
+    base_weapon: Erudite's Picatrix of Casting
+    materia: Savage Might Materia III
+    beastmen:
+    - Violet Sigh
+    - Violet Screech
+    - Violet Snarl
+- id: WHM
+  relic:
+    base_weapon: Madman's Whispering Rod
+    materia: Quicktongue Materia III
+    beastmen:
+    - U'Ghamaro Quarryman
+    - U'Ghamaro Bedesman
+    - U'Ghamaro Priest
+- id: SCH
+  relic:
+    base_weapon: Erudite's Picatrix of Healing
+    materia: Quicktongue Materia III
+    beastmen:
+    - Sapsa Shelfspine
+    - Sapsa Shelfclaw
+    - Sapsa Shelftooth
+duties:
+  a_relic_reborn_the_chimera: 'A Relic Reborn: The Chimera'
+  a_relic_reborn_the_hydra: 'A Relic Reborn: The Hydra'
+  amdapor_keep: Amdapor Keep
+  brayfloxs_longstop: Brayflox's Longstop
+  brayfloxs_longstop_hard: Brayflox's Longstop (Hard)
+  copperbell_mines: Copperbell Mines
+  copperbell_mines_hard: Copperbell Mines (Hard)
+  cutters_cry: Cutter's Cry
+  dzemael_darkhold: Dzemael Darkhold
+  halatali: Halatali
+  halatali_hard: Halatali (Hard)
+  haukke_manor: Haukke Manor
+  haukke_manor_hard: Haukke Manor (Hard)
+  hullbreaker_isle: Hullbreaker Isle
+  pharos_sirius: Pharos Sirius
+  sastasha: Sastasha
+  sastasha_hard: Sastasha (Hard)
+  snowcloak: Snowcloak
+  the_aurum_vale: The Aurum Vale
+  the_bowl_of_embers_hard: The Bowl of Embers (Hard)
+  the_howling_eye_hard: The Howling Eye (Hard)
+  the_lost_city_of_amdapor: The Lost City of Amdapor
+  the_navel_hard: The Navel (Hard)
+  the_stone_vigil: The Stone Vigil
+  the_stone_vigil_hard: The Stone Vigil (Hard)
+  the_sunken_temple_of_qarn: The Sunken Temple of Qarn
+  the_sunken_temple_of_qarn_hard: The Sunken Temple of Qarn (Hard)
+  the_tam_tara_deepcroft: The Tam-Tara Deepcroft
+  the_tam_tara_deepcroft_hard: The Tam-Tara Deepcroft (Hard)
+  the_thousand_maws_of_toto_rak: The Thousand Maws of Toto-Rak
+  the_wanderers_palace: The Wanderer's Palace
+items:
+- id: atma_of_the_lion
+  name: Atma of the Lion
+  source: FATEs in Outer La Noscea
+- id: atma_of_the_water_bearer
+  name: Atma of the Water-bearer
+  source: FATEs in Upper La Noscea
+- id: atma_of_the_ram
+  name: Atma of the Ram
+  source: FATEs in Middle La Noscea
+- id: atma_of_the_crab
+  name: Atma of the Crab
+  source: FATEs in Western La Noscea
+- id: atma_of_the_fish
+  name: Atma of the Fish
+  source: FATEs in Lower La Noscea
+- id: atma_of_the_bull
+  name: Atma of the Bull
+  source: FATEs in Eastern Thanalan
+- id: atma_of_the_scales
+  name: Atma of the Scales
+  source: FATEs in Central Thanalan
+- id: atma_of_the_twins
+  name: Atma of the Twins
+  source: FATEs in Western Thanalan
+- id: atma_of_the_scorpion
+  name: Atma of the Scorpion
+  source: FATEs in Southern Thanalan
+- id: atma_of_the_archer
+  name: Atma of the Archer
+  source: FATEs in North Shroud
+- id: atma_of_the_goat
+  name: Atma of the Goat
+  source: FATEs in East Shroud
+- id: atma_of_the_maiden
+  name: Atma of the Maiden
+  source: FATEs in Central Shroud
+- id: bombard_core
+  name: Bombard Core
+  source: 20,000 company seals
+- id: sacred_spring_water
+  name: Sacred Spring Water
+  source: 200 poetics
+- id: bronze_lake_crystal
+  name: Bronze Lake Crystal
+  source: 100,000 gil, Junkmonger, Upper La Noscea
+- id: perfect_firewood
+  name: Perfect Firewood
+  source: HQ craft (CRP)
+- id: furnace_ring
+  name: Furnace Ring
+  source: HQ craft (GSM)
+- id: allagan_resin
+  name: Allagan Resin
+  source: 100,000 gil, Forgotten Springs
+- id: perfect_pestle
+  name: Perfect Pestle
+  source: HQ craft (BSM)
+- id: perfect_mortar
+  name: Perfect Mortar
+  source: HQ craft (ARM)
+- id: brass_kettle
+  name: Brass Kettle
+  source: 100,000 gil, Hyrstmill
+- id: perfect_cloth
+  name: Perfect Cloth
+  source: HQ craft (WVR)
+- id: tailor_made_eel_pie
+  name: Tailor-made Eel Pie
+  source: HQ craft (CUL)
+- id: furite_sand
+  name: Furite Sand
+  source: 100,000 gil, Whitebrim Front
+- id: perfect_vellum
+  name: Perfect Vellum
+  source: HQ craft (LTW)
+- id: perfect_pounce
+  name: Perfect Pounce
+  source: HQ craft (ALC)
+- id: radz_at_han_quenching_oil
+  name: Radz-at-Han Quenching Oil
+  source: 15 poetics
+- id: thavnairian_mist
+  name: Thavnairian Mist
+  source: 20 poetics
+- id: alexandrite
+  name: Alexandrite
+  source: FATEs, hunt vendor, maps
+- id: superior_enchanted_ink
+  name: Superior Enchanted Ink
+  source: 25 poetics
+stages:
+- id: relic
+  name: Relic
+  objectives:
+  - id: broken_weapon
+    type: check
+    name: Recover the broken weapon
+  - id: class_weapon
+    type: check
+    name: Hand in {relic.base_weapon} with materia
+  - id: materia
+    type: counter
+    name: Meld {relic.materia}
+    target: 2
+  - id: chimera
+    type: check
+    name: Chimera trial
+    duty: a_relic_reborn_the_chimera
+  - id: amdapor_glyph
+    type: check
+    name: Amdapor Glyph
+    duty: amdapor_keep
+  - id: beast_1
+    type: counter
+    name: '{relic.beastmen[0]}'
+    target: 8
+  - id: beast_2
+    type: counter
+    name: '{relic.beastmen[1]}'
+    target: 8
+  - id: beast_3
+    type: counter
+    name: '{relic.beastmen[2]}'
+    target: 8
+  - id: hydra
+    type: check
+    name: Hydra trial
+    duty: a_relic_reborn_the_hydra
+  - id: ifrit
+    type: check
+    name: White-Hot Ember
+    duty: the_bowl_of_embers_hard
+  - id: garuda
+    type: check
+    name: Howling Gale
+    duty: the_howling_eye_hard
+  - id: titan
+    type: check
+    name: Hyperfused Ore
+    duty: the_navel_hard
+  costs:
+  - item: radz_at_han_quenching_oil
+    qty: 1
+- id: zenith
+  name: Zenith
+  costs:
+  - item: thavnairian_mist
+    qty: 3
+  requires: relic
+- id: atma
+  name: Atma
+  costs:
+  - item: atma_of_the_lion
+    qty: 1
+  - item: atma_of_the_water_bearer
+    qty: 1
+  - item: atma_of_the_ram
+    qty: 1
+  - item: atma_of_the_crab
+    qty: 1
+  - item: atma_of_the_fish
+    qty: 1
+  - item: atma_of_the_bull
+    qty: 1
+  - item: atma_of_the_scales
+    qty: 1
+  - item: atma_of_the_twins
+    qty: 1
+  - item: atma_of_the_scorpion
+    qty: 1
+  - item: atma_of_the_archer
+    qty: 1
+  - item: atma_of_the_goat
+    qty: 1
+  - item: atma_of_the_maiden
+    qty: 1
+  requires: zenith
+- id: animus
+  name: Animus
+  groups:
+  - id: skyfire_i
+    name: Book of Skyfire I
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_daring_harrier
+      type: counter
+      name: Daring Harrier
+      target: 3
+    - id: enemy_5th_cohort_vanguard
+      type: counter
+      name: 5th Cohort Vanguard
+      target: 3
+    - id: enemy_4th_cohort_hoplomachus
+      type: counter
+      name: 4th Cohort Hoplomachus
+      target: 3
+    - id: enemy_basilisk
+      type: counter
+      name: Basilisk
+      target: 3
+    - id: enemy_zanrak_pugilist
+      type: counter
+      name: Zanr'ak Pugilist
+      target: 3
+    - id: enemy_milkroot_cluster
+      type: counter
+      name: Milkroot Cluster
+      target: 3
+    - id: enemy_giant_logger
+      type: counter
+      name: Giant Logger
+      target: 3
+    - id: enemy_synthetic_doblyn
+      type: counter
+      name: Synthetic Doblyn
+      target: 3
+    - id: enemy_shoalspine_sahagin
+      type: counter
+      name: Shoalspine Sahagin
+      target: 3
+    - id: enemy_2nd_cohort_hoplomachus
+      type: counter
+      name: 2nd Cohort Hoplomachus
+      target: 3
+    - id: dungeon_the_tam_tara_deepcroft
+      type: check
+      name: The Tam-Tara Deepcroft
+      duty: the_tam_tara_deepcroft
+    - id: dungeon_the_stone_vigil
+      type: check
+      name: The Stone Vigil
+      duty: the_stone_vigil
+    - id: dungeon_the_lost_city_of_amdapor
+      type: check
+      name: The Lost City of Amdapor
+      duty: the_lost_city_of_amdapor
+    - id: fate_giant_seps
+      type: check
+      name: Giant Seps
+    - id: fate_make_it_rain
+      type: check
+      name: Make It Rain
+    - id: fate_the_enmity_of_my_enemy
+      type: check
+      name: The Enmity of My Enemy
+    - id: leve_necrologos_pale_oblation
+      type: check
+      name: 'Necrologos: Pale Oblation'
+    - id: leve_an_imp_mobile
+      type: check
+      name: An Imp Mobile
+    - id: leve_the_awry_salvages
+      type: check
+      name: The Awry Salvages
+  - id: skyfire_ii
+    name: Book of Skyfire II
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_raging_harrier
+      type: counter
+      name: Raging Harrier
+      target: 3
+    - id: enemy_biast
+      type: counter
+      name: Biast
+      target: 3
+    - id: enemy_natalan_boldwing
+      type: counter
+      name: Natalan Boldwing
+      target: 3
+    - id: enemy_shoaltooth_sahagin
+      type: counter
+      name: Shoaltooth Sahagin
+      target: 3
+    - id: enemy_shelfscale_reaver
+      type: counter
+      name: Shelfscale Reaver
+      target: 3
+    - id: enemy_ughamaro_golem
+      type: counter
+      name: U'Ghamaro Golem
+      target: 3
+    - id: enemy_dullahan
+      type: counter
+      name: Dullahan
+      target: 3
+    - id: enemy_sylpheed_sigh
+      type: counter
+      name: Sylpheed Sigh
+      target: 3
+    - id: enemy_zaharak_archer
+      type: counter
+      name: Zahar'ak Archer
+      target: 3
+    - id: enemy_tempered_gladiator
+      type: counter
+      name: Tempered Gladiator
+      target: 3
+    - id: dungeon_brayfloxs_longstop
+      type: check
+      name: Brayflox's Longstop
+      duty: brayfloxs_longstop
+    - id: dungeon_the_wanderers_palace
+      type: check
+      name: The Wanderer's Palace
+      duty: the_wanderers_palace
+    - id: dungeon_copperbell_mines_hard
+      type: check
+      name: Copperbell Mines (Hard)
+      duty: copperbell_mines_hard
+    - id: fate_heroes_of_the_2nd
+      type: check
+      name: Heroes of the 2nd
+    - id: fate_breaching_south_tidegate
+      type: check
+      name: Breaching South Tidegate
+    - id: fate_air_supply
+      type: check
+      name: Air Supply
+    - id: leve_dont_forget_to_cry
+      type: check
+      name: Don't Forget to Cry
+    - id: leve_yellow_is_the_new_black
+      type: check
+      name: Yellow Is the New Black
+    - id: leve_the_museum_is_closed
+      type: check
+      name: The Museum Is Closed
+  - id: netherfire_i
+    name: Book of Netherfire I
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_hexing_harrier
+      type: counter
+      name: Hexing Harrier
+      target: 3
+    - id: enemy_gigas_bonze
+      type: counter
+      name: Gigas Bonze
+      target: 3
+    - id: enemy_giant_lugger
+      type: counter
+      name: Giant Lugger
+      target: 3
+    - id: enemy_wild_hog
+      type: counter
+      name: Wild Hog
+      target: 3
+    - id: enemy_sylpheed_screech
+      type: counter
+      name: Sylpheed Screech
+      target: 3
+    - id: enemy_ughamaro_roundsman
+      type: counter
+      name: U'Ghamaro Roundsman
+      target: 3
+    - id: enemy_shelfclaw_reaver
+      type: counter
+      name: Shelfclaw Reaver
+      target: 3
+    - id: enemy_2nd_cohort_laquearius
+      type: counter
+      name: 2nd Cohort Laquearius
+      target: 3
+    - id: enemy_zaharak_fortune_teller
+      type: counter
+      name: Zahar'ak Fortune-teller
+      target: 3
+    - id: enemy_tempered_orator
+      type: counter
+      name: Tempered Orator
+      target: 3
+    - id: dungeon_the_sunken_temple_of_qarn
+      type: check
+      name: The Sunken Temple of Qarn
+      duty: the_sunken_temple_of_qarn
+    - id: dungeon_haukke_manor_hard
+      type: check
+      name: Haukke Manor (Hard)
+      duty: haukke_manor_hard
+    - id: dungeon_halatali_hard
+      type: check
+      name: Halatali (Hard)
+      duty: halatali_hard
+    - id: fate_another_notch_on_the_torch
+      type: check
+      name: Another Notch on the Torch
+    - id: fate_everythings_better
+      type: check
+      name: Everything's Better
+    - id: fate_return_to_cinder
+      type: check
+      name: Return to Cinder
+    - id: leve_circling_the_ceruleum
+      type: check
+      name: Circling the Ceruleum
+    - id: leve_if_you_put_it_that_way
+      type: check
+      name: If You Put It That Way
+    - id: leve_one_big_problem_solved
+      type: check
+      name: One Big Problem Solved
+  - id: skyfall_i
+    name: Book of Skyfall I
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_mudpuppy
+      type: counter
+      name: Mudpuppy
+      target: 3
+    - id: enemy_lake_cobra
+      type: counter
+      name: Lake Cobra
+      target: 3
+    - id: enemy_giant_reader
+      type: counter
+      name: Giant Reader
+      target: 3
+    - id: enemy_shelfscale_sahagin
+      type: counter
+      name: Shelfscale Sahagin
+      target: 3
+    - id: enemy_sea_wasp
+      type: counter
+      name: Sea Wasp
+      target: 3
+    - id: enemy_ughamaro_quarryman
+      type: counter
+      name: U'Ghamaro Quarryman
+      target: 3
+    - id: enemy_2nd_cohort_eques
+      type: counter
+      name: 2nd Cohort Eques
+      target: 3
+    - id: enemy_magitek_vanguard
+      type: counter
+      name: Magitek Vanguard
+      target: 3
+    - id: enemy_amaljaa_lancer
+      type: counter
+      name: Amalj'aa Lancer
+      target: 3
+    - id: enemy_sylphlands_sentinel
+      type: counter
+      name: Sylphlands Sentinel
+      target: 3
+    - id: dungeon_copperbell_mines
+      type: check
+      name: Copperbell Mines
+      duty: copperbell_mines
+    - id: dungeon_dzemael_darkhold
+      type: check
+      name: Dzemael Darkhold
+      duty: dzemael_darkhold
+    - id: dungeon_brayfloxs_longstop_hard
+      type: check
+      name: Brayflox's Longstop (Hard)
+      duty: brayfloxs_longstop_hard
+    - id: fate_bellyful
+      type: check
+      name: Bellyful
+    - id: fate_the_kings_justice
+      type: check
+      name: The King's Justice
+    - id: fate_quartz_coupling
+      type: check
+      name: Quartz Coupling
+    - id: leve_circling_the_ceruleum
+      type: check
+      name: Circling the Ceruleum
+    - id: leve_necrologos_whispers_of_the_gem
+      type: check
+      name: 'Necrologos: Whispers of the Gem'
+    - id: leve_go_home_to_mama
+      type: check
+      name: Go Home to Mama
+  - id: skyfall_ii
+    name: Book of Skyfall II
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_gigas_bhikkhu
+      type: counter
+      name: Gigas Bhikkhu
+      target: 3
+    - id: enemy_5th_cohort_hoplomachus
+      type: counter
+      name: 5th Cohort Hoplomachus
+      target: 3
+    - id: enemy_natalan_watchwolf
+      type: counter
+      name: Natalan Watchwolf
+      target: 3
+    - id: enemy_sylph_bonnet
+      type: counter
+      name: Sylph Bonnet
+      target: 3
+    - id: enemy_ked
+      type: counter
+      name: Ked
+      target: 3
+    - id: enemy_4th_cohort_laquearius
+      type: counter
+      name: 4th Cohort Laquearius
+      target: 3
+    - id: enemy_iron_tortoise
+      type: counter
+      name: Iron Tortoise
+      target: 3
+    - id: enemy_shelfeye_reaver
+      type: counter
+      name: Shelfeye Reaver
+      target: 3
+    - id: enemy_sapsa_shelfscale
+      type: counter
+      name: Sapsa Shelfscale
+      target: 3
+    - id: enemy_ughamaro_bedesman
+      type: counter
+      name: U'Ghamaro Bedesman
+      target: 3
+    - id: dungeon_the_thousand_maws_of_toto_rak
+      type: check
+      name: The Thousand Maws of Toto-Rak
+      duty: the_thousand_maws_of_toto_rak
+    - id: dungeon_amdapor_keep
+      type: check
+      name: Amdapor Keep
+      duty: amdapor_keep
+    - id: dungeon_haukke_manor_hard
+      type: check
+      name: Haukke Manor (Hard)
+      duty: haukke_manor_hard
+    - id: fate_black_and_nburu
+      type: check
+      name: Black and Nburu
+    - id: fate_breaching_north_tidegate
+      type: check
+      name: Breaching North Tidegate
+    - id: fate_breaking_dawn
+      type: check
+      name: Breaking Dawn
+    - id: leve_someones_in_the_doghouse
+      type: check
+      name: Someone's in the Doghouse
+    - id: leve_get_off_our_lake
+      type: check
+      name: Get Off Our Lake
+    - id: leve_the_areas_a_bit_sketchy
+      type: check
+      name: The Area's a Bit Sketchy
+  - id: netherfall_i
+    name: Book of Netherfall I
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_amaljaa_brigand
+      type: counter
+      name: Amalj'aa Brigand
+      target: 3
+    - id: enemy_4th_cohort_secutor
+      type: counter
+      name: 4th Cohort Secutor
+      target: 3
+    - id: enemy_5th_cohort_laquearius
+      type: counter
+      name: 5th Cohort Laquearius
+      target: 3
+    - id: enemy_gigas_sozu
+      type: counter
+      name: Gigas Sozu
+      target: 3
+    - id: enemy_snow_wolf
+      type: counter
+      name: Snow Wolf
+      target: 3
+    - id: enemy_sapsa_shelfclaw
+      type: counter
+      name: Sapsa Shelfclaw
+      target: 3
+    - id: enemy_ughamaro_priest
+      type: counter
+      name: U'Ghamaro Priest
+      target: 3
+    - id: enemy_violet_screech
+      type: counter
+      name: Violet Screech
+      target: 3
+    - id: enemy_ixali_windtalon
+      type: counter
+      name: Ixali Windtalon
+      target: 3
+    - id: enemy_lesser_kalong
+      type: counter
+      name: Lesser Kalong
+      target: 3
+    - id: dungeon_cutters_cry
+      type: check
+      name: Cutter's Cry
+      duty: cutters_cry
+    - id: dungeon_pharos_sirius
+      type: check
+      name: Pharos Sirius
+      duty: pharos_sirius
+    - id: dungeon_the_lost_city_of_amdapor
+      type: check
+      name: The Lost City of Amdapor
+      duty: the_lost_city_of_amdapor
+    - id: fate_rude_awakening
+      type: check
+      name: Rude Awakening
+    - id: fate_the_ceruleum_road
+      type: check
+      name: The Ceruleum Road
+    - id: fate_the_four_winds
+      type: check
+      name: The Four Winds
+    - id: leve_got_a_gut_feeling_about_this
+      type: check
+      name: Got a Gut Feeling about This
+    - id: leve_subduing_the_subprime
+      type: check
+      name: Subduing the Subprime
+    - id: leve_who_writes_history
+      type: check
+      name: Who Writes History
+  - id: skywind_i
+    name: Book of Skywind I
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_hippogryph
+      type: counter
+      name: Hippogryph
+      target: 3
+    - id: enemy_5th_cohort_eques
+      type: counter
+      name: 5th Cohort Eques
+      target: 3
+    - id: enemy_natalan_windtalon
+      type: counter
+      name: Natalan Windtalon
+      target: 3
+    - id: enemy_sapsa_elbst
+      type: counter
+      name: Sapsa Elbst
+      target: 3
+    - id: enemy_trenchtooth_sahagin
+      type: counter
+      name: Trenchtooth Sahagin
+      target: 3
+    - id: enemy_elite_roundsman
+      type: counter
+      name: Elite Roundsman
+      target: 3
+    - id: enemy_2nd_cohort_secutor
+      type: counter
+      name: 2nd Cohort Secutor
+      target: 3
+    - id: enemy_ahriman
+      type: counter
+      name: Ahriman
+      target: 3
+    - id: enemy_amaljaa_thaumaturge
+      type: counter
+      name: Amalj'aa Thaumaturge
+      target: 3
+    - id: enemy_sylpheed_snarl
+      type: counter
+      name: Sylpheed Snarl
+      target: 3
+    - id: dungeon_sastasha
+      type: check
+      name: Sastasha
+      duty: sastasha
+    - id: dungeon_the_aurum_vale
+      type: check
+      name: The Aurum Vale
+      duty: the_aurum_vale
+    - id: dungeon_halatali_hard
+      type: check
+      name: Halatali (Hard)
+      duty: halatali_hard
+    - id: fate_surprise
+      type: check
+      name: Surprise
+    - id: fate_in_spite_of_it_all
+      type: check
+      name: In Spite of It All
+    - id: fate_good_to_be_bud
+      type: check
+      name: Good to Be Bud
+    - id: leve_subduing_the_subprime
+      type: check
+      name: Subduing the Subprime
+    - id: leve_someones_got_a_big_mouth
+      type: check
+      name: Someone's Got a Big Mouth
+    - id: leve_big_bad_idea
+      type: check
+      name: Big, Bad Idea
+  - id: skywind_ii
+    name: Book of Skywind II
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_gigas_shramana
+      type: counter
+      name: Gigas Shramana
+      target: 3
+    - id: enemy_5th_cohort_signifer
+      type: counter
+      name: 5th Cohort Signifer
+      target: 3
+    - id: enemy_watchwolf
+      type: counter
+      name: Watchwolf
+      target: 3
+    - id: enemy_dreamtoad
+      type: counter
+      name: Dreamtoad
+      target: 3
+    - id: enemy_zaharak_battle_drake
+      type: counter
+      name: Zahar'ak Battle Drake
+      target: 3
+    - id: enemy_amaljaa_archer
+      type: counter
+      name: Amalj'aa Archer
+      target: 3
+    - id: enemy_4th_cohort_signifer
+      type: counter
+      name: 4th Cohort Signifer
+      target: 3
+    - id: enemy_elite_priest
+      type: counter
+      name: Elite Priest
+      target: 3
+    - id: enemy_sapsa_shelftooth
+      type: counter
+      name: Sapsa Shelftooth
+      target: 3
+    - id: enemy_natalan_fogcaller
+      type: counter
+      name: Natalan Fogcaller
+      target: 3
+    - id: dungeon_haukke_manor
+      type: check
+      name: Haukke Manor
+      duty: haukke_manor
+    - id: dungeon_copperbell_mines_hard
+      type: check
+      name: Copperbell Mines (Hard)
+      duty: copperbell_mines_hard
+    - id: dungeon_brayfloxs_longstop_hard
+      type: check
+      name: Brayflox's Longstop (Hard)
+      duty: brayfloxs_longstop_hard
+    - id: fate_taken
+      type: check
+      name: Taken
+    - id: fate_tower_of_power
+      type: check
+      name: Tower of Power
+    - id: fate_what_gored_before
+      type: check
+      name: What Gored Before
+    - id: leve_necrologos_pale_oblation
+      type: check
+      name: 'Necrologos: Pale Oblation'
+    - id: leve_the_bloodhounds_of_coerthas
+      type: check
+      name: The Bloodhounds of Coerthas
+    - id: leve_put_your_stomp_on_it
+      type: check
+      name: Put Your Stomp on It
+  - id: skyearth_i
+    name: Book of Skyearth I
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_violet_sigh
+      type: counter
+      name: Violet Sigh
+      target: 3
+    - id: enemy_ixali_boldwing
+      type: counter
+      name: Ixali Boldwing
+      target: 3
+    - id: enemy_amaljaa_scavenger
+      type: counter
+      name: Amalj'aa Scavenger
+      target: 3
+    - id: enemy_zaharak_pugilist
+      type: counter
+      name: Zahar'ak Pugilist
+      target: 3
+    - id: enemy_axolotl
+      type: counter
+      name: Axolotl
+      target: 3
+    - id: enemy_elite_quarryman
+      type: counter
+      name: Elite Quarryman
+      target: 3
+    - id: enemy_2nd_cohort_signifer
+      type: counter
+      name: 2nd Cohort Signifer
+      target: 3
+    - id: enemy_natalan_swiftbeak
+      type: counter
+      name: Natalan Swiftbeak
+      target: 3
+    - id: enemy_5th_cohort_secutor
+      type: counter
+      name: 5th Cohort Secutor
+      target: 3
+    - id: enemy_hapalit
+      type: counter
+      name: Hapalit
+      target: 3
+    - id: dungeon_halatali
+      type: check
+      name: Halatali
+      duty: halatali
+    - id: dungeon_amdapor_keep
+      type: check
+      name: Amdapor Keep
+      duty: amdapor_keep
+    - id: dungeon_pharos_sirius
+      type: check
+      name: Pharos Sirius
+      duty: pharos_sirius
+    - id: fate_the_taste_of_fear
+      type: check
+      name: The Taste of Fear
+    - id: fate_the_big_bagoly_theory
+      type: check
+      name: The Big Bagoly Theory
+    - id: fate_schism
+      type: check
+      name: Schism
+    - id: leve_dont_forget_to_cry
+      type: check
+      name: Don't Forget to Cry
+    - id: leve_necrologos_the_liminal_ones
+      type: check
+      name: 'Necrologos: The Liminal Ones'
+    - id: leve_no_big_whoop
+      type: check
+      name: No Big Whoop
+  default_order:
+  - skyfall_i
+  - skyfall_ii
+  - netherfall_i
+  - skywind_i
+  - skyfire_i
+  - skyfire_ii
+  - netherfire_i
+  - skywind_ii
+  - skyearth_i
+  requires: atma
+- id: novus
+  name: Novus
+  costs:
+  - item: alexandrite
+    qty: 75
+  - item: superior_enchanted_ink
+    qty: 3
+  objectives:
+  - id: melds
+    type: counter
+    name: Materia melded into the Sphere Scroll
+    target: 75
+  requires: animus
+- id: nexus
+  name: Nexus
+  objectives:
+  - id: light
+    type: gauge
+    name: Soul light
+    target: 2000
+  requires: novus
+- id: braves
+  name: Zodiac Braves
+  groups:
+  - id: a_ponze_of_flesh
+    name: A Ponze of Flesh
+    costs:
+    - item: bombard_core
+      qty: 1
+    - item: sacred_spring_water
+      qty: 1
+    - item: bronze_lake_crystal
+      qty: 1
+    - item: perfect_firewood
+      qty: 1
+    - item: furnace_ring
+      qty: 1
+    objectives:
+    - id: horn_of_the_beast
+      type: check
+      name: Horn of the Beast (Dzemael Darkhold)
+      duty: dzemael_darkhold
+    - id: gobmachine_bangplate
+      type: check
+      name: Gobmachine Bangplate (Brayflox's Longstop (Hard))
+      duty: brayfloxs_longstop_hard
+    - id: narasimha_hide
+      type: check
+      name: Narasimha Hide (Halatali (Hard))
+      duty: halatali_hard
+    - id: sickle_fang
+      type: check
+      name: Sickle Fang (Snowcloak)
+      duty: snowcloak
+  - id: labor_of_love
+    name: Labor of Love
+    costs:
+    - item: bombard_core
+      qty: 1
+    - item: sacred_spring_water
+      qty: 1
+    - item: allagan_resin
+      qty: 1
+    - item: perfect_pestle
+      qty: 1
+    - item: perfect_mortar
+      qty: 1
+    objectives:
+    - id: vale_bubo
+      type: check
+      name: Vale Bubo (The Aurum Vale)
+      duty: the_aurum_vale
+    - id: voidweave
+      type: check
+      name: Voidweave (Haukke Manor (Hard))
+      duty: haukke_manor_hard
+    - id: amdapor_vellum
+      type: check
+      name: Amdapor Vellum (The Lost City of Amdapor)
+      duty: the_lost_city_of_amdapor
+    - id: indigo_pearl
+      type: check
+      name: Indigo Pearl (Sastasha (Hard))
+      duty: sastasha_hard
+  - id: a_treasured_mother
+    name: A Treasured Mother
+    costs:
+    - item: bombard_core
+      qty: 1
+    - item: sacred_spring_water
+      qty: 1
+    - item: brass_kettle
+      qty: 1
+    - item: perfect_cloth
+      qty: 1
+    - item: tailor_made_eel_pie
+      qty: 1
+    objectives:
+    - id: lost_treasure_of_amdapor
+      type: check
+      name: Lost Treasure of Amdapor (Amdapor Keep)
+      duty: amdapor_keep
+    - id: lost_treasure_of_pharos_sirius
+      type: check
+      name: Lost Treasure of Pharos Sirius (Pharos Sirius)
+      duty: pharos_sirius
+    - id: lost_treasure_of_tam_tara
+      type: check
+      name: Lost Treasure of Tam-Tara (The Tam-Tara Deepcroft (Hard))
+      duty: the_tam_tara_deepcroft_hard
+    - id: lost_treasure_of_the_stone_vigil
+      type: check
+      name: Lost Treasure of the Stone Vigil (The Stone Vigil (Hard))
+      duty: the_stone_vigil_hard
+  - id: method_in_his_malice
+    name: Method in His Malice
+    costs:
+    - item: bombard_core
+      qty: 1
+    - item: sacred_spring_water
+      qty: 1
+    - item: furite_sand
+      qty: 1
+    - item: perfect_vellum
+      qty: 1
+    - item: perfect_pounce
+      qty: 1
+    objectives:
+    - id: tonberry_king_blood
+      type: check
+      name: Tonberry King Blood (The Wanderer's Palace)
+      duty: the_wanderers_palace
+    - id: royal_gigant_blood
+      type: check
+      name: Royal Gigant Blood (Copperbell Mines (Hard))
+      duty: copperbell_mines_hard
+    - id: kraken_blood
+      type: check
+      name: Kraken Blood (Hullbreaker Isle)
+      duty: hullbreaker_isle
+    - id: vicegerent_blood
+      type: check
+      name: Vicegerent Blood (The Sunken Temple of Qarn (Hard))
+      duty: the_sunken_temple_of_qarn_hard
+  requires: nexus
+- id: zeta
+  name: Zeta
+  objectives:
+  - id: mahatma_ram
+    type: gauge
+    name: Mahatma of the Ram
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_bull
+    type: gauge
+    name: Mahatma of the Bull
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_twins
+    type: gauge
+    name: Mahatma of the Twins
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_crab
+    type: gauge
+    name: Mahatma of the Crab
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_lion
+    type: gauge
+    name: Mahatma of the Lion
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_maiden
+    type: gauge
+    name: Mahatma of the Maiden
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_scales
+    type: gauge
+    name: Mahatma of the Scales
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_scorpion
+    type: gauge
+    name: Mahatma of the Scorpion
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_archer
+    type: gauge
+    name: Mahatma of the Archer
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_goat
+    type: gauge
+    name: Mahatma of the Goat
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_water_bearer
+    type: gauge
+    name: Mahatma of the Water-bearer
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  - id: mahatma_fish
+    type: gauge
+    name: Mahatma of the Fish
+    target: 40
+    costs:
+    - currency: poetics
+      qty: 50
+  ordered: true
+  requires: braves

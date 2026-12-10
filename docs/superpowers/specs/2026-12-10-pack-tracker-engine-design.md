@@ -10,7 +10,7 @@ video game processes. The first "pack" — `packs/ffxiv-zodiac.yaml` — describ
 the FFXIV zodiac weapon questline: a pipeline of stages (Relic, Zenith, Atma,
 Animus, Novus, Nexus, Braves, Zeta), each with objectives (checks, counters,
 gauges), optional nested groups, item/currency costs, and inter-stage
-dependencies (`requires`). Several stages carry per-job data (e.g. each job's
+dependencies (`requires`). Several stages carry per-variant data (e.g. each variant's
 Relic stage references a different base weapon and beastman tribe quests via
 templated strings like `{relic.beastmen[0]}`).
 
@@ -21,14 +21,14 @@ hardcode anything specific to the zodiac pack's field names or shape.
 ## Confirmed requirements
 
 - A tracker instance is created against one pack and a user-selected set of
-  jobs (e.g. PLD + WAR + DRG for the zodiac pack's job axis).
-- Every stage's progress is tracked **independently per job**, even for
-  stages whose objective text is identical across jobs — this is what the
-  pack's `slot_rule: one_job_per_stage` declares. There is no "shared, show
-  once" cell; a stage × job pair always has its own progress state.
-- UI layout: a grid with **stages as rows and jobs as columns**. Each cell
-  shows that job's progress through that stage. Clicking a cell expands the
-  stage's detail (objective checklist) for that job.
+  variants (e.g. PLD + WAR + DRG for the zodiac pack's variant axis).
+- Every stage's progress is tracked **independently per variant**, even for
+  stages whose objective text is identical across variants — this is what the
+  pack's `slot_rule: one_variant_per_stage` declares. There is no "shared, show
+  once" cell; a stage × variant pair always has its own progress state.
+- UI layout: a grid with **stages as rows and variants as columns**. Each cell
+  shows that variant's progress through that stage. Clicking a cell expands the
+  stage's detail (objective checklist) for that variant.
 - Persistence is local SQLite, accessed from the Rust/Tauri backend.
 
 ## Architecture
@@ -47,14 +47,14 @@ never interprets pack structure itself.
 struct Pack {
     id: String,
     version: u32,
-    slot_rule: SlotRule,       // enum; only `OneJobPerStage` implemented today
-    jobs: Vec<Job>,
+    slot_rule: SlotRule,       // enum; only `OneVariantPerStage` implemented today
+    variants: Vec<Variant>,
     duties: HashMap<String, String>,
     items: Vec<Item>,
     stages: Vec<Stage>,
 }
 
-struct Job {
+struct Variant {
     id: String,
     attrs: serde_json::Value, // generic bag (e.g. the "relic" object) — not
                                // hardcoded to any one pack's attribute names
@@ -87,10 +87,10 @@ progress data.
 
 ### 2. Progress slots & resolved view-model
 
-Per `OneJobPerStage`, Rust expands one progress slot per
-`(job_id, stage_id, group_id?, objective_id)` for every job selected on the
+Per `OneVariantPerStage`, Rust expands one progress slot per
+`(variant_id, stage_id, group_id?, objective_id)` for every variant selected on the
 tracker. Name templates are resolved server-side via a small dotted/indexed
-path lookup into the job's `attrs` bag, so the frontend only ever receives
+path lookup into the variant's `attrs` bag, so the frontend only ever receives
 plain resolved strings — it has no template syntax to parse.
 
 Resolved shapes sent over `invoke`:
@@ -99,7 +99,7 @@ Resolved shapes sent over `invoke`:
 struct TrackerView {
     id: String,
     pack_id: String,
-    jobs: Vec<JobSummary>,       // { id, label }
+    variants: Vec<VariantSummary>,       // { id, label }
     stages: Vec<StageView>,
 }
 
@@ -107,11 +107,11 @@ struct StageView {
     id: String,
     label: String,
     locked: bool,                // true if its `requires` stage isn't complete
-    per_job: Vec<JobStageProgress>,  // always one entry per selected job
+    per_variant: Vec<VariantStageProgress>,  // always one entry per selected variant
 }
 
-struct JobStageProgress {
-    job_id: String,
+struct VariantStageProgress {
+    variant_id: String,
     progress: Fraction,          // completed / total, for the grid cell
     objectives: Vec<ObjectiveView>,
 }
@@ -146,20 +146,20 @@ CREATE TABLE trackers (
   created_at TEXT NOT NULL
 );
 
-CREATE TABLE tracker_jobs (
+CREATE TABLE tracker_variants (
   tracker_id TEXT NOT NULL REFERENCES trackers(id),
-  job_id TEXT NOT NULL,
-  PRIMARY KEY (tracker_id, job_id)
+  variant_id TEXT NOT NULL,
+  PRIMARY KEY (tracker_id, variant_id)
 );
 
 CREATE TABLE objective_progress (
   tracker_id TEXT NOT NULL REFERENCES trackers(id),
-  job_id TEXT NOT NULL,
+  variant_id TEXT NOT NULL,
   stage_id TEXT NOT NULL,
   group_id TEXT,                 -- NULL when the objective isn't in a group
   objective_id TEXT NOT NULL,
   value INTEGER NOT NULL,        -- 0/1 for Check; count for Counter/Gauge
-  PRIMARY KEY (tracker_id, job_id, stage_id, group_id, objective_id)
+  PRIMARY KEY (tracker_id, variant_id, stage_id, group_id, objective_id)
 );
 ```
 
@@ -169,11 +169,11 @@ All commands are pack-agnostic — none take or return pack-specific field
 names:
 
 - `list_packs() -> Vec<PackSummary>`
-- `get_pack_jobs(pack_id: String) -> Vec<JobOption>`
-- `create_tracker(pack_id: String, name: String, job_ids: Vec<String>) -> String` (tracker id)
+- `get_pack_variants(pack_id: String) -> Vec<VariantOption>`
+- `create_tracker(pack_id: String, name: String, variant_ids: Vec<String>) -> String` (tracker id)
 - `list_trackers() -> Vec<TrackerSummary>`
 - `get_tracker_view(tracker_id: String) -> TrackerView`
-- `set_objective(tracker_id, job_id, stage_id, group_id: Option<String>, objective_id, value) -> StageView`
+- `set_objective(tracker_id, variant_id, stage_id, group_id: Option<String>, objective_id, value) -> StageView`
 
 `set_objective` validates against the pack's objective definition (Counter/Gauge
 value must stay within `0..=target`; Check is 0/1) before persisting, and
@@ -184,16 +184,16 @@ without a full `get_tracker_view` round-trip.
 
 - Routes: `/` — tracker list + "New tracker" entry point; `/tracker/[id]` —
   the grid view.
-- `TrackerGrid.svelte` — renders `StageView[]` as rows × `JobStageProgress`
+- `TrackerGrid.svelte` — renders `StageView[]` as rows × `VariantStageProgress`
   as columns; each cell shows a fraction and a filled/empty indicator.
   Clicking a cell opens `StageDetailPanel`.
-- `StageDetailPanel.svelte` — shows the clicked job/stage's
+- `StageDetailPanel.svelte` — shows the clicked variant/stage's
   `ObjectiveView[]` as a checklist (checkbox for Check, stepper for
   Counter, numeric/slider input for Gauge), grouped visually by
   `group_label` where present, with cost lines listed. Calls `set_objective`
   on change and patches local state from the returned `StageView`.
-- `NewTrackerDialog.svelte` — pack picker (one entry today) + job
-  multi-select sourced from `get_pack_jobs`.
+- `NewTrackerDialog.svelte` — pack picker (one entry today) + variant
+  multi-select sourced from `get_pack_variants`.
 - `trackerStore` (Svelte 5 runes, `$state`) — thin wrapper around the
   `invoke` calls above; optimistic local update on `set_objective`,
   reconciled with the server's returned `StageView`.
@@ -201,7 +201,7 @@ without a full `get_tracker_view` round-trip.
 ### 6. Data flow
 
 Pack YAML (bundled as a Tauri resource) → Rust parses on-demand for
-`list_packs` / `get_pack_jobs` / `create_tracker` / `get_tracker_view` → SQLite
+`list_packs` / `get_pack_variants` / `create_tracker` / `get_tracker_view` → SQLite
 holds only progress + tracker metadata → `get_tracker_view` joins pack
 structure with stored progress on every call → frontend renders the
 resolved `TrackerView`.
@@ -218,20 +218,20 @@ resolved `TrackerView`.
 ### 8. Testing
 
 - Rust unit tests using the real `ffxiv-zodiac.yaml` as a fixture: template
-  resolution (`{relic.beastmen[0]}` → correct per-job string), slot
-  expansion under `OneJobPerStage` (N jobs × M stage-objectives produces the
+  resolution (`{relic.beastmen[0]}` → correct per-variant string), slot
+  expansion under `OneVariantPerStage` (N variants × M stage-objectives produces the
   expected slot count), and `set_objective` bounds validation.
 - Frontend component test for `TrackerGrid` against a hand-built fixture
   `TrackerView` (correct fraction display, locked-stage rendering).
-- Manual pass via the `run` workflow: create a tracker with 2+ jobs in the
-  live Tauri app, toggle/increment objectives across stages and jobs, close
+- Manual pass via the `run` workflow: create a tracker with 2+ variants in the
+  live Tauri app, toggle/increment objectives across stages and variants, close
   and reopen the app, confirm all progress persisted correctly.
 
 ## Out of scope for this spec
 
 - Multiple packs beyond `ffxiv-zodiac` (format will be revisited once a
   second pack exists).
-- Any `slot_rule` other than `one_job_per_stage`.
+- Any `slot_rule` other than `one_variant_per_stage`.
 - Cost/currency *inventory* tracking (the pack lists costs per
   stage/objective; this spec tracks objective completion, not whether the
   player has accumulated the listed materials).
