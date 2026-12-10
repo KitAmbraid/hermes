@@ -4,6 +4,7 @@
   import { createTrackerStore } from "$lib/trackerStore.svelte";
   import TrackerGrid from "$lib/components/TrackerGrid.svelte";
   import StageDetailPanel from "$lib/components/StageDetailPanel.svelte";
+  import type { ObjectiveView } from "$lib/types";
 
   const trackerId = $page.params.id as string;
   const store = createTrackerStore(trackerId);
@@ -20,11 +21,9 @@
     selected = null;
   }
 
-  function onChange(objectiveId: string, value: number) {
-    if (!selected || !activeCell) return;
-    const objective = activeCell.objectives.find((o) => o.id === objectiveId);
-    if (!objective) return;
-    store.update(selected.variantId, selected.stageId, objective.groupId, objectiveId, value);
+  function onChange(objective: ObjectiveView, value: number) {
+    if (!selected) return;
+    store.update(selected.variantId, selected.stageId, objective.groupId, objective.id, value);
   }
 
   let activeStage = $derived.by(() => {

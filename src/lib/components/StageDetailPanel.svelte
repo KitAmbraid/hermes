@@ -11,7 +11,7 @@
     stageLabel: string;
     variantLabel: string;
     objectives: ObjectiveView[];
-    onChange: (objectiveId: string, value: number) => void;
+    onChange: (objective: ObjectiveView, value: number) => void;
     onClose: () => void;
   } = $props();
 </script>
@@ -22,7 +22,7 @@
     <button type="button" onclick={onClose}>Close</button>
   </header>
   <ul>
-    {#each objectives as objective (objective.id)}
+    {#each objectives as objective (`${objective.groupId ?? ""}:${objective.id}`)}
       <li>
         {#if objective.groupLabel}
           <span class="group-label">{objective.groupLabel}</span>
@@ -32,7 +32,7 @@
           <input
             type="checkbox"
             checked={objective.value === 1}
-            onchange={(e) => onChange(objective.id, e.currentTarget.checked ? 1 : 0)}
+            onchange={(e) => onChange(objective, e.currentTarget.checked ? 1 : 0)}
           />
         {:else}
           <input
@@ -40,7 +40,7 @@
             min="0"
             max={objective.target ?? undefined}
             value={objective.value}
-            onchange={(e) => onChange(objective.id, Number(e.currentTarget.value))}
+            onchange={(e) => onChange(objective, Number(e.currentTarget.value))}
           />
           <span>/ {objective.target}</span>
         {/if}
