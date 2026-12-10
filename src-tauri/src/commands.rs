@@ -2,7 +2,7 @@ use crate::pack::{self, ObjectiveKind};
 use crate::view::{self, StageView, TrackerView};
 use crate::{db, AppState};
 use serde::Serialize;
-use tauri::State;
+use tauri::{Manager, State};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,8 +27,14 @@ pub struct TrackerSummary {
     pub created_at: String,
 }
 
-fn load_pack_by_id(pack_id: &str) -> Result<pack::Pack, String> {
-    pack::list_pack_files(&pack::packs_dir())
+fn resolve_packs_dir(app: &tauri::AppHandle) -> std::path::PathBuf {
+    app.path()
+        .resolve("packs", tauri::path::BaseDirectory::Resource)
+        .unwrap_or_else(|_| pack::packs_dir())
+}
+
+fn load_pack_by_id(app: &tauri::AppHandle, pack_id: &str) -> Result<pack::Pack, String> {
+    pack::list_pack_files(&resolve_packs_dir(app))
         .into_iter()
         .find_map(|path| {
             let loaded = pack::load_pack_from_file(&path).ok()?;
@@ -55,8 +61,8 @@ fn find_objective<'a>(
 }
 
 #[tauri::command]
-pub fn list_packs() -> Vec<PackSummary> {
-    pack::list_pack_files(&pack::packs_dir())
+pub fn list_packs(app: tauri::AppHandle) -> Vec<PackSummary> {
+    pack::list_pack_files(&resolve_packs_dir(&app))
         .into_iter()
         .filter_map(|path| match pack::load_pack_from_file(&path) {
             Ok(p) => Some(PackSummary { id: p.pack.clone(), name: p.pack }),
@@ -69,8 +75,8 @@ pub fn list_packs() -> Vec<PackSummary> {
 }
 
 #[tauri::command]
-pub fn get_pack_variants(pack_id: String) -> Result<Vec<VariantOption>, String> {
-    let pack = load_pack_by_id(&pack_id)?;
+pub fn get_pack_variants(app: tauri::AppHandle, pack_id: String) -> Result<Vec<VariantOption>, String> {
+    let pack = load_pack_by_id(&app, &pack_id)?;
     Ok(pack
         .variants
         .into_iter()
@@ -80,12 +86,13 @@ pub fn get_pack_variants(pack_id: String) -> Result<Vec<VariantOption>, String> 
 
 #[tauri::command]
 pub async fn create_tracker(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     pack_id: String,
     name: String,
     variant_ids: Vec<String>,
 ) -> Result<String, String> {
-    load_pack_by_id(&pack_id)?;
+    load_pack_by_id(&app, &pack_id)?;
     db::create_tracker(&state.pool, &pack_id, &name, &variant_ids)
         .await
         .map_err(|e| e.to_string())
@@ -101,12 +108,12 @@ pub async fn list_trackers(state: State<'_, AppState>) -> Result<Vec<TrackerSumm
 }
 
 #[tauri::command]
-pub async fn get_tracker_view(state: State<'_, AppState>, tracker_id: String) -> Result<TrackerView, String> {
+pub async fn get_tracker_view(app: tauri::AppHandle, state: State<'_, AppState>, tracker_id: String) -> Result<TrackerView, String> {
     let tracker = db::get_tracker(&state.pool, &tracker_id)
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "tracker not found".to_string())?;
-    let pack = load_pack_by_id(&tracker.pack_id)?;
+    let pack = load_pack_by_id(&app, &tracker.pack_id)?;
     let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     Ok(view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress))
@@ -114,6 +121,7 @@ pub async fn get_tracker_view(state: State<'_, AppState>, tracker_id: String) ->
 
 #[tauri::command]
 pub async fn set_objective(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     tracker_id: String,
     variant_id: String,
@@ -126,7 +134,7 @@ pub async fn set_objective(
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "tracker not found".to_string())?;
-    let pack = load_pack_by_id(&tracker.pack_id)?;
+    let pack = load_pack_by_id(&app, &tracker.pack_id)?;
     let stage = pack.stages.iter().find(|s| s.id == stage_id).ok_or_else(|| "stage not found".to_string())?;
     let objective = find_objective(stage, group_id.as_deref(), &objective_id).ok_or_else(|| "objective not found".to_string())?;
 
