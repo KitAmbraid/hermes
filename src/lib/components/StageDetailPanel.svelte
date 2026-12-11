@@ -1,52 +1,122 @@
 <script lang="ts">
-  import type { ObjectiveView } from "../types";
+  import type { Fraction, ObjectiveView } from "../types";
 
   let {
     stageLabel,
     variantLabel,
     objectives,
+    progress = null,
     onChange,
     onClose,
   }: {
     stageLabel: string;
     variantLabel: string;
     objectives: ObjectiveView[];
+    progress?: Fraction | null;
     onChange: (objective: ObjectiveView, value: number) => void;
     onClose: () => void;
   } = $props();
+
+  function isComplete(objective: ObjectiveView): boolean {
+    if (objective.kind === "check") return objective.value === 1;
+    return objective.target != null && objective.value >= objective.target;
+  }
+
+  function step(objective: ObjectiveView, delta: number) {
+    let next = Math.max(0, objective.value + delta);
+    if (objective.target != null) next = Math.min(objective.target, next);
+    if (next !== objective.value) onChange(objective, next);
+  }
+
+  let percent = $derived(
+    progress && progress.total > 0 ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : 0,
+  );
 </script>
 
 <section class="stage-detail">
   <header>
-    <h2>{stageLabel} — {variantLabel}</h2>
-    <button type="button" onclick={onClose}>Close</button>
+    <div class="heading">
+      <h2>{stageLabel} <span class="sep">—</span> {variantLabel}</h2>
+      {#if progress && progress.total > 0}
+        <div class="progress">
+          <div class="track" aria-hidden="true"><span style:width="{percent}%"></span></div>
+          <span class="count">{progress.done} <span class="of">/ {progress.total}</span></span>
+        </div>
+      {/if}
+    </div>
+    <button type="button" onclick={onClose}>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+        ><path d="M6 6l12 12M18 6L6 18" /></svg
+      >
+      Close
+    </button>
   </header>
   <ul>
     {#each objectives as objective (`${objective.groupId ?? ""}:${objective.id}`)}
-      <li>
-        {#if objective.groupLabel}
-          <span class="group-label">{objective.groupLabel}</span>
-        {/if}
-        <span class="label">{objective.label}</span>
+      {@const inputId = `objective-${objective.groupId ?? ""}-${objective.id}`}
+      <li class:complete={isComplete(objective)}>
         {#if objective.kind === "check"}
-          <input
-            type="checkbox"
-            checked={objective.value === 1}
-            onchange={(e) => onChange(objective, e.currentTarget.checked ? 1 : 0)}
-          />
+          <label class="check" for={inputId}>
+            <input
+              id={inputId}
+              type="checkbox"
+              checked={objective.value === 1}
+              onchange={(e) => onChange(objective, e.currentTarget.checked ? 1 : 0)}
+            />
+            <span class="text">
+              {#if objective.groupLabel}
+                <span class="group-label">{objective.groupLabel}</span>
+              {/if}
+              <span class="label">{objective.label}</span>
+              {#if objective.costs.length > 0}
+                <span class="costs">
+                  {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
+                </span>
+              {/if}
+            </span>
+          </label>
         {:else}
-          <input
-            type="number"
-            min="0"
-            max={objective.target ?? undefined}
-            value={objective.value}
-            onchange={(e) => onChange(objective, Number(e.currentTarget.value))}
-          />
-          <span>/ {objective.target}</span>
-        {/if}
-        {#if objective.costs.length > 0}
-          <span class="costs">
-            {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
+          <span class="text">
+            {#if objective.groupLabel}
+              <span class="group-label">{objective.groupLabel}</span>
+            {/if}
+            <label class="label" for={inputId}>{objective.label}</label>
+            {#if objective.costs.length > 0}
+              <span class="costs">
+                {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
+              </span>
+            {/if}
+          </span>
+          <span class="stepper">
+            <button
+              type="button"
+              aria-label="Decrease {objective.label}"
+              disabled={objective.value <= 0}
+              onclick={() => step(objective, -1)}
+            >
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                ><path d="M5 12h14" /></svg
+              >
+            </button>
+            <input
+              id={inputId}
+              type="number"
+              min="0"
+              max={objective.target ?? undefined}
+              value={objective.value}
+              onchange={(e) => onChange(objective, Number(e.currentTarget.value))}
+            />
+            <span class="of">/ {objective.target}</span>
+            <button
+              type="button"
+              aria-label="Increase {objective.label}"
+              disabled={objective.target != null && objective.value >= objective.target}
+              onclick={() => step(objective, 1)}
+            >
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                ><path d="M12 5v14M5 12h14" /></svg
+              >
+            </button>
           </span>
         {/if}
       </li>
@@ -56,21 +126,188 @@
 
 <style>
   .stage-detail {
-    border: 1px solid #ccc;
-    padding: 1rem;
-    margin-top: 1rem;
+    background: var(--hm-surface);
+    border: 1px solid var(--hm-line);
+    border-radius: var(--hm-radius-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
   }
+
   header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .heading {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  h2 {
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  .sep,
+  .of {
+    color: var(--hm-text-muted);
+    font-weight: 500;
+  }
+
+  .progress {
+    display: flex;
     align-items: center;
+    gap: 12px;
+    max-width: 420px;
+  }
+  .track {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--hm-control);
+    overflow: hidden;
+  }
+  .track > span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--hm-accent);
+  }
+  .count {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 8px;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 6px 14px;
+    border-radius: 12px;
+    background: var(--hm-raised);
+    border: 1px solid var(--hm-line);
+    font-weight: 500;
+  }
+  li.complete {
+    background: #171b22;
+  }
+  li.complete .label {
+    color: var(--hm-text-muted);
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
   .group-label {
+    font-size: 11px;
     font-weight: 600;
-    margin-right: 0.5rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hm-text-muted);
   }
   .costs {
-    color: #666;
-    margin-left: 0.5rem;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--hm-text-muted);
+  }
+
+  .check {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    cursor: pointer;
+  }
+  .check input {
+    appearance: none;
+    margin: 0;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1.5px solid #4a5363;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .check input:checked {
+    background: var(--hm-accent);
+    border-color: var(--hm-accent);
+  }
+  .check input:checked::after {
+    content: "";
+    width: 10px;
+    height: 5px;
+    border: solid var(--hm-on-accent);
+    border-width: 0 0 2.5px 2.5px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+
+  .stepper {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--hm-text-muted);
+  }
+  .stepper button {
+    width: 32px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+    border-radius: var(--hm-radius-sm);
+    border-color: transparent;
+    background: var(--hm-control);
+    color: #c6ccd6;
+  }
+  .stepper button:hover:not(:disabled) {
+    background: var(--hm-line-strong);
+    border-color: transparent;
+  }
+  .stepper input {
+    width: 44px;
+    min-height: 32px;
+    padding: 0 4px;
+    text-align: right;
+    background: transparent;
+    border-color: transparent;
+    color: var(--hm-text);
+    font-weight: 600;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .stepper input:hover {
+    border-color: var(--hm-line-strong);
+  }
+  .stepper input::-webkit-inner-spin-button,
+  .stepper input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  li.complete .stepper input {
+    color: var(--hm-accent);
   }
 </style>

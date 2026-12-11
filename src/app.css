@@ -1,0 +1,125 @@
+/* Hermes dark theme: design tokens and base element styles.
+   Components style themselves with these variables. */
+:root {
+  color-scheme: dark;
+
+  --hm-bg: #0d1015;
+  --hm-surface: #151920;
+  --hm-raised: #1c212a;
+  --hm-raised-hover: #222833;
+  --hm-control: #262c37;
+
+  --hm-line: #262c37;
+  --hm-line-chip: #2a303b;
+  --hm-line-strong: #333b48;
+  --hm-line-hover: #46505f;
+
+  --hm-text: #e7eaf0;
+  --hm-text-muted: #9aa2b1;
+  --hm-text-dim: #808a9b;
+  --hm-text-faint: #7a8394;
+
+  --hm-accent: #5dd3b6;
+  --hm-on-accent: #0d1015;
+  --hm-danger: #ff8a8a;
+
+  --hm-radius-sm: 8px;
+  --hm-radius: 10px;
+  --hm-radius-lg: 16px;
+
+  --hm-font: Inter, "Inter Variable", system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif;
+  --hm-font-display: "Space Grotesk", var(--hm-font);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--hm-bg);
+  color: var(--hm-text);
+  font: 400 14px/1.4 var(--hm-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--hm-font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+a {
+  color: var(--hm-accent);
+}
+a:hover {
+  color: var(--hm-text);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--hm-radius);
+  background: var(--hm-raised);
+  border: 1px solid var(--hm-line-chip);
+  font-weight: 500;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+button:hover:not(:disabled) {
+  background: var(--hm-raised-hover);
+  border-color: var(--hm-line-hover);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button[type="submit"] {
+  background: var(--hm-accent);
+  border-color: var(--hm-accent);
+  color: var(--hm-on-accent);
+  font-weight: 600;
+}
+button[type="submit"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--hm-accent) 85%, white);
+  border-color: transparent;
+}
+
+input:not([type="checkbox"]),
+select {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--hm-radius);
+  background: var(--hm-surface);
+  border: 1px solid var(--hm-line-strong);
+}
+input[type="checkbox"] {
+  accent-color: var(--hm-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--hm-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--hm-accent) 35%, transparent);
+}

@@ -44,7 +44,7 @@
   {/if}
 
   {#if store.view}
-    <TrackerGrid view={store.view} {onCellClick} />
+    <TrackerGrid view={store.view} {onCellClick} {selected} />
   {/if}
 
   {#if activeStage && activeCell && selected}
@@ -52,6 +52,7 @@
       stageLabel={activeStage.label}
       variantLabel={selected.variantId}
       objectives={activeCell.objectives}
+      progress={activeCell.progress}
       {onChange}
       onClose={closePanel}
     />
@@ -59,7 +60,19 @@
 </main>
 
 <style>
+  main {
+    min-height: 100vh;
+    padding: 24px 28px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
   .error {
-    color: #b00020;
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: var(--hm-radius);
+    background: color-mix(in srgb, var(--hm-danger) 12%, var(--hm-surface));
+    border: 1px solid color-mix(in srgb, var(--hm-danger) 40%, var(--hm-surface));
+    color: var(--hm-danger);
   }
 </style>

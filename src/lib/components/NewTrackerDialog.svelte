@@ -63,3 +63,62 @@
     Create tracker
   </button>
 </form>
+
+<style>
+  form {
+    width: 100%;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    background: var(--hm-surface);
+    border: 1px solid var(--hm-line);
+    border-radius: var(--hm-radius-lg);
+  }
+  form > label {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hm-text-muted);
+  }
+  form > label :global(input),
+  form > label :global(select) {
+    width: 100%;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--hm-text);
+  }
+  fieldset {
+    width: 100%;
+    margin: 0;
+    padding: 12px 16px 16px;
+    border: 1px solid var(--hm-line);
+    border-radius: 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+  }
+  legend {
+    padding: 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hm-text-muted);
+  }
+  fieldset label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    cursor: pointer;
+  }
+</style>

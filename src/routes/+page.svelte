@@ -30,3 +30,43 @@
     <NewTrackerDialog {onCreated} />
   {/if}
 </main>
+
+<style>
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 40px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  h1 {
+    font-size: 28px;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  li a {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: var(--hm-surface);
+    border: 1px solid var(--hm-line);
+    color: var(--hm-text);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  li a:hover {
+    background: var(--hm-raised);
+    border-color: var(--hm-line-hover);
+  }
+</style>
