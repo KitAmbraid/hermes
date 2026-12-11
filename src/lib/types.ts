@@ -35,6 +35,8 @@ export interface Fraction {
 
 export interface VariantStageProgress {
   variantId: string;
+  /** Locked until this variant completes the stage it requires. */
+  locked: boolean;
   progress: Fraction;
   objectives: ObjectiveView[];
 }
@@ -42,6 +44,7 @@ export interface VariantStageProgress {
 export interface StageView {
   id: string;
   label: string;
+  /** True when the stage is locked for every variant. */
   locked: boolean;
   perVariant: VariantStageProgress[];
   materials: MaterialGroup[];

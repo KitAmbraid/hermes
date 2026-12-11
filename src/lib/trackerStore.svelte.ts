@@ -21,16 +21,12 @@ export function createTrackerStore(trackerId: string) {
     objectiveId: string,
     value: number,
   ) {
-    const current = view;
-    if (!current) return;
+    if (!view) return;
 
     error = null;
     try {
-      const updatedStage = await setObjective(trackerId, variantId, stageId, groupId, objectiveId, value);
-      view = {
-        ...current,
-        stages: current.stages.map((s) => (s.id === stageId ? updatedStage : s)),
-      };
+      // The whole view comes back, since finishing a stage can unlock the next one.
+      view = await setObjective(trackerId, variantId, stageId, groupId, objectiveId, value);
     } catch (e) {
       error = String(e);
     }

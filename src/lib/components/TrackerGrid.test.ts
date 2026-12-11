@@ -16,8 +16,8 @@ const view: TrackerView = {
       label: "Relic",
       locked: false,
       perVariant: [
-        { variantId: "PLD", progress: { done: 5, total: 12 }, objectives: [] },
-        { variantId: "WAR", progress: { done: 3, total: 12 }, objectives: [] },
+        { variantId: "PLD", locked: false, progress: { done: 5, total: 12 }, objectives: [] },
+        { variantId: "WAR", locked: false, progress: { done: 3, total: 12 }, objectives: [] },
       ],
       materials: [],
     },
@@ -26,8 +26,8 @@ const view: TrackerView = {
       label: "Zenith",
       locked: true,
       perVariant: [
-        { variantId: "PLD", progress: { done: 0, total: 3 }, objectives: [] },
-        { variantId: "WAR", progress: { done: 0, total: 3 }, objectives: [] },
+        { variantId: "PLD", locked: true, progress: { done: 0, total: 3 }, objectives: [] },
+        { variantId: "WAR", locked: true, progress: { done: 0, total: 3 }, objectives: [] },
       ],
       materials: [],
     },
@@ -52,5 +52,26 @@ describe("TrackerGrid", () => {
     for (const lockedCell of lockedCells) {
       expect(lockedCell).toBeDisabled();
     }
+  });
+
+  test("only the locked variant's cell is disabled", () => {
+    const mixed: TrackerView = {
+      ...view,
+      stages: [
+        view.stages[0],
+        {
+          ...view.stages[1],
+          locked: false,
+          perVariant: [
+            { variantId: "PLD", locked: false, progress: { done: 1, total: 3 }, objectives: [] },
+            { variantId: "WAR", locked: true, progress: { done: 0, total: 3 }, objectives: [] },
+          ],
+        },
+      ],
+    };
+    render(TrackerGrid, { props: { view: mixed, onCellClick: vi.fn() } });
+
+    expect(screen.getByText("1/3", { selector: "button" })).not.toBeDisabled();
+    expect(screen.getByText("0/3", { selector: "button" })).toBeDisabled();
   });
 });

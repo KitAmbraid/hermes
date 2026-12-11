@@ -1,5 +1,5 @@
 use crate::pack::{self, ObjectiveKind};
-use crate::view::{self, StageView, TrackerView};
+use crate::view::{self, TrackerView};
 use crate::{db, AppState};
 use serde::Serialize;
 use tauri::{Manager, State};
@@ -129,7 +129,7 @@ pub async fn set_objective(
     group_id: Option<String>,
     objective_id: String,
     value: u32,
-) -> Result<StageView, String> {
+) -> Result<TrackerView, String> {
     let tracker = db::get_tracker(&state.pool, &tracker_id)
         .await
         .map_err(|e| e.to_string())?
@@ -160,6 +160,6 @@ pub async fn set_objective(
 
     let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
-    let updated = view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress);
-    updated.stages.into_iter().find(|s| s.id == stage_id).ok_or_else(|| "stage missing from view".to_string())
+    // Return the whole view: finishing one stage can unlock later stages.
+    Ok(view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress))
 }

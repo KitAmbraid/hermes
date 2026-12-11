@@ -4,7 +4,6 @@ import type {
   VariantOption,
   TrackerSummary,
   TrackerView,
-  StageView,
 } from "./types";
 
 export function listPacks(): Promise<PackSummary[]> {
@@ -38,7 +37,7 @@ export function setObjective(
   groupId: string | null,
   objectiveId: string,
   value: number,
-): Promise<StageView> {
+): Promise<TrackerView> {
   return invoke("set_objective", {
     trackerId,
     variantId,

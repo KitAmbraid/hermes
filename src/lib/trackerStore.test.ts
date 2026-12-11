@@ -15,6 +15,7 @@ const baseView: TrackerView = {
       perVariant: [
         {
           variantId: "PLD",
+          locked: false,
           progress: { done: 0, total: 1 },
           objectives: [
             {
@@ -41,6 +42,7 @@ const baseView: TrackerView = {
       perVariant: [
         {
           variantId: "PLD",
+          locked: true,
           progress: { done: 0, total: 1 },
           objectives: [
             {
@@ -78,26 +80,33 @@ describe("createTrackerStore", () => {
     expect(store.error).toBeNull();
   });
 
-  test("update() patches only the affected stage from the server response", async () => {
+  test("update() replaces the view with the server response, including unlocked stages", async () => {
     vi.spyOn(api, "getTrackerView").mockResolvedValue(baseView);
-    const updatedStage: StageView = {
+    const relicDone: StageView = {
       ...baseView.stages[0],
       perVariant: [
         {
           variantId: "PLD",
+          locked: false,
           progress: { done: 1, total: 1 },
           objectives: [{ ...baseView.stages[0].perVariant[0].objectives[0], value: 1 }],
         },
       ],
     };
-    vi.spyOn(api, "setObjective").mockResolvedValue(updatedStage);
+    const zenithUnlocked: StageView = {
+      ...baseView.stages[1],
+      locked: false,
+      perVariant: [{ ...baseView.stages[1].perVariant[0], locked: false }],
+    };
+    const updatedView: TrackerView = { ...baseView, stages: [relicDone, zenithUnlocked] };
+    vi.spyOn(api, "setObjective").mockResolvedValue(updatedView);
 
     const store = createTrackerStore("t1");
     await store.load();
     await store.update("PLD", "relic", null, "broken_weapon", 1);
 
-    expect(store.view?.stages[0]).toEqual(updatedStage);
-    expect(store.view?.stages[1]).toEqual(baseView.stages[1]);
+    expect(store.view).toEqual(updatedView);
+    expect(store.view?.stages[1].perVariant[0].locked).toBe(false);
     expect(store.error).toBeNull();
   });
 

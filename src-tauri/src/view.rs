@@ -48,6 +48,8 @@ pub struct ObjectiveView {
 #[serde(rename_all = "camelCase")]
 pub struct VariantStageProgress {
     pub variant_id: String,
+    /// Locked until this variant has completed the stage's `requires` stage.
+    pub locked: bool,
     pub progress: Fraction,
     pub objectives: Vec<ObjectiveView>,
 }
@@ -57,6 +59,7 @@ pub struct VariantStageProgress {
 pub struct StageView {
     pub id: String,
     pub label: String,
+    /// True when the stage is locked for every variant.
     pub locked: bool,
     pub per_variant: Vec<VariantStageProgress>,
     pub materials: Vec<MaterialGroup>,
@@ -195,7 +198,8 @@ fn flatten_objectives(
 
 // Stage order in a pack is assumed to be dependency order (a stage's
 // `requires` always names an earlier stage), so a single forward pass
-// can track which stages are already complete.
+// can track which stages each variant has already completed. Locking is
+// per variant: finishing Relic on BLM unlocks Zenith for BLM only.
 pub fn build_tracker_view(tracker_id: &str, pack: &Pack, variant_ids: &[String], progress: &ProgressMap) -> TrackerView {
     let variant_by_id: HashMap<&str, &Variant> = pack.variants.iter().map(|v| (v.id.as_str(), v)).collect();
     let items: ItemMap = pack.items.iter().map(|i| (i.id.as_str(), i)).collect();
@@ -205,37 +209,38 @@ pub fn build_tracker_view(tracker_id: &str, pack: &Pack, variant_ids: &[String],
         .filter_map(|id| variant_by_id.get(id.as_str()).map(|v| VariantSummary { id: v.id.clone(), label: v.id.clone() }))
         .collect();
 
-    let mut completed_stage_ids: Vec<&str> = Vec::new();
+    let mut completed: HashMap<&str, Vec<&str>> = HashMap::new();
 
     let stages = pack
         .stages
         .iter()
         .map(|stage| {
-            let locked = stage
-                .requires
-                .as_deref()
-                .map(|req| !completed_stage_ids.contains(&req))
-                .unwrap_or(false);
-
             let per_variant: Vec<VariantStageProgress> = variant_ids
                 .iter()
                 .filter_map(|variant_id| {
                     let variant = variant_by_id.get(variant_id.as_str())?;
+                    let done_stages = completed.entry(variant.id.as_str()).or_default();
+                    let locked = stage
+                        .requires
+                        .as_deref()
+                        .map(|req| !done_stages.contains(&req))
+                        .unwrap_or(false);
                     let objectives = flatten_objectives(stage, &items, variant, variant_id, progress);
                     let done = objectives.iter().filter(|o| is_complete(o)).count() as u32;
                     let total = objectives.len() as u32;
+                    if !locked && done == total {
+                        done_stages.push(stage.id.as_str());
+                    }
                     Some(VariantStageProgress {
                         variant_id: variant_id.clone(),
+                        locked,
                         progress: Fraction { done, total },
                         objectives,
                     })
                 })
                 .collect();
 
-            let fully_done = !per_variant.is_empty() && per_variant.iter().all(|p| p.progress.done == p.progress.total);
-            if fully_done {
-                completed_stage_ids.push(stage.id.as_str());
-            }
+            let locked = !per_variant.is_empty() && per_variant.iter().all(|p| p.locked);
 
             StageView {
                 id: stage.id.clone(),
@@ -333,6 +338,22 @@ mod tests {
 
         let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
         assert!(!view.stages[1].locked);
+    }
+
+    #[test]
+    fn finishing_a_stage_unlocks_the_next_one_for_that_variant_only() {
+        let pack = two_stage_pack();
+        let variant_ids = vec!["PLD".to_string(), "WAR".to_string()];
+        let mut progress = HashMap::new();
+        progress.insert(("PLD".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 1);
+
+        let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
+        let stage_b = &view.stages[1];
+        let pld = stage_b.per_variant.iter().find(|p| p.variant_id == "PLD").unwrap();
+        let war = stage_b.per_variant.iter().find(|p| p.variant_id == "WAR").unwrap();
+        assert!(!pld.locked);
+        assert!(war.locked);
+        assert!(!stage_b.locked, "stage row is only locked when every variant is");
     }
 
     #[test]

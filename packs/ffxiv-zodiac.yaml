@@ -309,9 +309,16 @@ stages:
     qty: 1
 - id: zenith
   name: Zenith
-  costs:
-  - item: thavnairian_mist
-    qty: 3
+  objectives:
+  - id: zenith_mist
+    type: counter
+    name: Thavnairian Mist
+    target: 3
+    source: Mor Dhona - Mor Dhona - Revenant's Toll
+    note: Buy from Auriana
+    costs:
+    - currency: poetics
+      qty: 60
   requires: relic
 - id: atma
   name: Atma

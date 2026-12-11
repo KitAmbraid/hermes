@@ -57,10 +57,10 @@
             <td>
               <button
                 type="button"
-                class="chip {stage.locked ? 'locked' : cellState(cell.progress)}"
+                class="chip {cell.locked ? 'locked' : cellState(cell.progress)}"
                 class:selected={isSelected}
                 aria-pressed={isSelected}
-                disabled={stage.locked}
+                disabled={cell.locked}
                 onclick={() => onCellClick(stage.id, cell.variantId)}
                 >{cell.progress.done}/{cell.progress.total}<span class="bar" aria-hidden="true"
                   ><span style:width="{percent(cell.progress)}%"></span></span

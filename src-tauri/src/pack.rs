@@ -142,7 +142,10 @@ mod tests {
 
         let zenith = pack.stages.iter().find(|s| s.id == "zenith").unwrap();
         assert_eq!(zenith.requires.as_deref(), Some("relic"));
-        assert!(zenith.objectives.is_empty());
+        assert_eq!(zenith.objectives.len(), 1);
+        assert_eq!(zenith.objectives[0].kind, ObjectiveKind::Counter);
+        assert_eq!(zenith.objectives[0].target, Some(3));
+        assert_eq!(zenith.objectives[0].costs[0].qty, 20);
 
         let animus = pack.stages.iter().find(|s| s.id == "animus").unwrap();
         assert_eq!(animus.groups.len(), 9);
