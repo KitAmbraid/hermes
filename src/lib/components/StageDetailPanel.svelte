@@ -186,7 +186,7 @@
             <span class="of">/ {section.objectives.length}</span>
           </span>
         </header>
-        <ul>
+        <ul class="steps">
           {#each section.objectives as objective (objective.id)}
             {@render objectiveRow(objective)}
           {/each}
@@ -199,7 +199,7 @@
         {/if}
       </section>
     {:else}
-      <ul>
+      <ul class="steps">
         {#each section.objectives as objective (objective.id)}
           {@render objectiveRow(objective)}
         {/each}
@@ -448,7 +448,14 @@
     font-weight: 400;
     color: var(--hm-text-muted);
   }
+  /* Steps are done in order, so they stack in one column. */
+  ul.steps {
+    grid-template-columns: 1fr;
+    max-width: 720px;
+  }
+
   .group {
+    max-width: 754px;
     display: flex;
     flex-direction: column;
     gap: 10px;
