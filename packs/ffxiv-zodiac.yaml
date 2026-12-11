@@ -344,234 +344,6 @@ stages:
 - id: animus
   name: Animus
   groups:
-  - id: skyfire_i
-    name: Book of Skyfire I
-    costs:
-    - currency: poetics
-      qty: 100
-    objectives:
-    - id: enemy_daring_harrier
-      type: counter
-      name: Daring Harrier
-      target: 3
-    - id: enemy_5th_cohort_vanguard
-      type: counter
-      name: 5th Cohort Vanguard
-      target: 3
-    - id: enemy_4th_cohort_hoplomachus
-      type: counter
-      name: 4th Cohort Hoplomachus
-      target: 3
-    - id: enemy_basilisk
-      type: counter
-      name: Basilisk
-      target: 3
-    - id: enemy_zanrak_pugilist
-      type: counter
-      name: Zanr'ak Pugilist
-      target: 3
-    - id: enemy_milkroot_cluster
-      type: counter
-      name: Milkroot Cluster
-      target: 3
-    - id: enemy_giant_logger
-      type: counter
-      name: Giant Logger
-      target: 3
-    - id: enemy_synthetic_doblyn
-      type: counter
-      name: Synthetic Doblyn
-      target: 3
-    - id: enemy_shoalspine_sahagin
-      type: counter
-      name: Shoalspine Sahagin
-      target: 3
-    - id: enemy_2nd_cohort_hoplomachus
-      type: counter
-      name: 2nd Cohort Hoplomachus
-      target: 3
-    - id: dungeon_the_tam_tara_deepcroft
-      type: check
-      name: The Tam-Tara Deepcroft
-      duty: the_tam_tara_deepcroft
-    - id: dungeon_the_stone_vigil
-      type: check
-      name: The Stone Vigil
-      duty: the_stone_vigil
-    - id: dungeon_the_lost_city_of_amdapor
-      type: check
-      name: The Lost City of Amdapor
-      duty: the_lost_city_of_amdapor
-    - id: fate_giant_seps
-      type: check
-      name: Giant Seps
-    - id: fate_make_it_rain
-      type: check
-      name: Make It Rain
-    - id: fate_the_enmity_of_my_enemy
-      type: check
-      name: The Enmity of My Enemy
-    - id: leve_necrologos_pale_oblation
-      type: check
-      name: 'Necrologos: Pale Oblation'
-    - id: leve_an_imp_mobile
-      type: check
-      name: An Imp Mobile
-    - id: leve_the_awry_salvages
-      type: check
-      name: The Awry Salvages
-  - id: skyfire_ii
-    name: Book of Skyfire II
-    costs:
-    - currency: poetics
-      qty: 100
-    objectives:
-    - id: enemy_raging_harrier
-      type: counter
-      name: Raging Harrier
-      target: 3
-    - id: enemy_biast
-      type: counter
-      name: Biast
-      target: 3
-    - id: enemy_natalan_boldwing
-      type: counter
-      name: Natalan Boldwing
-      target: 3
-    - id: enemy_shoaltooth_sahagin
-      type: counter
-      name: Shoaltooth Sahagin
-      target: 3
-    - id: enemy_shelfscale_reaver
-      type: counter
-      name: Shelfscale Reaver
-      target: 3
-    - id: enemy_ughamaro_golem
-      type: counter
-      name: U'Ghamaro Golem
-      target: 3
-    - id: enemy_dullahan
-      type: counter
-      name: Dullahan
-      target: 3
-    - id: enemy_sylpheed_sigh
-      type: counter
-      name: Sylpheed Sigh
-      target: 3
-    - id: enemy_zaharak_archer
-      type: counter
-      name: Zahar'ak Archer
-      target: 3
-    - id: enemy_tempered_gladiator
-      type: counter
-      name: Tempered Gladiator
-      target: 3
-    - id: dungeon_brayfloxs_longstop
-      type: check
-      name: Brayflox's Longstop
-      duty: brayfloxs_longstop
-    - id: dungeon_the_wanderers_palace
-      type: check
-      name: The Wanderer's Palace
-      duty: the_wanderers_palace
-    - id: dungeon_copperbell_mines_hard
-      type: check
-      name: Copperbell Mines (Hard)
-      duty: copperbell_mines_hard
-    - id: fate_heroes_of_the_2nd
-      type: check
-      name: Heroes of the 2nd
-    - id: fate_breaching_south_tidegate
-      type: check
-      name: Breaching South Tidegate
-    - id: fate_air_supply
-      type: check
-      name: Air Supply
-    - id: leve_dont_forget_to_cry
-      type: check
-      name: Don't Forget to Cry
-    - id: leve_yellow_is_the_new_black
-      type: check
-      name: Yellow Is the New Black
-    - id: leve_the_museum_is_closed
-      type: check
-      name: The Museum Is Closed
-  - id: netherfire_i
-    name: Book of Netherfire I
-    costs:
-    - currency: poetics
-      qty: 100
-    objectives:
-    - id: enemy_hexing_harrier
-      type: counter
-      name: Hexing Harrier
-      target: 3
-    - id: enemy_gigas_bonze
-      type: counter
-      name: Gigas Bonze
-      target: 3
-    - id: enemy_giant_lugger
-      type: counter
-      name: Giant Lugger
-      target: 3
-    - id: enemy_wild_hog
-      type: counter
-      name: Wild Hog
-      target: 3
-    - id: enemy_sylpheed_screech
-      type: counter
-      name: Sylpheed Screech
-      target: 3
-    - id: enemy_ughamaro_roundsman
-      type: counter
-      name: U'Ghamaro Roundsman
-      target: 3
-    - id: enemy_shelfclaw_reaver
-      type: counter
-      name: Shelfclaw Reaver
-      target: 3
-    - id: enemy_2nd_cohort_laquearius
-      type: counter
-      name: 2nd Cohort Laquearius
-      target: 3
-    - id: enemy_zaharak_fortune_teller
-      type: counter
-      name: Zahar'ak Fortune-teller
-      target: 3
-    - id: enemy_tempered_orator
-      type: counter
-      name: Tempered Orator
-      target: 3
-    - id: dungeon_the_sunken_temple_of_qarn
-      type: check
-      name: The Sunken Temple of Qarn
-      duty: the_sunken_temple_of_qarn
-    - id: dungeon_haukke_manor_hard
-      type: check
-      name: Haukke Manor (Hard)
-      duty: haukke_manor_hard
-    - id: dungeon_halatali_hard
-      type: check
-      name: Halatali (Hard)
-      duty: halatali_hard
-    - id: fate_another_notch_on_the_torch
-      type: check
-      name: Another Notch on the Torch
-    - id: fate_everythings_better
-      type: check
-      name: Everything's Better
-    - id: fate_return_to_cinder
-      type: check
-      name: Return to Cinder
-    - id: leve_circling_the_ceruleum
-      type: check
-      name: Circling the Ceruleum
-    - id: leve_if_you_put_it_that_way
-      type: check
-      name: If You Put It That Way
-    - id: leve_one_big_problem_solved
-      type: check
-      name: One Big Problem Solved
   - id: skyfall_i
     name: Book of Skyfall I
     costs:
@@ -876,6 +648,234 @@ stages:
     - id: leve_big_bad_idea
       type: check
       name: Big, Bad Idea
+  - id: skyfire_i
+    name: Book of Skyfire I
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_daring_harrier
+      type: counter
+      name: Daring Harrier
+      target: 3
+    - id: enemy_5th_cohort_vanguard
+      type: counter
+      name: 5th Cohort Vanguard
+      target: 3
+    - id: enemy_4th_cohort_hoplomachus
+      type: counter
+      name: 4th Cohort Hoplomachus
+      target: 3
+    - id: enemy_basilisk
+      type: counter
+      name: Basilisk
+      target: 3
+    - id: enemy_zanrak_pugilist
+      type: counter
+      name: Zanr'ak Pugilist
+      target: 3
+    - id: enemy_milkroot_cluster
+      type: counter
+      name: Milkroot Cluster
+      target: 3
+    - id: enemy_giant_logger
+      type: counter
+      name: Giant Logger
+      target: 3
+    - id: enemy_synthetic_doblyn
+      type: counter
+      name: Synthetic Doblyn
+      target: 3
+    - id: enemy_shoalspine_sahagin
+      type: counter
+      name: Shoalspine Sahagin
+      target: 3
+    - id: enemy_2nd_cohort_hoplomachus
+      type: counter
+      name: 2nd Cohort Hoplomachus
+      target: 3
+    - id: dungeon_the_tam_tara_deepcroft
+      type: check
+      name: The Tam-Tara Deepcroft
+      duty: the_tam_tara_deepcroft
+    - id: dungeon_the_stone_vigil
+      type: check
+      name: The Stone Vigil
+      duty: the_stone_vigil
+    - id: dungeon_the_lost_city_of_amdapor
+      type: check
+      name: The Lost City of Amdapor
+      duty: the_lost_city_of_amdapor
+    - id: fate_giant_seps
+      type: check
+      name: Giant Seps
+    - id: fate_make_it_rain
+      type: check
+      name: Make It Rain
+    - id: fate_the_enmity_of_my_enemy
+      type: check
+      name: The Enmity of My Enemy
+    - id: leve_necrologos_pale_oblation
+      type: check
+      name: 'Necrologos: Pale Oblation'
+    - id: leve_an_imp_mobile
+      type: check
+      name: An Imp Mobile
+    - id: leve_the_awry_salvages
+      type: check
+      name: The Awry Salvages
+  - id: skyfire_ii
+    name: Book of Skyfire II
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_raging_harrier
+      type: counter
+      name: Raging Harrier
+      target: 3
+    - id: enemy_biast
+      type: counter
+      name: Biast
+      target: 3
+    - id: enemy_natalan_boldwing
+      type: counter
+      name: Natalan Boldwing
+      target: 3
+    - id: enemy_shoaltooth_sahagin
+      type: counter
+      name: Shoaltooth Sahagin
+      target: 3
+    - id: enemy_shelfscale_reaver
+      type: counter
+      name: Shelfscale Reaver
+      target: 3
+    - id: enemy_ughamaro_golem
+      type: counter
+      name: U'Ghamaro Golem
+      target: 3
+    - id: enemy_dullahan
+      type: counter
+      name: Dullahan
+      target: 3
+    - id: enemy_sylpheed_sigh
+      type: counter
+      name: Sylpheed Sigh
+      target: 3
+    - id: enemy_zaharak_archer
+      type: counter
+      name: Zahar'ak Archer
+      target: 3
+    - id: enemy_tempered_gladiator
+      type: counter
+      name: Tempered Gladiator
+      target: 3
+    - id: dungeon_brayfloxs_longstop
+      type: check
+      name: Brayflox's Longstop
+      duty: brayfloxs_longstop
+    - id: dungeon_the_wanderers_palace
+      type: check
+      name: The Wanderer's Palace
+      duty: the_wanderers_palace
+    - id: dungeon_copperbell_mines_hard
+      type: check
+      name: Copperbell Mines (Hard)
+      duty: copperbell_mines_hard
+    - id: fate_heroes_of_the_2nd
+      type: check
+      name: Heroes of the 2nd
+    - id: fate_breaching_south_tidegate
+      type: check
+      name: Breaching South Tidegate
+    - id: fate_air_supply
+      type: check
+      name: Air Supply
+    - id: leve_dont_forget_to_cry
+      type: check
+      name: Don't Forget to Cry
+    - id: leve_yellow_is_the_new_black
+      type: check
+      name: Yellow Is the New Black
+    - id: leve_the_museum_is_closed
+      type: check
+      name: The Museum Is Closed
+  - id: netherfire_i
+    name: Book of Netherfire I
+    costs:
+    - currency: poetics
+      qty: 100
+    objectives:
+    - id: enemy_hexing_harrier
+      type: counter
+      name: Hexing Harrier
+      target: 3
+    - id: enemy_gigas_bonze
+      type: counter
+      name: Gigas Bonze
+      target: 3
+    - id: enemy_giant_lugger
+      type: counter
+      name: Giant Lugger
+      target: 3
+    - id: enemy_wild_hog
+      type: counter
+      name: Wild Hog
+      target: 3
+    - id: enemy_sylpheed_screech
+      type: counter
+      name: Sylpheed Screech
+      target: 3
+    - id: enemy_ughamaro_roundsman
+      type: counter
+      name: U'Ghamaro Roundsman
+      target: 3
+    - id: enemy_shelfclaw_reaver
+      type: counter
+      name: Shelfclaw Reaver
+      target: 3
+    - id: enemy_2nd_cohort_laquearius
+      type: counter
+      name: 2nd Cohort Laquearius
+      target: 3
+    - id: enemy_zaharak_fortune_teller
+      type: counter
+      name: Zahar'ak Fortune-teller
+      target: 3
+    - id: enemy_tempered_orator
+      type: counter
+      name: Tempered Orator
+      target: 3
+    - id: dungeon_the_sunken_temple_of_qarn
+      type: check
+      name: The Sunken Temple of Qarn
+      duty: the_sunken_temple_of_qarn
+    - id: dungeon_haukke_manor_hard
+      type: check
+      name: Haukke Manor (Hard)
+      duty: haukke_manor_hard
+    - id: dungeon_halatali_hard
+      type: check
+      name: Halatali (Hard)
+      duty: halatali_hard
+    - id: fate_another_notch_on_the_torch
+      type: check
+      name: Another Notch on the Torch
+    - id: fate_everythings_better
+      type: check
+      name: Everything's Better
+    - id: fate_return_to_cinder
+      type: check
+      name: Return to Cinder
+    - id: leve_circling_the_ceruleum
+      type: check
+      name: Circling the Ceruleum
+    - id: leve_if_you_put_it_that_way
+      type: check
+      name: If You Put It That Way
+    - id: leve_one_big_problem_solved
+      type: check
+      name: One Big Problem Solved
   - id: skywind_ii
     name: Book of Skywind II
     costs:
@@ -1028,16 +1028,6 @@ stages:
     - id: leve_no_big_whoop
       type: check
       name: No Big Whoop
-  default_order:
-  - skyfall_i
-  - skyfall_ii
-  - netherfall_i
-  - skywind_i
-  - skyfire_i
-  - skyfire_ii
-  - netherfire_i
-  - skywind_ii
-  - skyearth_i
   requires: atma
 - id: novus
   name: Novus

@@ -60,8 +60,6 @@ pub struct Stage {
     pub requires: Option<String>,
     #[serde(default)]
     pub ordered: bool,
-    #[serde(default)]
-    pub default_order: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, Clone)]

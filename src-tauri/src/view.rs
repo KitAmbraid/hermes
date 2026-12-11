@@ -285,7 +285,6 @@ mod tests {
                     costs: vec![],
                     requires: None,
                     ordered: false,
-                    default_order: vec![],
                 },
                 Stage {
                     id: "stage_b".into(),
@@ -305,7 +304,6 @@ mod tests {
                     ],
                     requires: Some("stage_a".into()),
                     ordered: false,
-                    default_order: vec![],
                 },
             ],
         }
