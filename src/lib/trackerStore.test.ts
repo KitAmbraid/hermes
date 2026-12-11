@@ -30,6 +30,7 @@ const baseView: TrackerView = {
           ],
         },
       ],
+      materials: [],
     },
     {
       id: "zenith",
@@ -53,6 +54,7 @@ const baseView: TrackerView = {
           ],
         },
       ],
+      materials: [],
     },
   ],
 };

@@ -22,6 +22,44 @@ function setup(objective: ObjectiveView) {
   return onChange;
 }
 
+describe("StageDetailPanel materials", () => {
+  test("shows each material's source and note", () => {
+    render(StageDetailPanel, {
+      props: {
+        stageLabel: "Atma",
+        variantLabel: "BLM",
+        objectives: [],
+        materials: [
+          {
+            groupId: null,
+            groupLabel: null,
+            costs: [
+              {
+                label: "Atma of the Lion",
+                qty: 1,
+                source: "La Noscea - Outer La Noscea - Camp Overlook",
+                note: "Complete FATEs while equipped with a zenith relic",
+              },
+              { label: "poetics", qty: 100, source: null, note: null },
+            ],
+          },
+        ],
+        onChange: vi.fn(),
+        onClose: vi.fn(),
+      },
+    });
+
+    expect(screen.getByText("Materials")).toBeInTheDocument();
+    expect(screen.getByText("La Noscea - Outer La Noscea - Camp Overlook")).toBeInTheDocument();
+    expect(screen.getByText("Complete FATEs while equipped with a zenith relic")).toBeInTheDocument();
+  });
+
+  test("hides the materials section when there are none", () => {
+    setup(counter(0));
+    expect(screen.queryByText("Materials")).not.toBeInTheDocument();
+  });
+});
+
 describe("StageDetailPanel counter stepper", () => {
   test("increase and decrease change the value by one", async () => {
     const onChange = setup(counter(3));

@@ -1,10 +1,11 @@
 <script lang="ts">
-  import type { Fraction, ObjectiveView } from "../types";
+  import type { Fraction, MaterialGroup, ObjectiveView } from "../types";
 
   let {
     stageLabel,
     variantLabel,
     objectives,
+    materials = [],
     progress = null,
     onChange,
     onClose,
@@ -12,6 +13,7 @@
     stageLabel: string;
     variantLabel: string;
     objectives: ObjectiveView[];
+    materials?: MaterialGroup[];
     progress?: Fraction | null;
     onChange: (objective: ObjectiveView, value: number) => void;
     onClose: () => void;
@@ -122,6 +124,38 @@
       </li>
     {/each}
   </ul>
+  {#if materials.length > 0}
+    <div class="materials">
+      <h3>Materials</h3>
+      {#each materials as material (material.groupId ?? "")}
+        <div class="material-group">
+          {#if material.groupLabel}
+            <span class="group-label">{material.groupLabel}</span>
+          {/if}
+          <ul>
+            {#each material.costs as cost, i (`${cost.label}:${i}`)}
+              <li class="material">
+                <span class="text">
+                  <span class="label">{cost.label} <span class="qty">×{cost.qty}</span></span>
+                  {#if cost.source}
+                    <span class="source">
+                      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                        ><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg
+                      >
+                      {cost.source}
+                    </span>
+                  {/if}
+                  {#if cost.note}
+                    <span class="note">{cost.note}</span>
+                  {/if}
+                </span>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/each}
+    </div>
+  {/if}
 </section>
 
 <style>
@@ -309,5 +343,46 @@
   }
   li.complete .stepper input {
     color: var(--hm-accent);
+  }
+
+  .materials {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--hm-line);
+  }
+  h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .material-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  li.material {
+    align-items: flex-start;
+    padding: 10px 14px;
+  }
+  .qty {
+    color: var(--hm-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .source {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--hm-accent);
+  }
+  .source svg {
+    flex: none;
+  }
+  .note {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--hm-text-muted);
   }
 </style>

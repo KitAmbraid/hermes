@@ -34,7 +34,17 @@ pub struct Variant {
 pub struct Item {
     pub id: String,
     pub name: String,
-    pub source: String,
+    /// Where to go, as "Region - Zone - Aetheryte" (optionally "- NPC").
+    pub source: Option<String>,
+    /// Extra instructions, e.g. how the item is obtained there.
+    pub note: Option<String>,
+    pub cost: Option<ItemCost>,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct ItemCost {
+    pub amount: u32,
+    pub currency: String,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -135,6 +145,28 @@ mod tests {
 
         let animus = pack.stages.iter().find(|s| s.id == "animus").unwrap();
         assert_eq!(animus.groups.len(), 9);
+    }
+
+    #[test]
+    fn parses_item_source_note_and_cost() {
+        let path = packs_dir().join("ffxiv-zodiac.yaml");
+        let pack = load_pack_from_file(&path).expect("pack should parse");
+
+        let resin = pack.items.iter().find(|i| i.id == "allagan_resin").unwrap();
+        assert_eq!(
+            resin.source.as_deref(),
+            Some("Thanalan - Southern Thanalan - Forgotten Springs")
+        );
+        let cost = resin.cost.as_ref().expect("resin has a cost");
+        assert_eq!(cost.amount, 100000);
+        assert_eq!(cost.currency, "gil");
+
+        let lion = pack.items.iter().find(|i| i.id == "atma_of_the_lion").unwrap();
+        assert!(lion.note.is_some());
+        assert!(lion.cost.is_none());
+
+        let firewood = pack.items.iter().find(|i| i.id == "perfect_firewood").unwrap();
+        assert!(firewood.source.is_none());
     }
 
     #[test]

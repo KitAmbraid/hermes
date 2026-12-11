@@ -19,6 +19,7 @@ const view: TrackerView = {
         { variantId: "PLD", progress: { done: 5, total: 12 }, objectives: [] },
         { variantId: "WAR", progress: { done: 3, total: 12 }, objectives: [] },
       ],
+      materials: [],
     },
     {
       id: "zenith",
@@ -28,6 +29,7 @@ const view: TrackerView = {
         { variantId: "PLD", progress: { done: 0, total: 3 }, objectives: [] },
         { variantId: "WAR", progress: { done: 0, total: 3 }, objectives: [] },
       ],
+      materials: [],
     },
   ],
 };

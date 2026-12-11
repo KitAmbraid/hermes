@@ -3,6 +3,16 @@ export type ObjectiveKind = "check" | "counter" | "gauge";
 export interface CostLine {
   label: string;
   qty: number;
+  /** Where to get it, as "Region - Zone - Aetheryte". */
+  source: string | null;
+  note: string | null;
+}
+
+/** Costs paid once for a whole stage (groupId null) or for one group of a stage. */
+export interface MaterialGroup {
+  groupId: string | null;
+  groupLabel: string | null;
+  costs: CostLine[];
 }
 
 export interface ObjectiveView {
@@ -32,6 +42,7 @@ export interface StageView {
   label: string;
   locked: boolean;
   perVariant: VariantStageProgress[];
+  materials: MaterialGroup[];
 }
 
 export interface VariantSummary {

@@ -52,6 +52,7 @@
       stageLabel={activeStage.label}
       variantLabel={selected.variantId}
       objectives={activeCell.objectives}
+      materials={activeStage.materials}
       progress={activeCell.progress}
       {onChange}
       onClose={closePanel}
