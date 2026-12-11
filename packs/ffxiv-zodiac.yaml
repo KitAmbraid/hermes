@@ -350,684 +350,936 @@ stages:
     - currency: poetics
       qty: 100
     objectives:
-    - id: enemy_mudpuppy
-      type: counter
-      name: Mudpuppy
-      target: 3
-    - id: enemy_lake_cobra
-      type: counter
-      name: Lake Cobra
-      target: 3
-    - id: enemy_giant_reader
-      type: counter
-      name: Giant Reader
-      target: 3
-    - id: enemy_shelfscale_sahagin
-      type: counter
-      name: Shelfscale Sahagin
-      target: 3
-    - id: enemy_sea_wasp
-      type: counter
-      name: Sea Wasp
-      target: 3
     - id: enemy_ughamaro_quarryman
-      type: counter
-      name: U'Ghamaro Quarryman
-      target: 3
+      type: check
+      name: 3 U'Ghamaro Quarryman
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: U'Ghamaro Mines (23, 7)
+    - id: enemy_shelfscale_sahagin
+      type: check
+      name: 3 Shelfscale Sahagin
+      source: La Noscea - Western La Noscea - Aleport
+      note: Halfstone (17, 19)
+    - id: enemy_sea_wasp
+      type: check
+      name: 3 Sea Wasp
+      source: La Noscea - Western La Noscea - Aleport
+      note: Halfstone (14, 17)
+    - id: fate_the_kings_justice
+      type: check
+      name: The King's Justice
+      source: La Noscea - Western La Noscea - Aleport
+      note: FATE at (14, 34)
     - id: enemy_2nd_cohort_eques
-      type: counter
-      name: 2nd Cohort Eques
-      target: 3
-    - id: enemy_magitek_vanguard
-      type: counter
-      name: Magitek Vanguard
-      target: 3
-    - id: enemy_amaljaa_lancer
-      type: counter
-      name: Amalj'aa Lancer
-      target: 3
+      type: check
+      name: 3 2nd Cohort Eques
+      source: La Noscea - Eastern La Noscea - Wineport
+      note: Agelyss Wise (29, 21)
     - id: enemy_sylphlands_sentinel
-      type: counter
-      name: Sylphlands Sentinel
-      target: 3
+      type: check
+      name: 3 Sylphlands Sentinel
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: Sylphlands (20, 10)
+    - id: enemy_magitek_vanguard
+      type: check
+      name: 3 Magitek Vanguard
+      source: Thanalan - Northern Thanalan - Ceruleum Processing Plant
+      note: Raubahn's Push (17, 17)
+    - id: leve_circling_the_ceruleum
+      type: check
+      name: Circling the Ceruleum
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Rurubana at Camp Bluefog (22, 29), General leve
+    - id: enemy_amaljaa_lancer
+      type: check
+      name: 3 Amalj'aa Lancer
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zanr'ak (20, 20)
+    - id: fate_quartz_coupling
+      type: check
+      name: Quartz Coupling
+      source: Thanalan - Eastern Thanalan - Camp Drybone
+      note: FATE at (26, 24)
+    - id: enemy_giant_reader
+      type: check
+      name: 3 Giant Reader
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Boulder Downs (12, 25)
+    - id: fate_bellyful
+      type: check
+      name: Bellyful
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: FATE at (34, 14)
+    - id: leve_necrologos_whispers_of_the_gem
+      type: check
+      name: 'Necrologos: Whispers of the Gem'
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Voilinaut at Whitebrim Front (12, 16), General leve
+    - id: enemy_mudpuppy
+      type: check
+      name: 3 Mudpuppy
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Fogfens (14, 11)
+    - id: enemy_lake_cobra
+      type: check
+      name: 3 Lake Cobra
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: North Silvertear (26, 12)
+    - id: leve_go_home_to_mama
+      type: check
+      name: Go Home to Mama
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Eidhart at Saint Coinach's Find (30, 12), Maelstrom leve
     - id: dungeon_copperbell_mines
       type: check
       name: Copperbell Mines
+      source: Dungeon - Copperbell Mines
+      note: Defeat Gyges the Great
       duty: copperbell_mines
     - id: dungeon_dzemael_darkhold
       type: check
       name: Dzemael Darkhold
+      source: Dungeon - Dzemael Darkhold
+      note: Defeat Batraal
       duty: dzemael_darkhold
     - id: dungeon_brayfloxs_longstop_hard
       type: check
       name: Brayflox's Longstop (Hard)
+      source: Dungeon - Brayflox's Longstop (Hard)
+      note: Defeat Gobmachine G-VI
       duty: brayfloxs_longstop_hard
-    - id: fate_bellyful
-      type: check
-      name: Bellyful
-    - id: fate_the_kings_justice
-      type: check
-      name: The King's Justice
-    - id: fate_quartz_coupling
-      type: check
-      name: Quartz Coupling
-    - id: leve_circling_the_ceruleum
-      type: check
-      name: Circling the Ceruleum
-    - id: leve_necrologos_whispers_of_the_gem
-      type: check
-      name: 'Necrologos: Whispers of the Gem'
-    - id: leve_go_home_to_mama
-      type: check
-      name: Go Home to Mama
   - id: skyfall_ii
     name: Book of Skyfall II
     costs:
     - currency: poetics
       qty: 100
     objectives:
-    - id: enemy_gigas_bhikkhu
-      type: counter
-      name: Gigas Bhikkhu
-      target: 3
-    - id: enemy_5th_cohort_hoplomachus
-      type: counter
-      name: 5th Cohort Hoplomachus
-      target: 3
-    - id: enemy_natalan_watchwolf
-      type: counter
-      name: Natalan Watchwolf
-      target: 3
-    - id: enemy_sylph_bonnet
-      type: counter
-      name: Sylph Bonnet
-      target: 3
-    - id: enemy_ked
-      type: counter
-      name: Ked
-      target: 3
-    - id: enemy_4th_cohort_laquearius
-      type: counter
-      name: 4th Cohort Laquearius
-      target: 3
-    - id: enemy_iron_tortoise
-      type: counter
-      name: Iron Tortoise
-      target: 3
-    - id: enemy_shelfeye_reaver
-      type: counter
-      name: Shelfeye Reaver
-      target: 3
-    - id: enemy_sapsa_shelfscale
-      type: counter
-      name: Sapsa Shelfscale
-      target: 3
     - id: enemy_ughamaro_bedesman
-      type: counter
-      name: U'Ghamaro Bedesman
-      target: 3
+      type: check
+      name: 3 U'Ghamaro Bedesman
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: U'Ghamaro Mines (23, 8)
+    - id: enemy_shelfeye_reaver
+      type: check
+      name: 3 Shelfeye Reaver
+      source: La Noscea - Western La Noscea - Aleport
+      note: Halfstone (13, 17)
+    - id: enemy_sapsa_shelfscale
+      type: check
+      name: 3 Sapsa Shelfscale
+      source: La Noscea - Western La Noscea - Aleport
+      note: Sapsa Spawning Grounds (14, 14)
+    - id: fate_breaching_north_tidegate
+      type: check
+      name: Breaching North Tidegate
+      source: La Noscea - Western La Noscea - Aleport
+      note: FATE at (21, 19); spawns after Gauging North Tidegate is completed
+    - id: enemy_sylph_bonnet
+      type: check
+      name: 3 Sylph Bonnet
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: Sylphlands (26, 13)
+    - id: fate_breaking_dawn
+      type: check
+      name: Breaking Dawn
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: FATE at (32, 14)
+    - id: enemy_ked
+      type: check
+      name: 3 Ked
+      source: The Black Shroud - South Shroud - Quarrymill
+      note: Urth's Gift (31.6, 24.3)
+    - id: leve_someones_in_the_doghouse
+      type: check
+      name: Someone's in the Doghouse
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Rurubana at Camp Bluefog (22, 29), General leve
+    - id: enemy_4th_cohort_laquearius
+      type: check
+      name: 3 4th Cohort Laquearius
+      source: Thanalan - Western Thanalan - Vesper Bay
+      note: Cape Westwind (10, 6)
+    - id: enemy_iron_tortoise
+      type: check
+      name: 3 Iron Tortoise
+      source: Thanalan - Southern Thanalan - Forgotten Springs
+      note: Zanr'ak (16, 24)
+    - id: enemy_natalan_watchwolf
+      type: check
+      name: 3 Natalan Watchwolf
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Natalan (31, 17)
+    - id: leve_the_areas_a_bit_sketchy
+      type: check
+      name: The Area's a Bit Sketchy
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Voilinaut at Whitebrim Front (12, 16), General leve
+    - id: enemy_gigas_bhikkhu
+      type: check
+      name: 3 Gigas Bhikkhu
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: North Silvertear (33, 14)
+    - id: enemy_5th_cohort_hoplomachus
+      type: check
+      name: 3 5th Cohort Hoplomachus
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Fogfens (12, 12)
+    - id: fate_black_and_nburu
+      type: check
+      name: Black and Nburu
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: FATE at (16, 14)
+    - id: leve_get_off_our_lake
+      type: check
+      name: Get Off Our Lake
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Eidhart at Saint Coinach's Find (30, 12), Twin Adder leve
     - id: dungeon_the_thousand_maws_of_toto_rak
       type: check
       name: The Thousand Maws of Toto-Rak
+      source: Dungeon - The Thousand Maws of Toto-Rak
+      note: Defeat Graffias
       duty: the_thousand_maws_of_toto_rak
     - id: dungeon_amdapor_keep
       type: check
       name: Amdapor Keep
+      source: Dungeon - Amdapor Keep
+      note: Defeat Anantaboga
       duty: amdapor_keep
     - id: dungeon_haukke_manor_hard
       type: check
       name: Haukke Manor (Hard)
+      source: Dungeon - Haukke Manor (Hard)
+      note: Defeat Halicarnassus
       duty: haukke_manor_hard
-    - id: fate_black_and_nburu
-      type: check
-      name: Black and Nburu
-    - id: fate_breaching_north_tidegate
-      type: check
-      name: Breaching North Tidegate
-    - id: fate_breaking_dawn
-      type: check
-      name: Breaking Dawn
-    - id: leve_someones_in_the_doghouse
-      type: check
-      name: Someone's in the Doghouse
-    - id: leve_get_off_our_lake
-      type: check
-      name: Get Off Our Lake
-    - id: leve_the_areas_a_bit_sketchy
-      type: check
-      name: The Area's a Bit Sketchy
   - id: netherfall_i
     name: Book of Netherfall I
     costs:
     - currency: poetics
       qty: 100
     objectives:
-    - id: enemy_amaljaa_brigand
-      type: counter
-      name: Amalj'aa Brigand
-      target: 3
-    - id: enemy_4th_cohort_secutor
-      type: counter
-      name: 4th Cohort Secutor
-      target: 3
-    - id: enemy_5th_cohort_laquearius
-      type: counter
-      name: 5th Cohort Laquearius
-      target: 3
-    - id: enemy_gigas_sozu
-      type: counter
-      name: Gigas Sozu
-      target: 3
-    - id: enemy_snow_wolf
-      type: counter
-      name: Snow Wolf
-      target: 3
-    - id: enemy_sapsa_shelfclaw
-      type: counter
-      name: Sapsa Shelfclaw
-      target: 3
     - id: enemy_ughamaro_priest
-      type: counter
-      name: U'Ghamaro Priest
-      target: 3
-    - id: enemy_violet_screech
-      type: counter
-      name: Violet Screech
-      target: 3
+      type: check
+      name: 3 U'Ghamaro Priest
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: U'Ghamaro Mines (22, 6)
+    - id: enemy_sapsa_shelfclaw
+      type: check
+      name: 3 Sapsa Shelfclaw
+      source: La Noscea - Western La Noscea - Aleport
+      note: Sapsa Spawning Grounds (14, 15)
     - id: enemy_ixali_windtalon
-      type: counter
-      name: Ixali Windtalon
-      target: 3
+      type: check
+      name: 3 Ixali Windtalon
+      source: The Black Shroud - North Shroud - Fallgourd Float
+      note: Proud Creek (19, 19)
+    - id: fate_rude_awakening
+      type: check
+      name: Rude Awakening
+      source: The Black Shroud - North Shroud - Fallgourd Float
+      note: FATE at (22, 20)
+    - id: enemy_violet_screech
+      type: check
+      name: 3 Violet Screech
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: Sylphlands (24, 14)
     - id: enemy_lesser_kalong
-      type: counter
-      name: Lesser Kalong
-      target: 3
+      type: check
+      name: 3 Lesser Kalong
+      source: The Black Shroud - South Shroud - Quarrymill
+      note: Urth's Gift (29, 23)
+    - id: fate_the_ceruleum_road
+      type: check
+      name: The Ceruleum Road
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Escort FATE at (21, 29); start it by talking to the Wary Merchant at Camp Bluefog
+    - id: leve_subduing_the_subprime
+      type: check
+      name: Subduing the Subprime
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Rurubana at Camp Bluefog (22, 29), General leve
+    - id: enemy_4th_cohort_secutor
+      type: check
+      name: 3 4th Cohort Secutor
+      source: Thanalan - Western Thanalan - Vesper Bay
+      note: Cape Westwind (9, 6)
+    - id: enemy_amaljaa_brigand
+      type: check
+      name: 3 Amalj'aa Brigand
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zanr'ak (20, 21)
+    - id: enemy_snow_wolf
+      type: check
+      name: 3 Snow Wolf
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Boulder Downs (16, 31.6)
+    - id: fate_the_four_winds
+      type: check
+      name: The Four Winds
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: FATE at (34, 20)
+    - id: leve_got_a_gut_feeling_about_this
+      type: check
+      name: Got a Gut Feeling about This
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Voilinaut at Whitebrim Front (12, 16), General leve
+    - id: enemy_5th_cohort_laquearius
+      type: check
+      name: 3 5th Cohort Laquearius
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Fogfens (12, 12)
+    - id: enemy_gigas_sozu
+      type: check
+      name: 3 Gigas Sozu
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: North Silvertear (29, 14)
+    - id: leve_who_writes_history
+      type: check
+      name: Who Writes History
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Eidhart at Saint Coinach's Find (30, 12), Immortal Flames leve
     - id: dungeon_cutters_cry
       type: check
       name: Cutter's Cry
+      source: Dungeon - Cutter's Cry
+      note: Defeat Chimera
       duty: cutters_cry
     - id: dungeon_pharos_sirius
       type: check
       name: Pharos Sirius
+      source: Dungeon - Pharos Sirius
+      note: Defeat Siren
       duty: pharos_sirius
     - id: dungeon_the_lost_city_of_amdapor
       type: check
       name: The Lost City of Amdapor
+      source: Dungeon - The Lost City of Amdapor
+      note: Defeat Diabolos
       duty: the_lost_city_of_amdapor
-    - id: fate_rude_awakening
-      type: check
-      name: Rude Awakening
-    - id: fate_the_ceruleum_road
-      type: check
-      name: The Ceruleum Road
-    - id: fate_the_four_winds
-      type: check
-      name: The Four Winds
-    - id: leve_got_a_gut_feeling_about_this
-      type: check
-      name: Got a Gut Feeling about This
-    - id: leve_subduing_the_subprime
-      type: check
-      name: Subduing the Subprime
-    - id: leve_who_writes_history
-      type: check
-      name: Who Writes History
   - id: skywind_i
     name: Book of Skywind I
     costs:
     - currency: poetics
       qty: 100
     objectives:
-    - id: enemy_hippogryph
-      type: counter
-      name: Hippogryph
-      target: 3
-    - id: enemy_5th_cohort_eques
-      type: counter
-      name: 5th Cohort Eques
-      target: 3
-    - id: enemy_natalan_windtalon
-      type: counter
-      name: Natalan Windtalon
-      target: 3
-    - id: enemy_sapsa_elbst
-      type: counter
-      name: Sapsa Elbst
-      target: 3
-    - id: enemy_trenchtooth_sahagin
-      type: counter
-      name: Trenchtooth Sahagin
-      target: 3
     - id: enemy_elite_roundsman
-      type: counter
-      name: Elite Roundsman
-      target: 3
+      type: check
+      name: 3 Elite Roundsman
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: U'Ghamaro Mines (25, 8)
+    - id: enemy_sapsa_elbst
+      type: check
+      name: 3 Sapsa Elbst
+      source: La Noscea - Western La Noscea - Aleport
+      note: Sapsa Spawning Grounds (17, 15)
+    - id: enemy_trenchtooth_sahagin
+      type: check
+      name: 3 Trenchtooth Sahagin
+      source: La Noscea - Western La Noscea - Aleport
+      note: Halfstone (20, 20)
     - id: enemy_2nd_cohort_secutor
-      type: counter
-      name: 2nd Cohort Secutor
-      target: 3
-    - id: enemy_ahriman
-      type: counter
-      name: Ahriman
-      target: 3
-    - id: enemy_amaljaa_thaumaturge
-      type: counter
-      name: Amalj'aa Thaumaturge
-      target: 3
+      type: check
+      name: 3 2nd Cohort Secutor
+      source: La Noscea - Eastern La Noscea - Wineport
+      note: Agelyss Wise (25, 21)
+    - id: fate_surprise
+      type: check
+      name: Surprise
+      source: La Noscea - Upper La Noscea - Camp Bronze Lake
+      note: FATE at (26, 18); fails if nobody joins within a minute, so wait at the spawn
+    - id: fate_in_spite_of_it_all
+      type: check
+      name: In Spite of It All
+      source: The Black Shroud - Central Shroud - Bentbranch Meadows
+      note: FATE at (11, 18)
     - id: enemy_sylpheed_snarl
-      type: counter
-      name: Sylpheed Snarl
-      target: 3
+      type: check
+      name: 3 Sylpheed Snarl
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: Sylphlands (28, 17)
+    - id: enemy_ahriman
+      type: check
+      name: 3 Ahriman
+      source: Thanalan - Northern Thanalan - Ceruleum Processing Plant
+      note: Bluefog (24, 21)
+    - id: leve_subduing_the_subprime
+      type: check
+      name: Subduing the Subprime
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Rurubana at Camp Bluefog (22, 29), General leve
+    - id: enemy_amaljaa_thaumaturge
+      type: check
+      name: 3 Amalj'aa Thaumaturge
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zanr'ak (18, 19)
+    - id: enemy_natalan_windtalon
+      type: check
+      name: 3 Natalan Windtalon
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Natalan (34, 22)
+    - id: leve_someones_got_a_big_mouth
+      type: check
+      name: Someone's Got a Big Mouth
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Lodille at Whitebrim Front (11, 16), Maelstrom leve
+    - id: enemy_hippogryph
+      type: check
+      name: 3 Hippogryph
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: North Silvertear (33, 11)
+    - id: enemy_5th_cohort_eques
+      type: check
+      name: 3 5th Cohort Eques
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Fogfens (12, 12)
+    - id: fate_good_to_be_bud
+      type: check
+      name: Good to Be Bud
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: FATE at (13, 12)
+    - id: leve_big_bad_idea
+      type: check
+      name: Big, Bad Idea
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: K'leytai at Saint Coinach's Find (29, 12), General leve
     - id: dungeon_sastasha
       type: check
       name: Sastasha
+      source: Dungeon - Sastasha
+      note: Defeat Denn the Orcatoothed
       duty: sastasha
     - id: dungeon_the_aurum_vale
       type: check
       name: The Aurum Vale
+      source: Dungeon - The Aurum Vale
+      note: Defeat Miser's Mistress
       duty: the_aurum_vale
     - id: dungeon_halatali_hard
       type: check
       name: Halatali (Hard)
+      source: Dungeon - Halatali (Hard)
+      note: Defeat Mumuepo the Beholden
       duty: halatali_hard
-    - id: fate_surprise
-      type: check
-      name: Surprise
-    - id: fate_in_spite_of_it_all
-      type: check
-      name: In Spite of It All
-    - id: fate_good_to_be_bud
-      type: check
-      name: Good to Be Bud
-    - id: leve_subduing_the_subprime
-      type: check
-      name: Subduing the Subprime
-    - id: leve_someones_got_a_big_mouth
-      type: check
-      name: Someone's Got a Big Mouth
-    - id: leve_big_bad_idea
-      type: check
-      name: Big, Bad Idea
   - id: skyfire_i
     name: Book of Skyfire I
     costs:
     - currency: poetics
       qty: 100
     objectives:
-    - id: enemy_daring_harrier
-      type: counter
-      name: Daring Harrier
-      target: 3
-    - id: enemy_5th_cohort_vanguard
-      type: counter
-      name: 5th Cohort Vanguard
-      target: 3
-    - id: enemy_4th_cohort_hoplomachus
-      type: counter
-      name: 4th Cohort Hoplomachus
-      target: 3
-    - id: enemy_basilisk
-      type: counter
-      name: Basilisk
-      target: 3
-    - id: enemy_zanrak_pugilist
-      type: counter
-      name: Zanr'ak Pugilist
-      target: 3
-    - id: enemy_milkroot_cluster
-      type: counter
-      name: Milkroot Cluster
-      target: 3
-    - id: enemy_giant_logger
-      type: counter
-      name: Giant Logger
-      target: 3
     - id: enemy_synthetic_doblyn
-      type: counter
-      name: Synthetic Doblyn
-      target: 3
+      type: check
+      name: 3 Synthetic Doblyn
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: U'Ghamaro Mines (23, 8)
+    - id: fate_make_it_rain
+      type: check
+      name: Make It Rain
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: FATE at (25, 18)
     - id: enemy_shoalspine_sahagin
-      type: counter
-      name: Shoalspine Sahagin
-      target: 3
+      type: check
+      name: 3 Shoalspine Sahagin
+      source: La Noscea - Western La Noscea - Aleport
+      note: Sapsa Spawning Grounds (17, 15)
     - id: enemy_2nd_cohort_hoplomachus
-      type: counter
-      name: 2nd Cohort Hoplomachus
-      target: 3
+      type: check
+      name: 3 2nd Cohort Hoplomachus
+      source: La Noscea - Eastern La Noscea - Wineport
+      note: Agelyss Wise (25, 21)
+    - id: enemy_milkroot_cluster
+      type: check
+      name: 3 Milkroot Cluster
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: Sylphlands (24.2, 16.8)
+    - id: fate_the_enmity_of_my_enemy
+      type: check
+      name: The Enmity of My Enemy
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: FATE at (27, 21.6); spawns after The Enemy of My Enemy, started by Mianne Thousandmalm at Larkscall
+    - id: enemy_basilisk
+      type: check
+      name: 3 Basilisk
+      source: Thanalan - Northern Thanalan - Ceruleum Processing Plant
+      note: Bluefog (22.8, 22.9)
+    - id: leve_necrologos_pale_oblation
+      type: check
+      name: 'Necrologos: Pale Oblation'
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Rurubana at Camp Bluefog (22, 29), General leve
+    - id: enemy_4th_cohort_hoplomachus
+      type: check
+      name: 3 4th Cohort Hoplomachus
+      source: Thanalan - Western Thanalan - Vesper Bay
+      note: Imperial Outpost (10.5, 6)
+    - id: enemy_zanrak_pugilist
+      type: check
+      name: 3 Zanr'ak Pugilist
+      source: Thanalan - Southern Thanalan - Forgotten Springs
+      note: Zanr'ak (19, 25)
+    - id: enemy_giant_logger
+      type: check
+      name: 3 Giant Logger
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Boulder Downs (13, 25)
+    - id: fate_giant_seps
+      type: check
+      name: Giant Seps
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: FATE at (8.6, 12)
+    - id: leve_an_imp_mobile
+      type: check
+      name: An Imp Mobile
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Lodille at Whitebrim Front (11, 16), Maelstrom leve
+    - id: enemy_daring_harrier
+      type: check
+      name: 3 Daring Harrier
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Fogfens (16.9, 16.4)
+    - id: enemy_5th_cohort_vanguard
+      type: check
+      name: 3 5th Cohort Vanguard
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Castrum Centri (10.6, 15.1)
+    - id: leve_the_awry_salvages
+      type: check
+      name: The Awry Salvages
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Eidhart at Saint Coinach's Find (30, 12), Twin Adder leve
     - id: dungeon_the_tam_tara_deepcroft
       type: check
       name: The Tam-Tara Deepcroft
+      source: Dungeon - The Tam-Tara Deepcroft
+      note: Defeat Galvanth the Dominator
       duty: the_tam_tara_deepcroft
     - id: dungeon_the_stone_vigil
       type: check
       name: The Stone Vigil
+      source: Dungeon - The Stone Vigil
+      note: Defeat Isgebind
       duty: the_stone_vigil
     - id: dungeon_the_lost_city_of_amdapor
       type: check
       name: The Lost City of Amdapor
+      source: Dungeon - The Lost City of Amdapor
+      note: Defeat Diabolos
       duty: the_lost_city_of_amdapor
-    - id: fate_giant_seps
-      type: check
-      name: Giant Seps
-    - id: fate_make_it_rain
-      type: check
-      name: Make It Rain
-    - id: fate_the_enmity_of_my_enemy
-      type: check
-      name: The Enmity of My Enemy
-    - id: leve_necrologos_pale_oblation
-      type: check
-      name: 'Necrologos: Pale Oblation'
-    - id: leve_an_imp_mobile
-      type: check
-      name: An Imp Mobile
-    - id: leve_the_awry_salvages
-      type: check
-      name: The Awry Salvages
   - id: skyfire_ii
     name: Book of Skyfire II
     costs:
     - currency: poetics
       qty: 100
     objectives:
-    - id: enemy_raging_harrier
-      type: counter
-      name: Raging Harrier
-      target: 3
-    - id: enemy_biast
-      type: counter
-      name: Biast
-      target: 3
-    - id: enemy_natalan_boldwing
-      type: counter
-      name: Natalan Boldwing
-      target: 3
-    - id: enemy_shoaltooth_sahagin
-      type: counter
-      name: Shoaltooth Sahagin
-      target: 3
-    - id: enemy_shelfscale_reaver
-      type: counter
-      name: Shelfscale Reaver
-      target: 3
     - id: enemy_ughamaro_golem
-      type: counter
-      name: U'Ghamaro Golem
-      target: 3
+      type: check
+      name: 3 U'Ghamaro Golem
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: U'Ghamaro Mines (27.5, 7.3)
+    - id: enemy_shoaltooth_sahagin
+      type: check
+      name: 3 Shoaltooth Sahagin
+      source: La Noscea - Western La Noscea - Aleport
+      note: Sapsa Spawning Grounds (17, 17)
+    - id: enemy_shelfscale_reaver
+      type: check
+      name: 3 Shelfscale Reaver
+      source: La Noscea - Western La Noscea - Aleport
+      note: Halfstone (13, 17)
+    - id: fate_breaching_south_tidegate
+      type: check
+      name: Breaching South Tidegate
+      source: La Noscea - Western La Noscea - Aleport
+      note: FATE at (18, 22); spawns after Gauging South Tidegate is completed
     - id: enemy_dullahan
-      type: counter
-      name: Dullahan
-      target: 3
+      type: check
+      name: 3 Dullahan
+      source: The Black Shroud - North Shroud - Fallgourd Float
+      note: Proud Creek (22.5, 20)
+    - id: fate_air_supply
+      type: check
+      name: Air Supply
+      source: The Black Shroud - North Shroud - Fallgourd Float
+      note: FATE at (19, 20); only Airstones and Ixali Swiftbeaks count
     - id: enemy_sylpheed_sigh
-      type: counter
-      name: Sylpheed Sigh
-      target: 3
+      type: check
+      name: 3 Sylpheed Sigh
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: Sylphlands (29, 17)
+    - id: leve_dont_forget_to_cry
+      type: check
+      name: Don't Forget to Cry
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Rurubana at Camp Bluefog (22, 29), General leve
     - id: enemy_zaharak_archer
-      type: counter
-      name: Zahar'ak Archer
-      target: 3
+      type: check
+      name: 3 Zahar'ak Archer
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zahar'ak (25, 21)
     - id: enemy_tempered_gladiator
-      type: counter
-      name: Tempered Gladiator
-      target: 3
+      type: check
+      name: 3 Tempered Gladiator
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zanr'ak (21.5, 19.6)
+    - id: fate_heroes_of_the_2nd
+      type: check
+      name: Heroes of the 2nd
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: FATE at (21, 16)
+    - id: enemy_biast
+      type: check
+      name: 3 Biast
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Boulder Downs (16, 30)
+    - id: enemy_natalan_boldwing
+      type: check
+      name: 3 Natalan Boldwing
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Natalan (33, 18)
+    - id: leve_yellow_is_the_new_black
+      type: check
+      name: Yellow Is the New Black
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Lodille at Whitebrim Front (11, 16), Twin Adder leve
+    - id: enemy_raging_harrier
+      type: check
+      name: 3 Raging Harrier
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Fogfens (17, 17)
+    - id: leve_the_museum_is_closed
+      type: check
+      name: The Museum Is Closed
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Eidhart at Saint Coinach's Find (30, 12), Immortal Flames leve
     - id: dungeon_brayfloxs_longstop
       type: check
       name: Brayflox's Longstop
+      source: Dungeon - Brayflox's Longstop
+      note: Defeat Aiatar
       duty: brayfloxs_longstop
     - id: dungeon_the_wanderers_palace
       type: check
       name: The Wanderer's Palace
+      source: Dungeon - The Wanderer's Palace
+      note: Defeat Tonberry King
       duty: the_wanderers_palace
     - id: dungeon_copperbell_mines_hard
       type: check
       name: Copperbell Mines (Hard)
+      source: Dungeon - Copperbell Mines (Hard)
+      note: Defeat Ouranos
       duty: copperbell_mines_hard
-    - id: fate_heroes_of_the_2nd
-      type: check
-      name: Heroes of the 2nd
-    - id: fate_breaching_south_tidegate
-      type: check
-      name: Breaching South Tidegate
-    - id: fate_air_supply
-      type: check
-      name: Air Supply
-    - id: leve_dont_forget_to_cry
-      type: check
-      name: Don't Forget to Cry
-    - id: leve_yellow_is_the_new_black
-      type: check
-      name: Yellow Is the New Black
-    - id: leve_the_museum_is_closed
-      type: check
-      name: The Museum Is Closed
   - id: netherfire_i
     name: Book of Netherfire I
     costs:
     - currency: poetics
       qty: 100
     objectives:
-    - id: enemy_hexing_harrier
-      type: counter
-      name: Hexing Harrier
-      target: 3
-    - id: enemy_gigas_bonze
-      type: counter
-      name: Gigas Bonze
-      target: 3
-    - id: enemy_giant_lugger
-      type: counter
-      name: Giant Lugger
-      target: 3
-    - id: enemy_wild_hog
-      type: counter
-      name: Wild Hog
-      target: 3
-    - id: enemy_sylpheed_screech
-      type: counter
-      name: Sylpheed Screech
-      target: 3
     - id: enemy_ughamaro_roundsman
-      type: counter
-      name: U'Ghamaro Roundsman
-      target: 3
+      type: check
+      name: 3 U'Ghamaro Roundsman
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: U'Ghamaro Mines (23, 7)
     - id: enemy_shelfclaw_reaver
-      type: counter
-      name: Shelfclaw Reaver
-      target: 3
+      type: check
+      name: 3 Shelfclaw Reaver
+      source: La Noscea - Western La Noscea - Aleport
+      note: Halfstone (13, 17)
     - id: enemy_2nd_cohort_laquearius
-      type: counter
-      name: 2nd Cohort Laquearius
-      target: 3
+      type: check
+      name: 3 2nd Cohort Laquearius
+      source: La Noscea - Eastern La Noscea - Wineport
+      note: Agelyss Wise (29, 20)
+    - id: enemy_sylpheed_screech
+      type: check
+      name: 3 Sylpheed Screech
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: Sylphlands (28, 15)
+    - id: fate_everythings_better
+      type: check
+      name: Everything's Better
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: FATE at (23, 14)
+    - id: enemy_wild_hog
+      type: check
+      name: 3 Wild Hog
+      source: The Black Shroud - South Shroud - Quarrymill
+      note: Urth's Gift (29, 24)
+    - id: leve_circling_the_ceruleum
+      type: check
+      name: Circling the Ceruleum
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Rurubana at Camp Bluefog (22, 29), General leve
     - id: enemy_zaharak_fortune_teller
-      type: counter
-      name: Zahar'ak Fortune-teller
-      target: 3
+      type: check
+      name: 3 Zahar'ak Fortune-teller
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zahar'ak (29, 19)
     - id: enemy_tempered_orator
-      type: counter
-      name: Tempered Orator
-      target: 3
+      type: check
+      name: 3 Tempered Orator
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zanr'ak (21, 20)
+    - id: fate_return_to_cinder
+      type: check
+      name: Return to Cinder
+      source: Thanalan - Southern Thanalan - Forgotten Springs
+      note: FATE at (24, 26)
+    - id: enemy_giant_lugger
+      type: check
+      name: 3 Giant Lugger
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Boulder Downs (13, 27)
+    - id: leve_if_you_put_it_that_way
+      type: check
+      name: If You Put It That Way
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Lodille at Whitebrim Front (11, 16), Immortal Flames leve
+    - id: enemy_hexing_harrier
+      type: check
+      name: 3 Hexing Harrier
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Fogfens (16, 15)
+    - id: enemy_gigas_bonze
+      type: check
+      name: 3 Gigas Bonze
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: North Silvertear (27, 9)
+    - id: fate_another_notch_on_the_torch
+      type: check
+      name: Another Notch on the Torch
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: FATE at (31, 5)
+    - id: leve_one_big_problem_solved
+      type: check
+      name: One Big Problem Solved
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Eidhart at Saint Coinach's Find (30, 12), Maelstrom leve
     - id: dungeon_the_sunken_temple_of_qarn
       type: check
       name: The Sunken Temple of Qarn
+      source: Dungeon - The Sunken Temple of Qarn
+      note: Defeat Adjudicator
       duty: the_sunken_temple_of_qarn
     - id: dungeon_haukke_manor_hard
       type: check
       name: Haukke Manor (Hard)
+      source: Dungeon - Haukke Manor (Hard)
+      note: Defeat Halicarnassus
       duty: haukke_manor_hard
     - id: dungeon_halatali_hard
       type: check
       name: Halatali (Hard)
+      source: Dungeon - Halatali (Hard)
+      note: Defeat Mumuepo the Beholden
       duty: halatali_hard
-    - id: fate_another_notch_on_the_torch
-      type: check
-      name: Another Notch on the Torch
-    - id: fate_everythings_better
-      type: check
-      name: Everything's Better
-    - id: fate_return_to_cinder
-      type: check
-      name: Return to Cinder
-    - id: leve_circling_the_ceruleum
-      type: check
-      name: Circling the Ceruleum
-    - id: leve_if_you_put_it_that_way
-      type: check
-      name: If You Put It That Way
-    - id: leve_one_big_problem_solved
-      type: check
-      name: One Big Problem Solved
   - id: skywind_ii
     name: Book of Skywind II
     costs:
     - currency: poetics
       qty: 100
     objectives:
-    - id: enemy_gigas_shramana
-      type: counter
-      name: Gigas Shramana
-      target: 3
-    - id: enemy_5th_cohort_signifer
-      type: counter
-      name: 5th Cohort Signifer
-      target: 3
-    - id: enemy_watchwolf
-      type: counter
-      name: Watchwolf
-      target: 3
-    - id: enemy_dreamtoad
-      type: counter
-      name: Dreamtoad
-      target: 3
-    - id: enemy_zaharak_battle_drake
-      type: counter
-      name: Zahar'ak Battle Drake
-      target: 3
-    - id: enemy_amaljaa_archer
-      type: counter
-      name: Amalj'aa Archer
-      target: 3
-    - id: enemy_4th_cohort_signifer
-      type: counter
-      name: 4th Cohort Signifer
-      target: 3
     - id: enemy_elite_priest
-      type: counter
-      name: Elite Priest
-      target: 3
+      type: check
+      name: 3 Elite Priest
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: U'Ghamaro Mines (24, 7)
     - id: enemy_sapsa_shelftooth
-      type: counter
-      name: Sapsa Shelftooth
-      target: 3
+      type: check
+      name: 3 Sapsa Shelftooth
+      source: La Noscea - Western La Noscea - Aleport
+      note: Sapsa Spawning Grounds (15, 15)
+    - id: enemy_watchwolf
+      type: check
+      name: 3 Watchwolf
+      source: The Black Shroud - North Shroud - Fallgourd Float
+      note: Proud Creek (19, 19)
+    - id: enemy_dreamtoad
+      type: check
+      name: 3 Dreamtoad
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: Sylphlands (26, 18)
+    - id: fate_what_gored_before
+      type: check
+      name: What Gored Before
+      source: The Black Shroud - South Shroud - Quarrymill
+      note: FATE at (32, 25)
+    - id: leve_necrologos_pale_oblation
+      type: check
+      name: 'Necrologos: Pale Oblation'
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Rurubana at Camp Bluefog (22, 29), General leve
+    - id: enemy_4th_cohort_signifer
+      type: check
+      name: 3 4th Cohort Signifer
+      source: Thanalan - Western Thanalan - Vesper Bay
+      note: Cape Westwind (11, 7)
+    - id: enemy_zaharak_battle_drake
+      type: check
+      name: 3 Zahar'ak Battle Drake
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zahar'ak (30, 19)
+    - id: enemy_amaljaa_archer
+      type: check
+      name: 3 Amalj'aa Archer
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zanr'ak (20, 22)
+    - id: fate_taken
+      type: check
+      name: Taken
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: FATE at (18, 20)
     - id: enemy_natalan_fogcaller
-      type: counter
-      name: Natalan Fogcaller
-      target: 3
+      type: check
+      name: 3 Natalan Fogcaller
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Natalan (32, 18); also at (34, 20) and (34, 23)
+    - id: fate_tower_of_power
+      type: check
+      name: Tower of Power
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: FATE at (10.5, 28.6); start it by talking to the House Haillenarte Guard
+    - id: leve_the_bloodhounds_of_coerthas
+      type: check
+      name: The Bloodhounds of Coerthas
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Lodille at Whitebrim Front (11, 16), Twin Adder leve
+    - id: enemy_gigas_shramana
+      type: check
+      name: 3 Gigas Shramana
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: North Silvertear (28, 13)
+    - id: enemy_5th_cohort_signifer
+      type: check
+      name: 3 5th Cohort Signifer
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Fogfens (10, 13)
+    - id: leve_put_your_stomp_on_it
+      type: check
+      name: Put Your Stomp on It
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: K'leytai at Saint Coinach's Find (29, 12), General leve
     - id: dungeon_haukke_manor
       type: check
       name: Haukke Manor
+      source: Dungeon - Haukke Manor
+      note: Defeat Lady Amandine
       duty: haukke_manor
     - id: dungeon_copperbell_mines_hard
       type: check
       name: Copperbell Mines (Hard)
+      source: Dungeon - Copperbell Mines (Hard)
+      note: Defeat Ouranos
       duty: copperbell_mines_hard
     - id: dungeon_brayfloxs_longstop_hard
       type: check
       name: Brayflox's Longstop (Hard)
+      source: Dungeon - Brayflox's Longstop (Hard)
+      note: Defeat Gobmachine G-VI
       duty: brayfloxs_longstop_hard
-    - id: fate_taken
-      type: check
-      name: Taken
-    - id: fate_tower_of_power
-      type: check
-      name: Tower of Power
-    - id: fate_what_gored_before
-      type: check
-      name: What Gored Before
-    - id: leve_necrologos_pale_oblation
-      type: check
-      name: 'Necrologos: Pale Oblation'
-    - id: leve_the_bloodhounds_of_coerthas
-      type: check
-      name: The Bloodhounds of Coerthas
-    - id: leve_put_your_stomp_on_it
-      type: check
-      name: Put Your Stomp on It
   - id: skyearth_i
     name: Book of Skyearth I
     costs:
     - currency: poetics
       qty: 100
     objectives:
-    - id: enemy_violet_sigh
-      type: counter
-      name: Violet Sigh
-      target: 3
-    - id: enemy_ixali_boldwing
-      type: counter
-      name: Ixali Boldwing
-      target: 3
-    - id: enemy_amaljaa_scavenger
-      type: counter
-      name: Amalj'aa Scavenger
-      target: 3
-    - id: enemy_zaharak_pugilist
-      type: counter
-      name: Zahar'ak Pugilist
-      target: 3
-    - id: enemy_axolotl
-      type: counter
-      name: Axolotl
-      target: 3
     - id: enemy_elite_quarryman
-      type: counter
-      name: Elite Quarryman
-      target: 3
+      type: check
+      name: 3 Elite Quarryman
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: U'Ghamaro Mines (24, 7)
+    - id: fate_schism
+      type: check
+      name: Schism
+      source: La Noscea - Outer La Noscea - Camp Overlook
+      note: FATE at (25, 16); talk to the Storm Private at (23, 16), destroy all crates to make the boss appear
+    - id: enemy_axolotl
+      type: check
+      name: 3 Axolotl
+      source: La Noscea - Western La Noscea - Aleport
+      note: Sapsa Spawning Grounds (14, 15)
     - id: enemy_2nd_cohort_signifer
-      type: counter
-      name: 2nd Cohort Signifer
-      target: 3
+      type: check
+      name: 3 2nd Cohort Signifer
+      source: La Noscea - Eastern La Noscea - Wineport
+      note: Agelyss Wise (30, 20)
+    - id: enemy_ixali_boldwing
+      type: check
+      name: 3 Ixali Boldwing
+      source: The Black Shroud - North Shroud - Fallgourd Float
+      note: Proud Creek (21, 20)
+    - id: enemy_violet_sigh
+      type: check
+      name: 3 Violet Sigh
+      source: The Black Shroud - East Shroud - The Hawthorne Hut
+      note: Sylphlands (24, 13)
+    - id: leve_dont_forget_to_cry
+      type: check
+      name: Don't Forget to Cry
+      source: Thanalan - Northern Thanalan - Camp Bluefog
+      note: Rurubana at Camp Bluefog (22, 29), General leve
+    - id: enemy_amaljaa_scavenger
+      type: check
+      name: 3 Amalj'aa Scavenger
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zanr'ak (20, 21)
+    - id: enemy_zaharak_pugilist
+      type: check
+      name: 3 Zahar'ak Pugilist
+      source: Thanalan - Southern Thanalan - Little Ala Mhigo
+      note: Zahar'ak (23, 21)
+    - id: fate_the_big_bagoly_theory
+      type: check
+      name: The Big Bagoly Theory
+      source: Thanalan - Eastern Thanalan - Camp Drybone
+      note: FATE at (30, 25), on the lower level of the map
     - id: enemy_natalan_swiftbeak
-      type: counter
-      name: Natalan Swiftbeak
-      target: 3
+      type: check
+      name: 3 Natalan Swiftbeak
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Natalan (31, 17)
+    - id: fate_the_taste_of_fear
+      type: check
+      name: The Taste of Fear
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: FATE at (4.8, 21.8)
+    - id: leve_no_big_whoop
+      type: check
+      name: No Big Whoop
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Lodille at Whitebrim Front (11, 16), Immortal Flames leve
     - id: enemy_5th_cohort_secutor
-      type: counter
-      name: 5th Cohort Secutor
-      target: 3
+      type: check
+      name: 3 5th Cohort Secutor
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Fogfens (10, 13)
     - id: enemy_hapalit
-      type: counter
-      name: Hapalit
-      target: 3
+      type: check
+      name: 3 Hapalit
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: North Silvertear (30, 5)
+    - id: leve_necrologos_the_liminal_ones
+      type: check
+      name: 'Necrologos: The Liminal Ones'
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: K'leytai at Saint Coinach's Find (29, 12), General leve
     - id: dungeon_halatali
       type: check
       name: Halatali
+      source: Dungeon - Halatali
+      note: Defeat Tangata
       duty: halatali
     - id: dungeon_amdapor_keep
       type: check
       name: Amdapor Keep
+      source: Dungeon - Amdapor Keep
+      note: Defeat Anantaboga
       duty: amdapor_keep
     - id: dungeon_pharos_sirius
       type: check
       name: Pharos Sirius
+      source: Dungeon - Pharos Sirius
+      note: Defeat Siren
       duty: pharos_sirius
-    - id: fate_the_taste_of_fear
-      type: check
-      name: The Taste of Fear
-    - id: fate_the_big_bagoly_theory
-      type: check
-      name: The Big Bagoly Theory
-    - id: fate_schism
-      type: check
-      name: Schism
-    - id: leve_dont_forget_to_cry
-      type: check
-      name: Don't Forget to Cry
-    - id: leve_necrologos_the_liminal_ones
-      type: check
-      name: 'Necrologos: The Liminal Ones'
-    - id: leve_no_big_whoop
-      type: check
-      name: No Big Whoop
   requires: atma
 - id: novus
   name: Novus

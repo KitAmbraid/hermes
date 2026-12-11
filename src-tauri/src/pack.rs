@@ -80,6 +80,9 @@ pub struct Objective {
     pub name: String,
     pub target: Option<u32>,
     pub duty: Option<String>,
+    /// Where to go, as "Region - Zone - Aetheryte" (or "Dungeon - Name" for duties).
+    pub source: Option<String>,
+    pub note: Option<String>,
     #[serde(default)]
     pub costs: Vec<Cost>,
 }

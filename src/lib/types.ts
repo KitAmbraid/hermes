@@ -21,6 +21,8 @@ export interface ObjectiveView {
   kind: ObjectiveKind;
   value: number;
   target: number | null;
+  source: string | null;
+  note: string | null;
   costs: CostLine[];
   groupId: string | null;
   groupLabel: string | null;

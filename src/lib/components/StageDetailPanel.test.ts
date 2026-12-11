@@ -9,6 +9,8 @@ const counter = (value: number): ObjectiveView => ({
   kind: "counter",
   value,
   target: 8,
+  source: null,
+  note: null,
   costs: [],
   groupId: null,
   groupLabel: null,
@@ -60,6 +62,33 @@ describe("StageDetailPanel materials", () => {
   });
 });
 
+describe("StageDetailPanel step source", () => {
+  test("shows a step's source and note under its label", () => {
+    render(StageDetailPanel, {
+      props: {
+        stageLabel: "Animus",
+        variantLabel: "BLM",
+        objectives: [
+          {
+            ...counter(0),
+            id: "fate_bellyful",
+            label: "Bellyful",
+            kind: "check",
+            target: null,
+            source: "Coerthas - Coerthas Central Highlands - Camp Dragonhead",
+            note: "FATE at (34, 14)",
+          },
+        ],
+        onChange: vi.fn(),
+        onClose: vi.fn(),
+      },
+    });
+
+    expect(screen.getByText("Coerthas - Coerthas Central Highlands - Camp Dragonhead")).toBeInTheDocument();
+    expect(screen.getByText("FATE at (34, 14)")).toBeInTheDocument();
+  });
+});
+
 describe("StageDetailPanel groups", () => {
   const check = (id: string, groupId: string | null, groupLabel: string | null, value = 0): ObjectiveView => ({
     id,
@@ -67,6 +96,8 @@ describe("StageDetailPanel groups", () => {
     kind: "check",
     value,
     target: null,
+    source: null,
+    note: null,
     costs: [],
     groupId,
     groupLabel,

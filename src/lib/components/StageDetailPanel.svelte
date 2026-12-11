@@ -20,7 +20,7 @@
   } = $props();
 
   function isComplete(objective: ObjectiveView): boolean {
-    if (objective.kind === "check") return objective.value === 1;
+    if (objective.kind === "check") return objective.value >= 1;
     return objective.target != null && objective.value >= objective.target;
   }
 
@@ -70,6 +70,20 @@
   );
 </script>
 
+{#snippet whereTo(source: string | null, note: string | null)}
+  {#if source}
+    <span class="source">
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+        ><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg
+      >
+      {source}
+    </span>
+  {/if}
+  {#if note}
+    <span class="note">{note}</span>
+  {/if}
+{/snippet}
+
 {#snippet objectiveRow(objective: ObjectiveView)}
   {@const inputId = `objective-${objective.groupId ?? ""}-${objective.id}`}
   <li class:complete={isComplete(objective)}>
@@ -78,11 +92,12 @@
         <input
           id={inputId}
           type="checkbox"
-          checked={objective.value === 1}
+          checked={objective.value >= 1}
           onchange={(e) => onChange(objective, e.currentTarget.checked ? 1 : 0)}
         />
         <span class="text">
           <span class="label">{objective.label}</span>
+          {@render whereTo(objective.source, objective.note)}
           {#if objective.costs.length > 0}
             <span class="costs">
               {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
@@ -93,6 +108,7 @@
     {:else}
       <span class="text">
         <label class="label" for={inputId}>{objective.label}</label>
+        {@render whereTo(objective.source, objective.note)}
         {#if objective.costs.length > 0}
           <span class="costs">
             {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
@@ -140,17 +156,7 @@
       <li class="material">
         <span class="text">
           <span class="label">{cost.label} <span class="qty">×{cost.qty}</span></span>
-          {#if cost.source}
-            <span class="source">
-              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                ><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg
-              >
-              {cost.source}
-            </span>
-          {/if}
-          {#if cost.note}
-            <span class="note">{cost.note}</span>
-          {/if}
+          {@render whereTo(cost.source, cost.note)}
         </span>
       </li>
     {/each}
