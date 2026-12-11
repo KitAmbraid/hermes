@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import StageDetailPanel from "./StageDetailPanel.svelte";
 import type { ObjectiveView } from "../types";
 
@@ -57,6 +57,57 @@ describe("StageDetailPanel materials", () => {
   test("hides the materials section when there are none", () => {
     setup(counter(0));
     expect(screen.queryByText("Materials")).not.toBeInTheDocument();
+  });
+});
+
+describe("StageDetailPanel groups", () => {
+  const check = (id: string, groupId: string | null, groupLabel: string | null, value = 0): ObjectiveView => ({
+    id,
+    label: id,
+    kind: "check",
+    value,
+    target: null,
+    costs: [],
+    groupId,
+    groupLabel,
+  });
+
+  test("renders each group's objectives together under its heading", () => {
+    render(StageDetailPanel, {
+      props: {
+        stageLabel: "Animus",
+        variantLabel: "BLM",
+        objectives: [
+          check("loose", null, null),
+          check("a1", "skyfire_i", "Skyfire I", 1),
+          check("a2", "skyfire_i", "Skyfire I"),
+          check("b1", "skyfire_ii", "Skyfire II"),
+        ],
+        materials: [
+          {
+            groupId: "skyfire_i",
+            groupLabel: "Skyfire I",
+            costs: [{ label: "poetics", qty: 100, source: null, note: null }],
+          },
+        ],
+        onChange: vi.fn(),
+        onClose: vi.fn(),
+      },
+    });
+
+    const first = within(screen.getByRole("region", { name: "Skyfire I" }));
+    expect(first.getByRole("heading", { name: "Skyfire I" })).toBeInTheDocument();
+    expect(first.getByLabelText("a1")).toBeInTheDocument();
+    expect(first.getByLabelText("a2")).toBeInTheDocument();
+    expect(first.queryByLabelText("b1")).not.toBeInTheDocument();
+    expect(first.getByText("poetics")).toBeInTheDocument();
+    expect(first.getByText("1")).toBeInTheDocument();
+
+    const second = within(screen.getByRole("region", { name: "Skyfire II" }));
+    expect(second.getByLabelText("b1")).toBeInTheDocument();
+
+    // A group's materials live inside its section, not in the stage-wide list.
+    expect(screen.queryByRole("heading", { name: "Materials" })).not.toBeInTheDocument();
   });
 });
 

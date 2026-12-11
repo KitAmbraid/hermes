@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Fraction, MaterialGroup, ObjectiveView } from "../types";
+  import type { CostLine, Fraction, MaterialGroup, ObjectiveView } from "../types";
 
   let {
     stageLabel,
@@ -33,7 +33,130 @@
   let percent = $derived(
     progress && progress.total > 0 ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : 0,
   );
+
+  interface Section {
+    id: string | null;
+    label: string | null;
+    objectives: ObjectiveView[];
+    materials: CostLine[];
+  }
+
+  // Objectives arrive flat; collect them into ungrouped and per-group sections,
+  // keeping pack order, and attach each group's own materials to its section.
+  let sections = $derived.by(() => {
+    const out: Section[] = [];
+    const byKey = new Map<string, Section>();
+    for (const objective of objectives) {
+      const key = objective.groupId ?? "";
+      let section = byKey.get(key);
+      if (!section) {
+        section = { id: objective.groupId, label: objective.groupLabel, objectives: [], materials: [] };
+        byKey.set(key, section);
+        out.push(section);
+      }
+      section.objectives.push(objective);
+    }
+    for (const material of materials) {
+      if (material.groupId) {
+        const section = byKey.get(material.groupId);
+        if (section) section.materials = material.costs;
+      }
+    }
+    return out;
+  });
+
+  let stageMaterials = $derived(
+    materials.filter((m) => !m.groupId || !sections.some((s) => s.id === m.groupId)),
+  );
 </script>
+
+{#snippet objectiveRow(objective: ObjectiveView)}
+  {@const inputId = `objective-${objective.groupId ?? ""}-${objective.id}`}
+  <li class:complete={isComplete(objective)}>
+    {#if objective.kind === "check"}
+      <label class="check" for={inputId}>
+        <input
+          id={inputId}
+          type="checkbox"
+          checked={objective.value === 1}
+          onchange={(e) => onChange(objective, e.currentTarget.checked ? 1 : 0)}
+        />
+        <span class="text">
+          <span class="label">{objective.label}</span>
+          {#if objective.costs.length > 0}
+            <span class="costs">
+              {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
+            </span>
+          {/if}
+        </span>
+      </label>
+    {:else}
+      <span class="text">
+        <label class="label" for={inputId}>{objective.label}</label>
+        {#if objective.costs.length > 0}
+          <span class="costs">
+            {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
+          </span>
+        {/if}
+      </span>
+      <span class="stepper">
+        <button
+          type="button"
+          aria-label="Decrease {objective.label}"
+          disabled={objective.value <= 0}
+          onclick={() => step(objective, -1)}
+        >
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+            ><path d="M5 12h14" /></svg
+          >
+        </button>
+        <input
+          id={inputId}
+          type="number"
+          min="0"
+          max={objective.target ?? undefined}
+          value={objective.value}
+          onchange={(e) => onChange(objective, Number(e.currentTarget.value))}
+        />
+        <span class="of">/ {objective.target}</span>
+        <button
+          type="button"
+          aria-label="Increase {objective.label}"
+          disabled={objective.target != null && objective.value >= objective.target}
+          onclick={() => step(objective, 1)}
+        >
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+            ><path d="M12 5v14M5 12h14" /></svg
+          >
+        </button>
+      </span>
+    {/if}
+  </li>
+{/snippet}
+
+{#snippet costList(costs: CostLine[])}
+  <ul>
+    {#each costs as cost, i (`${cost.label}:${i}`)}
+      <li class="material">
+        <span class="text">
+          <span class="label">{cost.label} <span class="qty">×{cost.qty}</span></span>
+          {#if cost.source}
+            <span class="source">
+              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                ><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg
+              >
+              {cost.source}
+            </span>
+          {/if}
+          {#if cost.note}
+            <span class="note">{cost.note}</span>
+          {/if}
+        </span>
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
 
 <section class="stage-detail">
   <header>
@@ -53,105 +176,45 @@
       Close
     </button>
   </header>
-  <ul>
-    {#each objectives as objective (`${objective.groupId ?? ""}:${objective.id}`)}
-      {@const inputId = `objective-${objective.groupId ?? ""}-${objective.id}`}
-      <li class:complete={isComplete(objective)}>
-        {#if objective.kind === "check"}
-          <label class="check" for={inputId}>
-            <input
-              id={inputId}
-              type="checkbox"
-              checked={objective.value === 1}
-              onchange={(e) => onChange(objective, e.currentTarget.checked ? 1 : 0)}
-            />
-            <span class="text">
-              {#if objective.groupLabel}
-                <span class="group-label">{objective.groupLabel}</span>
-              {/if}
-              <span class="label">{objective.label}</span>
-              {#if objective.costs.length > 0}
-                <span class="costs">
-                  {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
-                </span>
-              {/if}
-            </span>
-          </label>
-        {:else}
-          <span class="text">
-            {#if objective.groupLabel}
-              <span class="group-label">{objective.groupLabel}</span>
-            {/if}
-            <label class="label" for={inputId}>{objective.label}</label>
-            {#if objective.costs.length > 0}
-              <span class="costs">
-                {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
-              </span>
-            {/if}
+  {#each sections as section (section.id ?? "")}
+    {#if section.id}
+      <section class="group" aria-label={section.label ?? section.id}>
+        <header class="group-header">
+          <h3>{section.label}</h3>
+          <span class="count">
+            {section.objectives.filter(isComplete).length}
+            <span class="of">/ {section.objectives.length}</span>
           </span>
-          <span class="stepper">
-            <button
-              type="button"
-              aria-label="Decrease {objective.label}"
-              disabled={objective.value <= 0}
-              onclick={() => step(objective, -1)}
-            >
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-                ><path d="M5 12h14" /></svg
-              >
-            </button>
-            <input
-              id={inputId}
-              type="number"
-              min="0"
-              max={objective.target ?? undefined}
-              value={objective.value}
-              onchange={(e) => onChange(objective, Number(e.currentTarget.value))}
-            />
-            <span class="of">/ {objective.target}</span>
-            <button
-              type="button"
-              aria-label="Increase {objective.label}"
-              disabled={objective.target != null && objective.value >= objective.target}
-              onclick={() => step(objective, 1)}
-            >
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-                ><path d="M12 5v14M5 12h14" /></svg
-              >
-            </button>
-          </span>
+        </header>
+        <ul>
+          {#each section.objectives as objective (objective.id)}
+            {@render objectiveRow(objective)}
+          {/each}
+        </ul>
+        {#if section.materials.length > 0}
+          <div class="group-materials">
+            <span class="group-label">Materials</span>
+            {@render costList(section.materials)}
+          </div>
         {/if}
-      </li>
-    {/each}
-  </ul>
-  {#if materials.length > 0}
+      </section>
+    {:else}
+      <ul>
+        {#each section.objectives as objective (objective.id)}
+          {@render objectiveRow(objective)}
+        {/each}
+      </ul>
+    {/if}
+  {/each}
+  {#if stageMaterials.length > 0}
     <div class="materials">
       <h3>Materials</h3>
-      {#each materials as material (material.groupId ?? "")}
+      {#each stageMaterials as material (material.groupId ?? "")}
         <div class="material-group">
           {#if material.groupLabel}
             <span class="group-label">{material.groupLabel}</span>
           {/if}
-          <ul>
-            {#each material.costs as cost, i (`${cost.label}:${i}`)}
-              <li class="material">
-                <span class="text">
-                  <span class="label">{cost.label} <span class="qty">×{cost.qty}</span></span>
-                  {#if cost.source}
-                    <span class="source">
-                      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                        ><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg
-                      >
-                      {cost.source}
-                    </span>
-                  {/if}
-                  {#if cost.note}
-                    <span class="note">{cost.note}</span>
-                  {/if}
-                </span>
-              </li>
-            {/each}
-          </ul>
+          {@render costList(material.costs)}
         </div>
       {/each}
     </div>
@@ -384,5 +447,27 @@
     font-size: 12px;
     font-weight: 400;
     color: var(--hm-text-muted);
+  }
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--hm-radius-lg);
+    background: color-mix(in srgb, var(--hm-raised) 40%, var(--hm-surface));
+    border: 1px solid var(--hm-line);
+  }
+  .group-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .group-materials {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--hm-line);
   }
 </style>
