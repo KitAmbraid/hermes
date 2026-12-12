@@ -1,6 +1,8 @@
 <script lang="ts">
   import { page } from "$app/stores";
   import { onMount } from "svelte";
+  import { listTrackers } from "$lib/api";
+  import { header } from "$lib/header.svelte";
   import { createTrackerStore } from "$lib/trackerStore.svelte";
   import TrackerGrid from "$lib/components/TrackerGrid.svelte";
   import StageDetailPanel from "$lib/components/StageDetailPanel.svelte";
@@ -11,7 +13,25 @@
 
   let selected = $state<{ stageId: string; variantId: string } | null>(null);
 
-  onMount(() => store.load());
+  onMount(() => {
+    store.load();
+    listTrackers()
+      .then((trackers) => {
+        header.title = trackers.find((t) => t.id === trackerId)?.name ?? null;
+      })
+      .catch(() => {});
+    return () => {
+      header.title = null;
+    };
+  });
+
+  // The app header shows this tracker's legend and overall progress.
+  $effect(() => {
+    header.view = store.view;
+    return () => {
+      header.view = null;
+    };
+  });
 
   function onCellClick(stageId: string, variantId: string) {
     selected = { stageId, variantId };
@@ -62,8 +82,7 @@
 
 <style>
   main {
-    min-height: 100vh;
-    padding: 24px 28px 40px;
+    padding: 20px 28px 40px;
     display: flex;
     flex-direction: column;
     gap: 20px;

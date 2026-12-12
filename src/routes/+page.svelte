@@ -35,7 +35,7 @@
   main {
     max-width: 720px;
     margin: 0 auto;
-    padding: 40px 28px;
+    padding: 32px 28px 40px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
