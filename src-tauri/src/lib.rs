@@ -30,6 +30,7 @@ fn resolve_packs_dir(data_dir: &std::path::Path) -> std::path::PathBuf {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let handle = app.handle().clone();
             tauri::async_runtime::block_on(async move {
@@ -72,6 +73,11 @@ pub fn run() {
             pack_commands::preview_add,
             pack_commands::apply_pending,
             pack_commands::cancel_pending,
+            pack_commands::remove_pack,
+            pack_commands::remove_failed_file,
+            pack_commands::reveal_pack_file,
+            pack_commands::open_packs_dir,
+            pack_commands::list_pack_entries,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

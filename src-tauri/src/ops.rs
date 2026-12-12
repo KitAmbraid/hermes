@@ -396,10 +396,40 @@ pub fn preview_add(
     (preview, Some(pending))
 }
 
+/// Why a pack file could not be removed.
+#[derive(Debug, PartialEq)]
+pub enum RemoveFileError {
+    /// The system trash refused the file; the caller may ask to delete permanently.
+    TrashUnavailable,
+    Io(String),
+}
+
+/// Sends `path` to the system trash, or deletes it for good when `permanent`.
+pub fn remove_file(path: &Path, permanent: bool) -> Result<(), RemoveFileError> {
+    if permanent {
+        std::fs::remove_file(path).map_err(|e| RemoveFileError::Io(e.to_string()))
+    } else {
+        trash::delete(path).map_err(|_| RemoveFileError::TrashUnavailable)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::registry::PackRegistry;
+
+    #[test]
+    fn remove_file_permanent_deletes() {
+        let dir = temp_dir();
+        let file = dir.join("a.yaml");
+        std::fs::write(&file, "x").unwrap();
+        assert_eq!(remove_file(&file, true), Ok(()));
+        assert!(!file.exists());
+        assert!(matches!(
+            remove_file(&file, true),
+            Err(RemoveFileError::Io(_))
+        ));
+    }
 
     fn temp_dir() -> PathBuf {
         let dir = std::env::temp_dir().join(format!("hermes-ops-{}", uuid::Uuid::new_v4()));
