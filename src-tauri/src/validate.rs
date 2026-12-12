@@ -74,7 +74,6 @@ fn start_of(node: &Node) -> (usize, usize) {
 }
 
 /// Where `path` sits in raw file text; (1, 1) when the text can't be parsed.
-#[allow(dead_code)] // used by the pack library in a later task
 pub fn locate_in_text(text: &str, path: &str) -> (usize, usize) {
     parse_node(strip_bom(text)).map(|node| locate(&node, path)).unwrap_or((1, 1))
 }
@@ -270,7 +269,6 @@ fn quoted_after<'a>(msg: &'a str, prefix: &str) -> Option<&'a str> {
 }
 
 /// Best-effort: the top-level `pack:` value, even when the rest of the file is broken.
-#[allow(dead_code)] // used by the pack library in a later task
 pub fn declared_pack_id(text: &str) -> Option<String> {
     let node = parse_yaml(0, strip_bom(text)).ok()?;
     node.as_mapping()?.get_scalar("pack").map(|s| s.as_str().to_string())

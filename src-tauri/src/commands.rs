@@ -2,6 +2,7 @@ use crate::pack::{self, ObjectiveKind};
 use crate::view::{self, TrackerView};
 use crate::{db, AppState};
 use serde::Serialize;
+use std::sync::Arc;
 use tauri::State;
 
 #[derive(Debug, Serialize)]
@@ -9,6 +10,8 @@ use tauri::State;
 pub struct PackSummary {
     pub id: String,
     pub name: String,
+    pub game: String,
+    pub version: u32,
 }
 
 #[derive(Debug, Serialize)]
@@ -27,11 +30,13 @@ pub struct TrackerSummary {
     pub created_at: String,
 }
 
-fn find_pack<'a>(state: &'a AppState, pack_id: &str) -> Result<&'a pack::Pack, String> {
+/// Clones the pack out and releases the lock, so callers can `.await` freely.
+pub fn find_pack(state: &AppState, pack_id: &str) -> Result<Arc<pack::Pack>, String> {
     state
         .packs
-        .iter()
-        .find(|p| p.pack == pack_id)
+        .read()
+        .map_err(|_| "pack registry unavailable".to_string())?
+        .pack(pack_id)
         .ok_or_else(|| format!("pack not found: {pack_id}"))
 }
 
@@ -54,10 +59,14 @@ fn find_objective<'a>(
 
 #[tauri::command]
 pub fn list_packs(state: State<'_, AppState>) -> Vec<PackSummary> {
-    state
-        .packs
-        .iter()
-        .map(|p| PackSummary { id: p.pack.clone(), name: p.pack.clone() })
+    let reg = state.packs.read().unwrap_or_else(|e| e.into_inner());
+    reg.loaded()
+        .map(|l| PackSummary {
+            id: l.pack.pack.clone(),
+            name: l.pack.name.clone(),
+            game: l.pack.game.clone(),
+            version: l.pack.version,
+        })
         .collect()
 }
 
@@ -110,7 +119,7 @@ pub async fn get_tracker_view(state: State<'_, AppState>, tracker_id: String) ->
     let pack = find_pack(&state, &tracker.pack_id)?;
     let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
-    Ok(view::build_tracker_view(&tracker_id, pack, &variant_ids, &progress))
+    Ok(view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress))
 }
 
 #[tauri::command]
@@ -154,7 +163,7 @@ pub async fn set_objective(
     let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     // Return the whole view: finishing one stage can unlock later stages.
-    Ok(view::build_tracker_view(&tracker_id, pack, &variant_ids, &progress))
+    Ok(view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress))
 }
 
 #[tauri::command]
@@ -174,5 +183,5 @@ pub async fn reorder_variants(
 
     let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
-    Ok(view::build_tracker_view(&tracker_id, pack, &variant_ids, &progress))
+    Ok(view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress))
 }

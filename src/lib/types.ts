@@ -65,6 +65,8 @@ export interface TrackerView {
 export interface PackSummary {
   id: string;
   name: string;
+  game: string;
+  version: number;
 }
 
 export interface VariantOption {
