@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import type { Fraction, TrackerView } from "../types";
 
   let {
@@ -22,6 +23,8 @@
   }
 
   let overall = $derived(view ? overallProgress(view) : null);
+  let path = $derived(page.url.pathname);
+  let onPacks = $derived(path === "/packs" || path.startsWith("/packs/"));
 </script>
 
 <header class="app-header">
@@ -37,6 +40,10 @@
       >
       <span>Hermes</span>
     </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/" aria-current={onPacks ? undefined : "page"}>Trackers</a>
+      <a href="/packs" aria-current={onPacks ? "page" : undefined}>Packs</a>
+    </nav>
     {#if title}
       <span class="divider" aria-hidden="true"></span>
       <span class="context">
@@ -103,6 +110,33 @@
   }
   .brand:hover {
     color: var(--hm-text);
+  }
+
+  .nav {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--hm-surface);
+    border: 1px solid var(--hm-line);
+    border-radius: var(--hm-radius);
+  }
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 14px;
+    border-radius: 7px;
+    color: var(--hm-text-muted);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .nav a:hover {
+    color: var(--hm-text);
+  }
+  .nav a[aria-current="page"] {
+    background: var(--hm-control);
+    color: var(--hm-text);
+    font-weight: 600;
   }
 
   .divider {
