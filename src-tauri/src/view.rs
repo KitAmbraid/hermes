@@ -265,6 +265,9 @@ mod tests {
         Pack {
             pack: "test-pack".into(),
             version: 1,
+            name: "Test".into(),
+            game: "Test".into(),
+            source: None,
             slot_rule: SlotRule::OneVariantPerStage,
             variants: vec![
                 Variant { id: "PLD".into(), attrs: HashMap::new() },

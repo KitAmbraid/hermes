@@ -1,6 +1,7 @@
 mod commands;
 mod db;
 mod pack;
+mod validate;
 mod view;
 
 use tauri::Manager;
@@ -9,6 +10,35 @@ pub struct AppState {
     pub pool: sqlx::SqlitePool,
     pub packs: Vec<pack::Pack>,
     pub packs_dir: std::path::PathBuf,
+}
+
+/// Temporary loader; replaced by the pack library in a later task.
+fn load_packs_temp(dir: &std::path::Path) -> Vec<pack::Pack> {
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).collect())
+        .unwrap_or_default();
+    files.sort();
+    let mut packs: Vec<pack::Pack> = Vec::new();
+    for path in files {
+        if !matches!(path.extension().and_then(|e| e.to_str()), Some("yaml" | "yml")) {
+            continue;
+        }
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => {
+                eprintln!("skipping pack {path:?}: {e}");
+                continue;
+            }
+        };
+        match validate::parse_pack(&text) {
+            Ok(p) if packs.iter().any(|q| q.pack == p.pack) => {
+                eprintln!("skipping pack {path:?}: duplicate pack id {:?}", p.pack);
+            }
+            Ok(p) => packs.push(p),
+            Err(problems) => eprintln!("skipping pack {path:?}: {problems:?}"),
+        }
+    }
+    packs
 }
 
 /// Where packs are read from: `$HERMES_PACKS_DIR` if set, otherwise a
@@ -37,7 +67,7 @@ pub fn run() {
                 if let Err(e) = std::fs::create_dir_all(&packs_dir) {
                     eprintln!("could not create packs dir {packs_dir:?}: {e}");
                 }
-                let packs = pack::load_packs(&packs_dir);
+                let packs = load_packs_temp(&packs_dir);
                 eprintln!("loaded {} pack(s) from {packs_dir:?}", packs.len());
                 handle.manage(AppState { pool, packs, packs_dir });
             });
