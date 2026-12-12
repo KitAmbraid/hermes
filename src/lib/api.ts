@@ -1,5 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  AddPreview,
+  PackLibrary,
+  ReloadOutcome,
   PackSummary,
   VariantOption,
   TrackerSummary,
@@ -59,4 +63,51 @@ export function setObjective(
 /** Stores a new column order for the tracker's variants and returns the updated view. */
 export function reorderVariants(trackerId: string, variantIds: string[]): Promise<TrackerView> {
   return invoke("reorder_variants", { trackerId, variantIds });
+}
+
+export function listPackEntries(): Promise<PackLibrary> {
+  return invoke("list_pack_entries");
+}
+
+export function reloadPacks(): Promise<ReloadOutcome> {
+  return invoke("reload_packs");
+}
+
+export function previewAdd(path: string): Promise<AddPreview> {
+  return invoke("preview_add", { path });
+}
+
+/** Rejects with the plain string "stale" when the folder changed since the preview. */
+export function applyPending(token: string): Promise<void> {
+  return invoke("apply_pending", { token });
+}
+
+export function cancelPending(): Promise<void> {
+  return invoke("cancel_pending");
+}
+
+/** Rejects with "trash_unavailable" when the system trash can't be used. */
+export function removePack(
+  packId: string,
+  deleteTrackers: boolean,
+  permanent: boolean,
+): Promise<void> {
+  return invoke("remove_pack", { packId, deleteTrackers, permanent });
+}
+
+/** Rejects with "trash_unavailable" when the system trash can't be used. */
+export function removeFailedFile(fileName: string, permanent: boolean): Promise<void> {
+  return invoke("remove_failed_file", { fileName, permanent });
+}
+
+export function revealPackFile(fileName: string): Promise<void> {
+  return invoke("reveal_pack_file", { fileName });
+}
+
+export function openPacksDir(): Promise<void> {
+  return invoke("open_packs_dir");
+}
+
+export async function choosePackFile(): Promise<string | null> {
+  return open({ filters: [{ name: "Pack", extensions: ["yaml", "yml"] }] });
 }

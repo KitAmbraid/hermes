@@ -83,3 +83,116 @@ export interface TrackerSummary {
   percentDone: number | null;
   packMissing: boolean;
 }
+
+export interface Problem {
+  message: string;
+  hint: string | null;
+  /** 1-based; 0 means no location. */
+  line: number;
+  column: number;
+  path: string;
+}
+
+export type PackEntry =
+  | {
+      status: "loaded";
+      fileName: string;
+      id: string;
+      name: string;
+      game: string;
+      version: number;
+      variantCount: number;
+      stageCount: number;
+      trackerCount: number;
+    }
+  | {
+      status: "failed";
+      fileName: string;
+      problems: Problem[];
+      declaredId: string | null;
+    };
+
+export interface PackLibrary {
+  dir: string;
+  entries: PackEntry[];
+}
+
+export interface StepRef {
+  stage: string;
+  group: string | null;
+  step: string;
+}
+
+export interface StepChange {
+  before: StepRef;
+  after: StepRef;
+  targetBefore: number | null;
+  targetAfter: number | null;
+}
+
+export interface PackDiff {
+  stepsAdded: StepRef[];
+  stepsChanged: StepChange[];
+  stepsRemoved: StepRef[];
+  stagesAdded: string[];
+  stagesRemoved: string[];
+  variantsAdded: string[];
+  variantsRemoved: string[];
+  lockingChanged: string[];
+  cosmeticChanged: boolean;
+}
+
+export type ChangeKind = "new" | "back" | "changed" | "gone" | "broken" | "failed";
+
+export interface PackChange {
+  packId: string | null;
+  /** Pack name, or the file name for a failed file. */
+  name: string;
+  fileName: string;
+  kind: ChangeKind;
+  trackerCount: number;
+  diff: PackDiff | null;
+  needsConfirm: boolean;
+}
+
+export type ReloadOutcome =
+  | { status: "applied"; changes: PackChange[] }
+  | { status: "needsConfirm"; token: string; changes: PackChange[] };
+
+export interface PackDetails {
+  id: string;
+  name: string;
+  game: string;
+  version: number;
+  stageNames: string[];
+  variantIds: string[];
+}
+
+export interface FileInfo {
+  fileName: string;
+  sizeBytes: number;
+  folder: string;
+}
+
+export type AddPreview =
+  | { status: "invalid"; fileName: string; problems: Problem[] }
+  | {
+      status: "new";
+      token: string;
+      file: FileInfo;
+      pack: PackDetails;
+      trackersWaiting: number;
+      lookalike: string | null;
+    }
+  | {
+      status: "update";
+      token: string;
+      file: FileInfo;
+      installed: PackDetails;
+      incoming: PackDetails;
+      diff: PackDiff;
+      trackerCount: number;
+      versionNotNewer: boolean;
+      lookalike: string | null;
+    }
+  | { status: "inFolder" };
