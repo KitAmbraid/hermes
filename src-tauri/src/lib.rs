@@ -69,6 +69,7 @@ pub fn run() {
             commands::set_objective,
             commands::reorder_variants,
             pack_commands::reload_packs,
+            pack_commands::preview_add,
             pack_commands::apply_pending,
             pack_commands::cancel_pending,
         ])

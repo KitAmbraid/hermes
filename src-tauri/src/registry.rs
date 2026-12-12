@@ -189,7 +189,6 @@ pub struct InstallTarget {
     pub replaces: Option<String>,
 }
 
-#[allow(dead_code)] // used by the pack operations in a later task
 pub fn install_target(reg: &PackRegistry, pack_id: &str) -> InstallTarget {
     let replaces = reg
         .loaded()

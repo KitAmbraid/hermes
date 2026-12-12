@@ -1,4 +1,4 @@
-use crate::ops::{self, PackChange, Pending, PendingAction, compare_registries};
+use crate::ops::{self, AddPreview, PackChange, Pending, PendingAction, compare_registries};
 use crate::registry::{PackRegistry, fingerprint};
 use crate::{AppState, db};
 use serde::Serialize;
@@ -66,6 +66,26 @@ pub async fn reload_packs(state: State<'_, AppState>) -> Result<ReloadOutcome, S
         .lock()
         .map_err(|_| "pending state unavailable".to_string())? = Some(pending);
     Ok(ReloadOutcome::NeedsConfirm { token, changes })
+}
+
+#[tauri::command]
+pub async fn preview_add(state: State<'_, AppState>, path: String) -> Result<AddPreview, String> {
+    let counts = db::tracker_counts_by_pack(&state.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+    let (preview, pending) = {
+        let reg = state
+            .packs
+            .read()
+            .map_err(|_| "pack registry unavailable".to_string())?;
+        ops::preview_add(&reg, &state.packs_dir, std::path::Path::new(&path), &counts)
+    };
+    // Replaces any earlier preview, making its token stale.
+    *state
+        .pending
+        .lock()
+        .map_err(|_| "pending state unavailable".to_string())? = pending;
+    Ok(preview)
 }
 
 #[tauri::command]
