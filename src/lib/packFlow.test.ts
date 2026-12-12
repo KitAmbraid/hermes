@@ -51,6 +51,7 @@ const change = (name: string): PackChange => ({
   kind: "changed",
   trackerCount: 0,
   diff: null,
+  problems: [],
   needsConfirm: false,
 });
 
