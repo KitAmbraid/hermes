@@ -132,6 +132,15 @@ fn check_rules(pack: &Pack, node: &Node) -> Vec<Problem> {
         node,
         problems: Vec::new(),
     };
+    if !usable_as_file_name(&pack.pack) {
+        rules.report(
+            format!("Pack id \"{}\" can't be used as a file name", pack.pack),
+            Some(
+                "Use letters, digits, \"-\", \"_\" or \".\" and start with a letter or digit, e.g. my-pack.",
+            ),
+            "pack".into(),
+        );
+    }
     if pack.variants.is_empty() {
         rules.report(
             "A pack needs at least one variant".into(),
@@ -170,6 +179,16 @@ fn check_rules(pack: &Pack, node: &Node) -> Vec<Problem> {
     // Stable, so problems on one line keep their check order.
     rules.problems.sort_by_key(|p| (p.line, p.column));
     rules.problems
+}
+
+/// A pack id is installed as `<id>.yaml`, so it must be a plain file name:
+/// `^[A-Za-z0-9][A-Za-z0-9_.-]*$` with no `..`.
+fn usable_as_file_name(id: &str) -> bool {
+    id.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+        && !id.contains("..")
 }
 
 /// Reports the second and later uses of an id in `ids`, at `{list}[n].id`.
@@ -354,7 +373,10 @@ fn shape_problem(err: &marked_yaml::FromNodeError) -> Problem {
                 return Problem::at(format!("Unknown value \"{value}\""), None, mark, path);
             }
             if let Some(field) = quoted_after(msg, "missing field `") {
-                return Problem::at(format!("Missing field \"{field}\""), None, mark, path);
+                // Older packs had neither; say why they're needed now.
+                let hint = (path.is_empty() && matches!(field, "name" | "game"))
+                    .then(|| NAME_GAME_HINT.to_string());
+                return Problem::at(format!("Missing field \"{field}\""), hint, mark, path);
             }
             Problem::at(msg.clone(), None, mark, path)
         }
@@ -362,6 +384,7 @@ fn shape_problem(err: &marked_yaml::FromNodeError) -> Problem {
     }
 }
 
+const NAME_GAME_HINT: &str = "Packs now need a display name and the game it's for, e.g. name: Zodiac Weapons and game: Final Fantasy XIV.";
 const SLOT_RULES: &[&str] = &["one_variant_per_stage"];
 const STEP_TYPES: &[&str] = &["check", "counter", "gauge"];
 
@@ -500,6 +523,57 @@ mod tests {
     fn missing_name_is_reported() {
         let p = &parse_pack(&minimal().replace("name: Mini\n", "")).unwrap_err()[0];
         assert_eq!(p.message, r#"Missing field "name""#);
+    }
+
+    #[test]
+    fn missing_name_or_game_explains_the_new_fields() {
+        const HINT: &str = "Packs now need a display name and the game it's for, e.g. name: Zodiac Weapons and game: Final Fantasy XIV.";
+        let p = &parse_pack(&minimal().replace("name: Mini\n", "")).unwrap_err()[0];
+        assert_eq!(p.hint.as_deref(), Some(HINT));
+        let p = &parse_pack(&minimal().replace("game: Test Game\n", "")).unwrap_err()[0];
+        assert_eq!(p.message, r#"Missing field "game""#);
+        assert_eq!(p.hint.as_deref(), Some(HINT));
+    }
+
+    #[test]
+    fn missing_stage_name_has_no_pack_hint() {
+        let p = &parse_pack(&minimal().replace("  name: Stage one\n", "")).unwrap_err()[0];
+        assert_eq!(p.message, r#"Missing field "name""#);
+        assert_eq!(p.hint, None);
+    }
+
+    #[test]
+    fn pack_id_must_be_usable_as_a_file_name() {
+        for id in [
+            "../x",
+            "/abs/path",
+            "\"\"",
+            "a/b",
+            "a\\b",
+            "-x",
+            ".hidden",
+            "a..b",
+        ] {
+            let text = minimal().replace("pack: mini", &format!("pack: {id}"));
+            let p = only(&text);
+            let shown = id.trim_matches('"');
+            assert_problem(
+                &p,
+                &format!("Pack id \"{shown}\" can't be used as a file name"),
+                "pack",
+                1,
+            );
+            assert_eq!(
+                p.hint.as_deref(),
+                Some(
+                    "Use letters, digits, \"-\", \"_\" or \".\" and start with a letter or digit, e.g. my-pack."
+                )
+            );
+        }
+        for id in ["my-pack", "Zodiac_2.0", "a"] {
+            let text = minimal().replace("pack: mini", &format!("pack: {id}"));
+            assert!(parse_pack(&text).is_ok(), "{id}");
+        }
     }
 
     #[test]
