@@ -2,7 +2,7 @@ use crate::pack::{resolve_template, Cost, Item, Objective, ObjectiveKind, Pack, 
 use serde::Serialize;
 use std::collections::HashMap;
 
-type ProgressMap = HashMap<(String, String, String, String), i64>;
+pub type ProgressMap = HashMap<(String, String, String, String), i64>;
 type ItemMap<'a> = HashMap<&'a str, &'a Item>;
 
 #[derive(Debug, Serialize, Clone)]
@@ -145,7 +145,12 @@ fn build_objective_view(
         group_id.unwrap_or("").to_string(),
         objective.id.clone(),
     );
-    let value = progress.get(&key).copied().unwrap_or(0) as u32;
+    let max = match objective.kind {
+        ObjectiveKind::Check => 1,
+        _ => objective.target.unwrap_or(0),
+    };
+    // Stored progress may exceed a target lowered by a pack update; cap on display only.
+    let value = (progress.get(&key).copied().unwrap_or(0).max(0) as u32).min(max);
     let target = match objective.kind {
         ObjectiveKind::Check => None,
         ObjectiveKind::Counter | ObjectiveKind::Gauge => objective.target,
@@ -253,6 +258,17 @@ pub fn build_tracker_view(tracker_id: &str, pack: &Pack, variant_ids: &[String],
         .collect();
 
     TrackerView { id: tracker_id.to_string(), pack_id: pack.pack.clone(), variants, stages }
+}
+
+/// Sum of every variant-stage cell's progress, matching the header's overall bar.
+pub fn overall_progress(view: &TrackerView) -> Fraction {
+    view.stages
+        .iter()
+        .flat_map(|s| s.per_variant.iter())
+        .fold(Fraction { done: 0, total: 0 }, |acc, p| Fraction {
+            done: acc.done + p.progress.done,
+            total: acc.total + p.progress.total,
+        })
 }
 
 #[cfg(test)]
@@ -397,5 +413,39 @@ mod tests {
         assert_eq!(materials[0].costs[0].qty, 2);
         assert_eq!(materials[0].costs[1].label, "poetics");
         assert!(materials[0].costs[1].source.is_none());
+    }
+
+    #[test]
+    fn stored_value_above_target_is_capped() {
+        let pack = two_stage_pack();
+        let ids = vec!["PLD".to_string()];
+        let mut progress = HashMap::new();
+        progress.insert(("PLD".to_string(), "stage_b".to_string(), "".to_string(), "obj_b".to_string()), 5);
+        let view = build_tracker_view("t1", &pack, &ids, &progress);
+        let cell = &view.stages[1].per_variant[0];
+        assert_eq!(cell.objectives[0].value, 2);
+        assert_eq!(cell.progress.done, 1);
+    }
+
+    #[test]
+    fn check_value_is_capped_at_one() {
+        let pack = two_stage_pack();
+        let ids = vec!["PLD".to_string()];
+        let mut progress = HashMap::new();
+        progress.insert(("PLD".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 3);
+        let view = build_tracker_view("t1", &pack, &ids, &progress);
+        assert_eq!(view.stages[0].per_variant[0].objectives[0].value, 1);
+    }
+
+    #[test]
+    fn overall_progress_sums_all_cells() {
+        let pack = two_stage_pack();
+        let ids = vec!["PLD".to_string(), "WAR".to_string()];
+        let mut progress = HashMap::new();
+        progress.insert(("PLD".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 1);
+        let view = build_tracker_view("t1", &pack, &ids, &progress);
+        let overall = overall_progress(&view);
+        assert_eq!(overall.done, 1);
+        assert_eq!(overall.total, 4);
     }
 }
