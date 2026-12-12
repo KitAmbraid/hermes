@@ -44,11 +44,11 @@ const updatePreview: AddPreview = {
   versionNotNewer: false,
   lookalike: null,
 };
-const change = (name: string): PackChange => ({
+const change = (name: string, kind: PackChange["kind"] = "changed"): PackChange => ({
   packId: "x",
   name,
   fileName: "x.yaml",
-  kind: "changed",
+  kind,
   trackerCount: 0,
   diff: null,
   problems: [],
@@ -102,6 +102,22 @@ describe("reload", () => {
     await flow.reload();
     expect(onChanged).toHaveBeenCalled();
     expect(flow.notice).toBe("Reloaded: A, B changed.");
+  });
+
+  test("applied names changes that couldn't load separately", async () => {
+    const flow = createPackFlow(() => {});
+    vi.mocked(api.reloadPacks).mockResolvedValue({
+      status: "applied",
+      changes: [change("A"), change("B", "broken"), change("c.yaml", "failed")],
+    });
+    await flow.reload();
+    expect(flow.notice).toBe("Reloaded: A changed. B, c.yaml couldn't load.");
+    vi.mocked(api.reloadPacks).mockResolvedValue({
+      status: "applied",
+      changes: [change("bad.yaml", "failed")],
+    });
+    await flow.reload();
+    expect(flow.notice).toBe("Reloaded: bad.yaml couldn't load.");
   });
 
   test("needsConfirm opens the reload dialog", async () => {

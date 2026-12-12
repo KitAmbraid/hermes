@@ -58,6 +58,12 @@ describe("ChangeSummary", () => {
     expect(screen.queryByText("See every change")).not.toBeInTheDocument();
   });
 
+  test("says nothing changed for an identical pack", () => {
+    render(ChangeSummary, { props: { diff: empty } });
+    expect(screen.getByText("Nothing changed.")).toBeInTheDocument();
+    expect(screen.queryByText(/Only text/)).not.toBeInTheDocument();
+  });
+
   test("the expander lists each step with its path and target change", async () => {
     render(ChangeSummary, {
       props: {

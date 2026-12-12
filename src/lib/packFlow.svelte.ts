@@ -13,6 +13,17 @@ function errorText(e: unknown): string {
   return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
 }
 
+function appliedNotice(changes: PackChange[]): string {
+  if (changes.length === 0) return "Reloaded. Nothing changed.";
+  const names = (cs: PackChange[]) => cs.map((c) => c.name).join(", ");
+  const failed = changes.filter((c) => c.kind === "broken" || c.kind === "failed");
+  const loaded = changes.filter((c) => !failed.includes(c));
+  const parts = [];
+  if (loaded.length > 0) parts.push(`${names(loaded)} changed.`);
+  if (failed.length > 0) parts.push(`${names(failed)} couldn't load.`);
+  return `Reloaded: ${parts.join(" ")}`;
+}
+
 export function createPackFlow(onChanged: () => void) {
   let dialog = $state<FlowDialog | null>(null);
   let notice = $state<string | null>(null);
@@ -42,10 +53,7 @@ export function createPackFlow(onChanged: () => void) {
         staleNote = false;
         dialog = null;
         onChanged();
-        notice =
-          outcome.changes.length === 0
-            ? "Reloaded. Nothing changed."
-            : `Reloaded: ${outcome.changes.map((c) => c.name).join(", ")} changed.`;
+        notice = appliedNotice(outcome.changes);
       } else {
         staleNote = stale;
         dialog = { kind: "reload", token: outcome.token, changes: outcome.changes };

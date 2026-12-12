@@ -54,7 +54,7 @@
   {/each}
 
   {#if nothingStructural}
-    <p class="line">Only text, notes or costs changed.</p>
+    <p class="line">{diff.cosmeticChanged ? "Only text, notes or costs changed." : "Nothing changed."}</p>
   {/if}
 
   {#if hasSteps}

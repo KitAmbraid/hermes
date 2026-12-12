@@ -42,7 +42,7 @@
     <StaleNote />
   {/if}
 
-  {#each needing as c (c.fileName)}
+  {#each needing as c (`${c.kind}:${c.packId}:${c.fileName}`)}
     <section class="change">
       <div class="name">
         <strong>{c.name}</strong>
@@ -65,7 +65,7 @@
     <div class="also">
       <span class="kicker">Also in this reload:</span>
       <ul>
-        {#each others as c (c.fileName)}<li>{otherLine(c)}</li>{/each}
+        {#each others as c (`${c.kind}:${c.packId}:${c.fileName}`)}<li>{otherLine(c)}</li>{/each}
       </ul>
     </div>
   {/if}

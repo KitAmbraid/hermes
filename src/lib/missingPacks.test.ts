@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { missingPackBanners } from "./missingPacks";
+import { bannerLink, missingPackBanners } from "./missingPacks";
 import type { PackEntry, TrackerSummary } from "./types";
 
 function tracker(id: string, packId: string, packMissing: boolean): TrackerSummary {
@@ -37,4 +37,9 @@ test("seePacks with null when an unreadable failed file exists", () => {
 test("add when failed files declare other ids only", () => {
   const banners = missingPackBanners([tracker("t1", "a", true)], [failed("z.yaml", "z")]);
   expect(banners[0].action).toEqual({ kind: "add" });
+});
+
+test("bannerLink: Add pack opens the add flow, See Packs opens the page", () => {
+  expect(bannerLink({ kind: "add" })).toEqual({ label: "Add pack", href: "/packs?add=1" });
+  expect(bannerLink({ kind: "seePacks", fileName: null })).toEqual({ label: "See Packs", href: "/packs" });
 });

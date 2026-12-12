@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { MissingBanner } from "$lib/missingPacks";
+  import { bannerLink, type MissingBanner } from "$lib/missingPacks";
 
   let { banner, onAction }: { banner: MissingBanner; onAction: () => void } = $props();
 
@@ -24,7 +24,7 @@
       Their progress is saved. Add the pack again (any version with the same id) and they open as before.
     </span>
   </div>
-  <button type="button" class="primary" onclick={onAction}>{seePacks ? "See Packs" : "Add pack"}</button>
+  <button type="button" class="primary" onclick={onAction}>{bannerLink(banner.action).label}</button>
 </div>
 
 <style>

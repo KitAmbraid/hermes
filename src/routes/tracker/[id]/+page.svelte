@@ -1,7 +1,8 @@
 <script lang="ts">
   import { page } from "$app/stores";
   import { onMount } from "svelte";
-  import { listTrackers } from "$lib/api";
+  import { listPackEntries, listTrackers } from "$lib/api";
+  import { bannerLink, missingPackBanners, type MissingBanner } from "$lib/missingPacks";
   import { header } from "$lib/header.svelte";
   import { createTrackerStore } from "$lib/trackerStore.svelte";
   import TrackerGrid from "$lib/components/TrackerGrid.svelte";
@@ -11,16 +12,19 @@
   const trackerId = $page.params.id as string;
   const store = createTrackerStore(trackerId);
 
-  let packMissingId = $state<string | null>(null);
+  // Same action as the Trackers page banner for this pack.
+  let missing = $state<MissingBanner | null>(null);
   let selected = $state<{ stageId: string; variantId: string } | null>(null);
 
   onMount(() => {
-    listTrackers()
-      .then((trackers) => {
+    Promise.all([listTrackers(), listPackEntries()])
+      .then(([trackers, library]) => {
         const summary = trackers.find((t) => t.id === trackerId);
         header.title = summary?.name ?? null;
-        if (summary?.packMissing) packMissingId = summary.packId;
-        else store.load();
+        if (summary?.packMissing) {
+          missing =
+            missingPackBanners(trackers, library.entries).find((b) => b.packId === summary.packId) ?? null;
+        } else store.load();
       })
       .catch(() => store.load());
     return () => {
@@ -66,10 +70,11 @@
     <p class="error">{store.error}</p>
   {/if}
 
-  {#if packMissingId}
+  {#if missing}
+    {@const link = bannerLink(missing.action)}
     <div class="missing" role="status">
-      <p>This tracker's pack ({packMissingId}) is missing. Its progress is saved.</p>
-      <a class="go" href="/packs">Go to Packs</a>
+      <p>This tracker's pack ({missing.packId}) is missing. Its progress is saved.</p>
+      <a class="go" href={link.href}>{link.label}</a>
     </div>
   {/if}
 

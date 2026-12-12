@@ -25,3 +25,10 @@ export function missingPackBanners(trackers: TrackerSummary[], entries: PackEntr
     return { packId, trackerIds, action };
   });
 }
+
+/** Where a missing-pack banner's action goes, and what its button says. */
+export function bannerLink(action: MissingBanner["action"]): { label: string; href: string } {
+  return action.kind === "add"
+    ? { label: "Add pack", href: "/packs?add=1" }
+    : { label: "See Packs", href: "/packs" };
+}

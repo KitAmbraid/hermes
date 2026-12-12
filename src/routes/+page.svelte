@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { deleteTracker, listPackEntries, listPacks, listTrackers } from "$lib/api";
-  import { missingPackBanners, type MissingBanner } from "$lib/missingPacks";
+  import { bannerLink, missingPackBanners, type MissingBanner } from "$lib/missingPacks";
   import type { PackEntry, TrackerSummary } from "$lib/types";
   import NewTrackerDialog from "$lib/components/NewTrackerDialog.svelte";
   import MissingPackBanner from "$lib/components/MissingPackBanner.svelte";
@@ -29,7 +29,7 @@
   }
 
   function runAction(banner: MissingBanner) {
-    goto(banner.action.kind === "add" ? "/packs?add=1" : "/packs");
+    goto(bannerLink(banner.action).href);
   }
 
   async function onDelete(tracker: TrackerSummary) {
