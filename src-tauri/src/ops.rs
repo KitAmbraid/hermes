@@ -29,6 +29,8 @@ pub struct PackChange {
     pub kind: ChangeKind,
     pub tracker_count: usize,
     pub diff: Option<PackDiff>,
+    /// Why the file fails to load: set for `Broken` and `Failed`, empty otherwise.
+    pub problems: Vec<Problem>,
     pub needs_confirm: bool,
 }
 
@@ -58,18 +60,19 @@ pub fn compare_registries(
                 kind: ChangeKind::Changed,
                 tracker_count: count,
                 diff: Some(diff),
+                problems: Vec::new(),
                 needs_confirm,
             });
         } else {
             let failed = next
                 .failed()
                 .find(|f| f.file_name == old.file_name || f.declared_id.as_deref() == Some(id));
-            let (kind, file_name) = match failed {
+            let (kind, file_name, problems) = match failed {
                 Some(f) => {
                     broken_files.insert(f.file_name.as_str());
-                    (ChangeKind::Broken, f.file_name.clone())
+                    (ChangeKind::Broken, f.file_name.clone(), f.problems.clone())
                 }
-                None => (ChangeKind::Gone, old.file_name.clone()),
+                None => (ChangeKind::Gone, old.file_name.clone(), Vec::new()),
             };
             changes.push(PackChange {
                 pack_id: Some(id.to_string()),
@@ -78,6 +81,7 @@ pub fn compare_registries(
                 kind,
                 tracker_count: count,
                 diff: None,
+                problems,
                 needs_confirm: count > 0,
             });
         }
@@ -100,6 +104,7 @@ pub fn compare_registries(
             },
             tracker_count: count,
             diff: None,
+            problems: Vec::new(),
             needs_confirm: false,
         });
     }
@@ -118,6 +123,7 @@ pub fn compare_registries(
             kind: ChangeKind::Failed,
             tracker_count: 0,
             diff: None,
+            problems: f.problems.clone(),
             needs_confirm: false,
         });
     }
@@ -519,6 +525,8 @@ mod tests {
             "failed file must not also be reported as Failed"
         );
         assert_eq!(changes[0].kind, ChangeKind::Broken);
+        assert!(!changes[0].problems.is_empty());
+        assert!(changes[0].problems.iter().all(|p| p.line >= 1));
         assert!(changes[0].needs_confirm);
         assert_eq!(changes[0].pack_id.as_deref(), Some("ffxiv-zodiac"));
         let untracked = compare_registries(&cur, &next, &HashMap::new());
@@ -562,6 +570,7 @@ mod tests {
         assert_eq!(changes.len(), 1);
         assert_eq!(changes[0].kind, ChangeKind::Failed);
         assert_eq!(changes[0].name, "worse.yaml");
+        assert!(!changes[0].problems.is_empty());
         assert!(!changes[0].needs_confirm);
     }
 

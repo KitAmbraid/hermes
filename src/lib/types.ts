@@ -152,6 +152,8 @@ export interface PackChange {
   kind: ChangeKind;
   trackerCount: number;
   diff: PackDiff | null;
+  /** Why the file fails to load; set for broken and failed, empty otherwise. */
+  problems: Problem[];
   needsConfirm: boolean;
 }
 

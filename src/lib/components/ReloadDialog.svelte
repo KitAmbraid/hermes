@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { PackChange } from "../types";
   import ChangeSummary from "./ChangeSummary.svelte";
+  import ProblemList from "./ProblemList.svelte";
   import DialogShell from "./DialogShell.svelte";
+  import StaleNote from "./StaleNote.svelte";
 
   let {
     changes,
@@ -37,7 +39,7 @@
 <DialogShell labelledBy="reload-title" width={640} onClose={onCancel}>
   <h2 id="reload-title">Apply changes from the packs folder?</h2>
   {#if staleNote}
-    <p class="lead" role="status">The folder changed while this was open, so the details below were refreshed.</p>
+    <StaleNote />
   {/if}
 
   {#each needing as c (c.fileName)}
@@ -46,14 +48,15 @@
         <strong>{c.name}</strong>
         <span class="mono">{c.fileName}</span>
       </div>
-      {#if c.kind === "changed" && c.diff}
-        <ChangeSummary diff={c.diff} />
+      {#if c.kind === "changed"}
+        {#if c.diff}<ChangeSummary diff={c.diff} />{/if}
       {:else if c.kind === "gone"}
         <p class="lead">The file is gone. {c.trackerCount} trackers will show "pack missing".</p>
       {:else if c.kind === "broken"}
         <p class="lead">
           It no longer loads. {c.trackerCount} trackers will show "pack missing" until it's fixed.
         </p>
+        <ProblemList problems={c.problems} />
       {/if}
     </section>
   {/each}

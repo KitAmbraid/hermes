@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AddPreview } from "../types";
   import DialogShell from "./DialogShell.svelte";
+  import StaleNote from "./StaleNote.svelte";
 
   let {
     preview,
@@ -29,7 +30,7 @@
   </div>
 
   {#if staleNote}
-    <p class="stale" role="status">The folder changed while this was open, so the details below were refreshed.</p>
+    <StaleNote />
   {/if}
 
   <div class="file">
@@ -80,14 +81,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-  }
-  .stale {
-    margin: 0;
-    padding: 8px 12px;
-    border-radius: var(--hm-radius-sm);
-    background: var(--hm-raised);
-    color: var(--hm-text-muted);
-    font-size: 13px;
   }
   .file {
     display: flex;

@@ -2,6 +2,7 @@
   import type { AddPreview, PackDetails } from "../types";
   import ChangeSummary from "./ChangeSummary.svelte";
   import DialogShell from "./DialogShell.svelte";
+  import StaleNote from "./StaleNote.svelte";
 
   let {
     preview,
@@ -36,7 +37,7 @@
       </p>
     {/if}
     {#if staleNote}
-      <p class="lead" role="status">The folder changed while this was open, so the details below were refreshed.</p>
+      <StaleNote />
     {/if}
   </div>
 
