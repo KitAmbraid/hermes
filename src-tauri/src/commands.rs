@@ -83,7 +83,10 @@ pub async fn create_tracker(
     name: String,
     variant_ids: Vec<String>,
 ) -> Result<String, String> {
-    find_pack(&state, &pack_id)?;
+    let pack = find_pack(&state, &pack_id)?;
+    // New trackers start with their variants in the pack's order; the user can reorder them later.
+    let mut variant_ids = variant_ids;
+    variant_ids.sort_by_key(|id| pack.variants.iter().position(|v| &v.id == id).unwrap_or(usize::MAX));
     db::create_tracker(&state.pool, &pack_id, &name, &variant_ids)
         .await
         .map_err(|e| e.to_string())
@@ -151,5 +154,25 @@ pub async fn set_objective(
     let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     // Return the whole view: finishing one stage can unlock later stages.
+    Ok(view::build_tracker_view(&tracker_id, pack, &variant_ids, &progress))
+}
+
+#[tauri::command]
+pub async fn reorder_variants(
+    state: State<'_, AppState>,
+    tracker_id: String,
+    variant_ids: Vec<String>,
+) -> Result<TrackerView, String> {
+    let tracker = db::get_tracker(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "tracker not found".to_string())?;
+    let pack = find_pack(&state, &tracker.pack_id)?;
+    db::set_variant_order(&state.pool, &tracker_id, &variant_ids)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
+    let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     Ok(view::build_tracker_view(&tracker_id, pack, &variant_ids, &progress))
 }

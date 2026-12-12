@@ -51,3 +51,8 @@ export function setObjective(
     value,
   });
 }
+
+/** Stores a new column order for the tracker's variants and returns the updated view. */
+export function reorderVariants(trackerId: string, variantIds: string[]): Promise<TrackerView> {
+  return invoke("reorder_variants", { trackerId, variantIds });
+}

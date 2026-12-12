@@ -51,6 +51,7 @@ pub fn run() {
             commands::list_trackers,
             commands::get_tracker_view,
             commands::set_objective,
+            commands::reorder_variants,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

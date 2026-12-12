@@ -1,5 +1,6 @@
-import { getTrackerView, setObjective } from "./api";
+import { getTrackerView, reorderVariants, setObjective } from "./api";
 import type { TrackerView } from "./types";
+import { withVariantOrder } from "./variantOrder";
 
 export function createTrackerStore(trackerId: string) {
   let view = $state<TrackerView | null>(null);
@@ -32,6 +33,21 @@ export function createTrackerStore(trackerId: string) {
     }
   }
 
+  async function reorder(variantIds: string[]) {
+    if (!view) return;
+
+    const previous = view;
+    error = null;
+    // Show the new order right away; the server's copy replaces it once saved.
+    view = withVariantOrder(view, variantIds);
+    try {
+      view = await reorderVariants(trackerId, variantIds);
+    } catch (e) {
+      view = previous;
+      error = String(e);
+    }
+  }
+
   return {
     get view() {
       return view;
@@ -41,5 +57,6 @@ export function createTrackerStore(trackerId: string) {
     },
     load,
     update,
+    reorder,
   };
 }

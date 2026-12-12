@@ -64,7 +64,7 @@
   {/if}
 
   {#if store.view}
-    <TrackerGrid view={store.view} {onCellClick} {selected} />
+    <TrackerGrid view={store.view} {onCellClick} onReorder={store.reorder} {selected} />
   {/if}
 
   {#if activeStage && activeCell && selected}

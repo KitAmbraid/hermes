@@ -122,4 +122,47 @@ describe("createTrackerStore", () => {
 
     expect(store.error).toContain("exceeds target");
   });
+
+  test("reorder() shows the new order at once and keeps the server's view", async () => {
+    const twoVariants: TrackerView = {
+      ...baseView,
+      variants: [
+        { id: "PLD", label: "PLD" },
+        { id: "WAR", label: "WAR" },
+      ],
+      stages: baseView.stages.map((s) => ({
+        ...s,
+        perVariant: [...s.perVariant, { ...s.perVariant[0], variantId: "WAR" }],
+      })),
+    };
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(twoVariants);
+    let resolve!: (v: TrackerView) => void;
+    const saved = vi.spyOn(api, "reorderVariants").mockReturnValue(new Promise((r) => (resolve = r)));
+
+    const store = createTrackerStore("t1");
+    await store.load();
+    const pending = store.reorder(["WAR", "PLD"]);
+
+    expect(saved).toHaveBeenCalledWith("t1", ["WAR", "PLD"]);
+    expect(store.view?.variants.map((v) => v.id)).toEqual(["WAR", "PLD"]);
+    expect(store.view?.stages[0].perVariant.map((p) => p.variantId)).toEqual(["WAR", "PLD"]);
+
+    const serverView = { ...twoVariants, variants: [...twoVariants.variants].reverse() };
+    resolve(serverView);
+    await pending;
+    expect(store.view).toEqual(serverView);
+    expect(store.error).toBeNull();
+  });
+
+  test("reorder() puts the old order back if saving fails", async () => {
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(baseView);
+    vi.spyOn(api, "reorderVariants").mockRejectedValue("database is locked");
+
+    const store = createTrackerStore("t1");
+    await store.load();
+    await store.reorder(["PLD"]);
+
+    expect(store.view).toEqual(baseView);
+    expect(store.error).toContain("database is locked");
+  });
 });
