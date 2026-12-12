@@ -145,7 +145,16 @@ mod tests {
         assert_eq!(zenith.objectives.len(), 1);
         assert_eq!(zenith.objectives[0].kind, ObjectiveKind::Counter);
         assert_eq!(zenith.objectives[0].target, Some(3));
-        assert_eq!(zenith.objectives[0].costs[0].qty, 20);
+        assert_eq!(zenith.objectives[0].costs[0].qty, 60);
+
+        // Item costs are now steps of their own, with the total price as cost.
+        let atma = pack.stages.iter().find(|s| s.id == "atma").unwrap();
+        assert_eq!(atma.objectives.len(), 12);
+        assert!(atma.costs.is_empty());
+        let novus = pack.stages.iter().find(|s| s.id == "novus").unwrap();
+        let ink = novus.objectives.iter().find(|o| o.id == "superior_enchanted_ink").unwrap();
+        assert_eq!(ink.target, Some(3));
+        assert_eq!(ink.costs[0].qty, 75);
 
         let animus = pack.stages.iter().find(|s| s.id == "animus").unwrap();
         assert_eq!(animus.groups.len(), 9);

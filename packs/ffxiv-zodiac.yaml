@@ -258,6 +258,14 @@ stages:
 - id: relic
   name: Relic
   objectives:
+  - id: radz_at_han_quenching_oil
+    type: check
+    name: Radz-at-Han Quenching Oil
+    source: Mor Dhona - Mor Dhona - Revenant's Toll
+    note: Buy from Auriana
+    costs:
+    - currency: poetics
+      qty: 15
   - id: broken_weapon
     type: check
     name: Recover the broken weapon
@@ -304,9 +312,6 @@ stages:
     type: check
     name: Hyperfused Ore
     duty: the_navel_hard
-  costs:
-  - item: radz_at_han_quenching_oil
-    qty: 1
 - id: zenith
   name: Zenith
   objectives:
@@ -322,31 +327,67 @@ stages:
   requires: relic
 - id: atma
   name: Atma
-  costs:
-  - item: atma_of_the_lion
-    qty: 1
-  - item: atma_of_the_water_bearer
-    qty: 1
-  - item: atma_of_the_ram
-    qty: 1
-  - item: atma_of_the_crab
-    qty: 1
-  - item: atma_of_the_fish
-    qty: 1
-  - item: atma_of_the_bull
-    qty: 1
-  - item: atma_of_the_scales
-    qty: 1
-  - item: atma_of_the_twins
-    qty: 1
-  - item: atma_of_the_scorpion
-    qty: 1
-  - item: atma_of_the_archer
-    qty: 1
-  - item: atma_of_the_goat
-    qty: 1
-  - item: atma_of_the_maiden
-    qty: 1
+  objectives:
+  - id: atma_of_the_lion
+    type: check
+    name: Atma of the Lion
+    source: La Noscea - Outer La Noscea - Camp Overlook
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_water_bearer
+    type: check
+    name: Atma of the Water-bearer
+    source: La Noscea - Upper La Noscea - Camp Bronze Lake
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_ram
+    type: check
+    name: Atma of the Ram
+    source: La Noscea - Middle La Noscea - Summerford Farms
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_crab
+    type: check
+    name: Atma of the Crab
+    source: La Noscea - Western La Noscea - Aleport
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_fish
+    type: check
+    name: Atma of the Fish
+    source: La Noscea - Lower La Noscea - Moraby Drydocks
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_bull
+    type: check
+    name: Atma of the Bull
+    source: Thanalan - Eastern Thanalan - Camp Drybone
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_scales
+    type: check
+    name: Atma of the Scales
+    source: Thanalan - Central Thanalan - Black Brush Station
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_twins
+    type: check
+    name: Atma of the Twins
+    source: Thanalan - Western Thanalan - Horizon
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_scorpion
+    type: check
+    name: Atma of the Scorpion
+    source: Thanalan - Southern Thanalan - Little Ala Mhigo
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_archer
+    type: check
+    name: Atma of the Archer
+    source: The Black Shroud - North Shroud - Fallgourd Float
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_goat
+    type: check
+    name: Atma of the Goat
+    source: The Black Shroud - East Shroud - The Hawthorne Hut
+    note: Complete FATEs while equipped with a zenith relic
+  - id: atma_of_the_maiden
+    type: check
+    name: Atma of the Maiden
+    source: The Black Shroud - Central Shroud - Bentbranch Meadows
+    note: Complete FATEs while equipped with a zenith relic
   requires: zenith
 - id: animus
   name: Animus
@@ -1290,12 +1331,22 @@ stages:
   requires: atma
 - id: novus
   name: Novus
-  costs:
-  - item: alexandrite
-    qty: 75
-  - item: superior_enchanted_ink
-    qty: 3
   objectives:
+  - id: alexandrite
+    type: counter
+    name: Alexandrite
+    target: 75
+    source: Mor Dhona - Mor Dhona - Revenant's Toll - Auriana
+    note: Mor Dhona FATEs, Allied Seals from the hunt vendor, or treasure maps
+  - id: superior_enchanted_ink
+    type: counter
+    name: Superior Enchanted Ink
+    target: 3
+    source: Mor Dhona - Mor Dhona - Revenant's Toll
+    note: Buy from Auriana
+    costs:
+    - currency: poetics
+      qty: 75
   - id: melds
     type: counter
     name: Materia melded into the Sphere Scroll
@@ -1314,18 +1365,39 @@ stages:
   groups:
   - id: a_ponze_of_flesh
     name: A Ponze of Flesh
-    costs:
-    - item: bombard_core
-      qty: 1
-    - item: sacred_spring_water
-      qty: 1
-    - item: bronze_lake_crystal
-      qty: 1
-    - item: perfect_firewood
-      qty: 1
-    - item: furnace_ring
-      qty: 1
     objectives:
+    - id: bombard_core
+      type: check
+      name: Bombard Core
+      source: La Noscea - Limsa Lominsa Upper Decks - Limsa Lominsa
+      note: Grand Company quartermaster (Maelstrom shown; Twin Adder in Gridania, Immortal Flames in Ul'dah)
+      costs:
+      - currency: company_seals
+        qty: 20000
+    - id: sacred_spring_water
+      type: check
+      name: Sacred Spring Water
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Buy from Auriana
+      costs:
+      - currency: poetics
+        qty: 200
+    - id: bronze_lake_crystal
+      type: check
+      name: Bronze Lake Crystal
+      source: La Noscea - Upper La Noscea - Camp Bronze Lake
+      note: Buy from the Junkmonger
+      costs:
+      - currency: gil
+        qty: 100000
+    - id: perfect_firewood
+      type: check
+      name: Perfect Firewood
+      note: Craft HQ (Carpenter)
+    - id: furnace_ring
+      type: check
+      name: Furnace Ring
+      note: Craft HQ (Goldsmith)
     - id: horn_of_the_beast
       type: check
       name: Horn of the Beast (Dzemael Darkhold)
@@ -1344,18 +1416,38 @@ stages:
       duty: snowcloak
   - id: labor_of_love
     name: Labor of Love
-    costs:
-    - item: bombard_core
-      qty: 1
-    - item: sacred_spring_water
-      qty: 1
-    - item: allagan_resin
-      qty: 1
-    - item: perfect_pestle
-      qty: 1
-    - item: perfect_mortar
-      qty: 1
     objectives:
+    - id: bombard_core
+      type: check
+      name: Bombard Core
+      source: La Noscea - Limsa Lominsa Upper Decks - Limsa Lominsa
+      note: Grand Company quartermaster (Maelstrom shown; Twin Adder in Gridania, Immortal Flames in Ul'dah)
+      costs:
+      - currency: company_seals
+        qty: 20000
+    - id: sacred_spring_water
+      type: check
+      name: Sacred Spring Water
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Buy from Auriana
+      costs:
+      - currency: poetics
+        qty: 200
+    - id: allagan_resin
+      type: check
+      name: Allagan Resin
+      source: Thanalan - Southern Thanalan - Forgotten Springs
+      costs:
+      - currency: gil
+        qty: 100000
+    - id: perfect_pestle
+      type: check
+      name: Perfect Pestle
+      note: Craft HQ (Blacksmith)
+    - id: perfect_mortar
+      type: check
+      name: Perfect Mortar
+      note: Craft HQ (Armorer)
     - id: vale_bubo
       type: check
       name: Vale Bubo (The Aurum Vale)
@@ -1374,18 +1466,39 @@ stages:
       duty: sastasha_hard
   - id: a_treasured_mother
     name: A Treasured Mother
-    costs:
-    - item: bombard_core
-      qty: 1
-    - item: sacred_spring_water
-      qty: 1
-    - item: brass_kettle
-      qty: 1
-    - item: perfect_cloth
-      qty: 1
-    - item: tailor_made_eel_pie
-      qty: 1
     objectives:
+    - id: bombard_core
+      type: check
+      name: Bombard Core
+      source: La Noscea - Limsa Lominsa Upper Decks - Limsa Lominsa
+      note: Grand Company quartermaster (Maelstrom shown; Twin Adder in Gridania, Immortal Flames in Ul'dah)
+      costs:
+      - currency: company_seals
+        qty: 20000
+    - id: sacred_spring_water
+      type: check
+      name: Sacred Spring Water
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Buy from Auriana
+      costs:
+      - currency: poetics
+        qty: 200
+    - id: brass_kettle
+      type: check
+      name: Brass Kettle
+      source: The Black Shroud - North Shroud - Fallgourd Float
+      note: Vendor in Hyrstmill
+      costs:
+      - currency: gil
+        qty: 100000
+    - id: perfect_cloth
+      type: check
+      name: Perfect Cloth
+      note: Craft HQ (Weaver)
+    - id: tailor_made_eel_pie
+      type: check
+      name: Tailor-made Eel Pie
+      note: Craft HQ (Culinarian)
     - id: lost_treasure_of_amdapor
       type: check
       name: Lost Treasure of Amdapor (Amdapor Keep)
@@ -1404,18 +1517,39 @@ stages:
       duty: the_stone_vigil_hard
   - id: method_in_his_malice
     name: Method in His Malice
-    costs:
-    - item: bombard_core
-      qty: 1
-    - item: sacred_spring_water
-      qty: 1
-    - item: furite_sand
-      qty: 1
-    - item: perfect_vellum
-      qty: 1
-    - item: perfect_pounce
-      qty: 1
     objectives:
+    - id: bombard_core
+      type: check
+      name: Bombard Core
+      source: La Noscea - Limsa Lominsa Upper Decks - Limsa Lominsa
+      note: Grand Company quartermaster (Maelstrom shown; Twin Adder in Gridania, Immortal Flames in Ul'dah)
+      costs:
+      - currency: company_seals
+        qty: 20000
+    - id: sacred_spring_water
+      type: check
+      name: Sacred Spring Water
+      source: Mor Dhona - Mor Dhona - Revenant's Toll
+      note: Buy from Auriana
+      costs:
+      - currency: poetics
+        qty: 200
+    - id: furite_sand
+      type: check
+      name: Furite Sand
+      source: Coerthas - Coerthas Central Highlands - Camp Dragonhead
+      note: Vendor at Whitebrim Front
+      costs:
+      - currency: gil
+        qty: 100000
+    - id: perfect_vellum
+      type: check
+      name: Perfect Vellum
+      note: Craft HQ (Leatherworker)
+    - id: perfect_pounce
+      type: check
+      name: Perfect Pounce
+      note: Craft HQ (Alchemist)
     - id: tonberry_king_blood
       type: check
       name: Tonberry King Blood (The Wanderer's Palace)
