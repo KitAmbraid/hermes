@@ -1,5 +1,6 @@
 mod commands;
 mod db;
+mod diff;
 mod pack;
 mod validate;
 mod view;
