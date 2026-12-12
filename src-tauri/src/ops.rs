@@ -1,12 +1,15 @@
 use crate::diff::{PackDiff, diff_packs};
 use crate::pack::Pack;
 use crate::registry::{
-    Fingerprint, InstallTarget, PackRegistry, fingerprint, hash_bytes, install_target,
+    Fingerprint, InstallTarget, LoadedPack, PackEntry, PackRegistry, fingerprint, hash_bytes,
+    install_target, is_pack_file,
 };
 use crate::validate::{Problem, parse_pack};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -156,8 +159,14 @@ pub enum ApplyError {
     Io(String),
 }
 
-/// Applies a confirmed preview, returning the registry that replaces the current one.
-pub fn apply_pending(pending: Pending, dir: &Path) -> Result<PackRegistry, ApplyError> {
+/// Applies a confirmed preview, returning the registry that replaces `current`.
+/// An install builds on `current` rather than rescanning, so folder edits not yet
+/// reviewed by a reload stay unapplied.
+pub fn apply_pending(
+    pending: Pending,
+    dir: &Path,
+    current: &PackRegistry,
+) -> Result<PackRegistry, ApplyError> {
     if fingerprint(dir) != pending.folder {
         return Err(ApplyError::Stale);
     }
@@ -167,41 +176,75 @@ pub fn apply_pending(pending: Pending, dir: &Path) -> Result<PackRegistry, Apply
             source,
             source_hash,
             target,
-        } => install(dir, &source, source_hash, &target),
+        } => install(dir, current, &source, source_hash, &target, trash_or_delete),
+    }
+}
+
+/// Removes a file the user agreed to replace: to the trash, or for good when
+/// the trash is unavailable.
+fn trash_or_delete(path: &Path) -> Result<(), RemoveFileError> {
+    match remove_file(path, false) {
+        Err(RemoveFileError::TrashUnavailable) => remove_file(path, true),
+        other => other,
     }
 }
 
 fn install(
     dir: &Path,
+    current: &PackRegistry,
     source: &Path,
     source_hash: u64,
     target: &InstallTarget,
+    remove_old: fn(&Path) -> Result<(), RemoveFileError>,
 ) -> Result<PackRegistry, ApplyError> {
+    let dest = dir.join(&target.file_name);
+    if dest.parent() != Some(dir) {
+        return Err(ApplyError::Io(format!(
+            "\"{}\" isn't a file name inside the packs folder",
+            target.file_name
+        )));
+    }
     let bytes = std::fs::read(source).map_err(|e| ApplyError::Io(e.to_string()))?;
     if hash_bytes(&bytes) != source_hash {
         return Err(ApplyError::Stale);
     }
+    // Same bytes as the preview, so this parses unless the hash collided.
+    let pack = std::str::from_utf8(&bytes)
+        .ok()
+        .and_then(|t| parse_pack(t).ok())
+        .ok_or(ApplyError::Stale)?;
     let tmp = dir.join(format!("{}.tmp", target.file_name));
     if let Err(e) = std::fs::write(&tmp, &bytes) {
         let _ = std::fs::remove_file(&tmp);
         return Err(ApplyError::Io(e.to_string()));
     }
-    if let Err(e) = std::fs::rename(&tmp, dir.join(&target.file_name)) {
+    if let Err(e) = std::fs::rename(&tmp, &dest) {
         let _ = std::fs::remove_file(&tmp);
         return Err(ApplyError::Io(e.to_string()));
     }
-    if let Some(old) = target.replaces.as_ref().filter(|f| **f != target.file_name) {
-        match std::fs::remove_file(dir.join(old)) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => {
-                // Don't leave two files declaring one id.
-                let _ = std::fs::remove_file(dir.join(&target.file_name));
-                return Err(ApplyError::Io(e.to_string()));
-            }
-        }
+    if let Some(old) = target.replaces.as_ref().filter(|f| **f != target.file_name)
+        && let Err(e) = remove_old(&dir.join(old))
+    {
+        // Don't leave two files declaring one id.
+        let _ = std::fs::remove_file(&dest);
+        return Err(ApplyError::Io(match e {
+            RemoveFileError::TrashUnavailable => "the old pack file couldn't be removed".into(),
+            RemoveFileError::Io(m) => m,
+        }));
     }
-    Ok(PackRegistry::scan(dir))
+    let mut next = current.clone();
+    next.entries.retain(|e| {
+        let name = e.file_name();
+        name != target.file_name && Some(name) != target.replaces.as_deref()
+    });
+    next.entries.push(PackEntry::Loaded(LoadedPack {
+        file_name: target.file_name.clone(),
+        size: bytes.len() as u64,
+        pack: Arc::new(pack),
+    }));
+    next.entries
+        .sort_by(|a, b| a.file_name().cmp(b.file_name()));
+    Ok(next)
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -306,10 +349,7 @@ pub fn preview_add(
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    if !matches!(
-        source.extension().and_then(|e| e.to_str()),
-        Some("yaml" | "yml")
-    ) {
+    if !is_pack_file(source) {
         return (
             invalid(file_name, "Only .yaml or .yml files can be added", None, 0),
             None,
@@ -323,7 +363,8 @@ pub fn preview_add(
     }
     // Fingerprint before reading the source: a later edit makes apply stale.
     let folder = fingerprint(dir);
-    // Target and lookalike come from the folder as it is now, not the in-memory registry.
+    // Only the lookalike warning looks at the folder as it is now; everything
+    // else is judged against the loaded, reviewed registry.
     let fresh = PackRegistry::scan(dir);
     let bytes = match std::fs::read(source) {
         Ok(b) => b,
@@ -390,13 +431,14 @@ pub fn preview_add(
             lookalike,
         },
     };
+    let target = install_target(reg, &id, folder.keys().map(String::as_str));
     let pending = Pending {
         token,
         folder,
         action: PendingAction::Install {
             source: source.to_path_buf(),
             source_hash,
-            target: install_target(&fresh, &id),
+            target,
         },
     };
     (preview, Some(pending))
@@ -411,11 +453,24 @@ pub enum RemoveFileError {
 }
 
 /// Sends `path` to the system trash, or deletes it for good when `permanent`.
+/// A file that is already gone counts as removed.
 pub fn remove_file(path: &Path, permanent: bool) -> Result<(), RemoveFileError> {
+    let gone = |p: &Path| matches!(p.symlink_metadata(), Err(e) if e.kind() == ErrorKind::NotFound);
     if permanent {
-        std::fs::remove_file(path).map_err(|e| RemoveFileError::Io(e.to_string()))
+        match std::fs::remove_file(path) {
+            Err(e) if e.kind() != ErrorKind::NotFound => Err(RemoveFileError::Io(e.to_string())),
+            _ => Ok(()),
+        }
+    } else if gone(path) {
+        Ok(())
     } else {
-        trash::delete(path).map_err(|_| RemoveFileError::TrashUnavailable)
+        trash::delete(path).or_else(|_| {
+            if gone(path) {
+                Ok(())
+            } else {
+                Err(RemoveFileError::TrashUnavailable)
+            }
+        })
     }
 }
 
@@ -431,8 +486,22 @@ mod tests {
         std::fs::write(&file, "x").unwrap();
         assert_eq!(remove_file(&file, true), Ok(()));
         assert!(!file.exists());
+    }
+
+    #[test]
+    fn removing_a_file_that_is_already_gone_succeeds() {
+        let file = temp_dir().join("gone.yaml");
+        assert_eq!(remove_file(&file, true), Ok(()));
+        assert_eq!(remove_file(&file, false), Ok(()));
+    }
+
+    #[test]
+    fn a_real_permanent_delete_failure_is_an_error() {
+        let dir = temp_dir();
+        // A directory can't be removed with remove_file.
+        std::fs::create_dir(dir.join("d.yaml")).unwrap();
         assert!(matches!(
-            remove_file(&file, true),
+            remove_file(&dir.join("d.yaml"), true),
             Err(RemoveFileError::Io(_))
         ));
     }
@@ -592,9 +661,31 @@ mod tests {
         let pending = pending_for(&dir);
         std::fs::write(dir.join("z.yaml"), "edited").unwrap();
         assert!(matches!(
-            apply_pending(pending, &dir),
+            apply_pending(pending, &dir, &PackRegistry::default()),
             Err(ApplyError::Stale)
         ));
+    }
+
+    /// Never the real trash in tests.
+    fn delete(path: &Path) -> Result<(), RemoveFileError> {
+        remove_file(path, true)
+    }
+
+    /// Applies an install the way `apply_pending` does, deleting instead of trashing.
+    fn apply_install(
+        pending: Pending,
+        dir: &Path,
+        current: &PackRegistry,
+    ) -> Result<PackRegistry, ApplyError> {
+        assert_eq!(fingerprint(dir), pending.folder, "stale");
+        match pending.action {
+            PendingAction::Install {
+                source,
+                source_hash,
+                target,
+            } => install(dir, current, &source, source_hash, &target, delete),
+            _ => panic!("expected install"),
+        }
     }
 
     fn add(dir: &Path, source: &Path, n: usize) -> (AddPreview, Option<Pending>) {
@@ -746,8 +837,9 @@ mod tests {
         )
         .unwrap();
         let src = source_file("z.yaml", &zodiac());
-        let (_, pending) = add(&dir, &src, 0);
-        let reg = apply_pending(pending.unwrap(), &dir).unwrap();
+        let current = PackRegistry::scan(&dir);
+        let (_, pending) = preview_add(&current, &dir, &src, &HashMap::new());
+        let reg = apply_pending(pending.unwrap(), &dir, &current).unwrap();
         assert_eq!(
             std::fs::read_to_string(dir.join("ffxiv-zodiac.yaml")).unwrap(),
             "pack: ffxiv-zodiac\nversion: nope\n"
@@ -767,12 +859,111 @@ mod tests {
         let dir = temp_dir();
         std::fs::write(dir.join("wip.yaml"), zodiac()).unwrap();
         let src = source_file("new.yaml", &without_a_step());
-        let (_, pending) = add(&dir, &src, 0);
-        let reg = apply_pending(pending.unwrap(), &dir).unwrap();
+        let current = PackRegistry::scan(&dir);
+        let (_, pending) = preview_add(&current, &dir, &src, &HashMap::new());
+        let reg = apply_install(pending.unwrap(), &dir, &current).unwrap();
         assert!(!dir.join("wip.yaml").exists());
         assert!(dir.join("ffxiv-zodiac.yaml").exists());
-        assert_eq!(reg.loaded().count(), 1);
-        assert_eq!(reg.loaded().next().unwrap().file_name, "ffxiv-zodiac.yaml");
+        assert_eq!(reg.entries.len(), 1);
+        let loaded = reg.loaded().next().unwrap();
+        assert_eq!(loaded.file_name, "ffxiv-zodiac.yaml");
+        assert_eq!(loaded.size, without_a_step().len() as u64);
+        let installed = reg.pack("ffxiv-zodiac").unwrap();
+        assert!(diff_packs(&installed, &parse_pack(&without_a_step()).unwrap()).is_empty());
+    }
+
+    const MINI: &str = "pack: mini\nversion: 1\nname: Mini\ngame: Test Game\nslot_rule: one_variant_per_stage\nvariants:\n- id: A\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n";
+
+    #[test]
+    fn add_does_not_apply_unreloaded_edits_to_other_packs() {
+        let dir = temp_dir();
+        std::fs::write(dir.join("z.yaml"), zodiac()).unwrap();
+        let current = PackRegistry::scan(&dir);
+        // Edited on disk, not reloaded yet.
+        std::fs::write(dir.join("z.yaml"), without_a_step()).unwrap();
+        let src = source_file("mini.yaml", MINI);
+        let (preview, pending) = preview_add(&current, &dir, &src, &counts(3));
+        assert!(matches!(preview, AddPreview::New { .. }), "{preview:?}");
+        let reg = apply_pending(pending.unwrap(), &dir, &current).unwrap();
+        let zodiac_now = reg.pack("ffxiv-zodiac").unwrap();
+        assert!(Arc::ptr_eq(
+            &zodiac_now,
+            &current.pack("ffxiv-zodiac").unwrap()
+        ));
+        assert!(reg.pack("mini").is_some());
+        assert_eq!(
+            std::fs::read_to_string(dir.join("z.yaml")).unwrap(),
+            without_a_step()
+        );
+        assert_eq!(
+            reg.entries
+                .iter()
+                .map(|e| e.file_name())
+                .collect::<Vec<_>>(),
+            ["mini.yaml", "z.yaml"]
+        );
+    }
+
+    #[test]
+    fn unreloaded_draft_with_same_id_is_left_alone() {
+        let dir = temp_dir();
+        let current = PackRegistry::scan(&dir);
+        std::fs::write(dir.join("draft.yaml"), zodiac()).unwrap();
+        let src = source_file("z.yaml", &zodiac());
+        let (preview, pending) = preview_add(&current, &dir, &src, &HashMap::new());
+        assert!(matches!(preview, AddPreview::New { .. }), "{preview:?}");
+        let reg = apply_pending(pending.unwrap(), &dir, &current).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.join("draft.yaml")).unwrap(),
+            zodiac()
+        );
+        assert!(dir.join("ffxiv-zodiac.yaml").exists());
+        assert_eq!(
+            reg.entries
+                .iter()
+                .map(|e| e.file_name())
+                .collect::<Vec<_>>(),
+            ["ffxiv-zodiac.yaml"]
+        );
+    }
+
+    #[test]
+    fn unreloaded_file_on_the_canonical_name_is_not_overwritten() {
+        let dir = temp_dir();
+        let current = PackRegistry::scan(&dir);
+        std::fs::write(dir.join("FFXIV-Zodiac.YAML"), MINI).unwrap();
+        let src = source_file("z.YAML", &zodiac());
+        let (preview, pending) = preview_add(&current, &dir, &src, &HashMap::new());
+        assert!(matches!(preview, AddPreview::New { .. }), "{preview:?}");
+        apply_pending(pending.unwrap(), &dir, &current).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.join("FFXIV-Zodiac.YAML")).unwrap(),
+            MINI
+        );
+        assert!(dir.join("ffxiv-zodiac-2.yaml").exists());
+    }
+
+    #[test]
+    fn install_refuses_a_target_outside_the_packs_folder() {
+        let dir = temp_dir();
+        let src = source_file("z.yaml", &zodiac());
+        for name in ["../escaped.yaml", "/tmp/abs.yaml", "a/b.yaml", ""] {
+            let target = InstallTarget {
+                file_name: name.into(),
+                replaces: None,
+            };
+            let result = install(
+                &dir,
+                &PackRegistry::default(),
+                &src,
+                hash_bytes(zodiac().as_bytes()),
+                &target,
+                delete,
+            );
+            assert!(matches!(result, Err(ApplyError::Io(_))), "{name}");
+        }
+        assert!(!dir.parent().unwrap().join("escaped.yaml").exists());
+        assert!(std::fs::read_dir(&dir).unwrap().next().is_none());
     }
 
     #[test]
@@ -797,7 +988,7 @@ mod tests {
             }
             _ => panic!("expected install"),
         }
-        apply_pending(pending, &dir).unwrap();
+        apply_pending(pending, &dir, &reg).unwrap();
         assert_eq!(
             std::fs::read_to_string(dir.join("ffxiv-zodiac.yaml")).unwrap(),
             broken
@@ -807,28 +998,25 @@ mod tests {
     #[test]
     fn failed_removal_of_old_file_rolls_back_the_new_one() {
         let dir = temp_dir();
-        // A directory can't be removed with remove_file.
-        std::fs::create_dir(dir.join("old.yaml")).unwrap();
+        std::fs::write(dir.join("old.yaml"), zodiac()).unwrap();
+        let current = PackRegistry::scan(&dir);
         let src = source_file("z.yaml", &zodiac());
-        let pending = Pending {
-            token: "t".into(),
-            folder: fingerprint(&dir),
-            action: PendingAction::Install {
-                source: src.clone(),
-                source_hash: hash_bytes(zodiac().as_bytes()),
-                target: InstallTarget {
-                    file_name: "ffxiv-zodiac.yaml".into(),
-                    replaces: Some("old.yaml".into()),
-                },
-            },
+        let target = InstallTarget {
+            file_name: "ffxiv-zodiac.yaml".into(),
+            replaces: Some("old.yaml".into()),
         };
-        assert!(matches!(
-            apply_pending(pending, &dir),
-            Err(ApplyError::Io(_))
-        ));
+        let result = install(
+            &dir,
+            &current,
+            &src,
+            hash_bytes(zodiac().as_bytes()),
+            &target,
+            |_| Err(RemoveFileError::Io("locked".into())),
+        );
+        assert_eq!(result.unwrap_err(), ApplyError::Io("locked".into()));
         assert!(!dir.join("ffxiv-zodiac.yaml").exists());
         assert!(!dir.join("ffxiv-zodiac.yaml.tmp").exists());
-        assert!(dir.join("old.yaml").is_dir());
+        assert!(dir.join("old.yaml").exists());
     }
 
     #[test]
@@ -838,7 +1026,7 @@ mod tests {
         let (_, pending) = add(&dir, &src, 0);
         std::fs::write(&src, "changed").unwrap();
         assert_eq!(
-            apply_pending(pending.unwrap(), &dir).unwrap_err(),
+            apply_pending(pending.unwrap(), &dir, &PackRegistry::default()).unwrap_err(),
             ApplyError::Stale
         );
         assert!(!dir.join("ffxiv-zodiac.yaml").exists());
@@ -851,7 +1039,7 @@ mod tests {
         let (_, pending) = add(&dir, &src, 0);
         std::fs::write(dir.join("other.yaml"), "x").unwrap();
         assert_eq!(
-            apply_pending(pending.unwrap(), &dir).unwrap_err(),
+            apply_pending(pending.unwrap(), &dir, &PackRegistry::default()).unwrap_err(),
             ApplyError::Stale
         );
     }
@@ -861,7 +1049,7 @@ mod tests {
         let dir = temp_dir();
         std::fs::write(dir.join("z.yaml"), zodiac()).unwrap();
         let pending = pending_for(&dir);
-        let reg = apply_pending(pending, &dir).unwrap();
+        let reg = apply_pending(pending, &dir, &PackRegistry::default()).unwrap();
         assert!(reg.pack("ffxiv-zodiac").is_some());
     }
 }

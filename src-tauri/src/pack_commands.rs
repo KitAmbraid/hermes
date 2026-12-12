@@ -95,12 +95,12 @@ pub async fn preview_add(state: State<'_, AppState>, path: String) -> Result<Add
 #[tauri::command]
 pub fn apply_pending(state: State<'_, AppState>, token: String) -> Result<(), String> {
     let pending = take_pending(&state.pending, &token).ok_or_else(|| "stale".to_string())?;
-    match ops::apply_pending(pending, &state.packs_dir) {
+    // Held across the apply (no await here), so the install builds on the
+    // registry it replaces.
+    let mut packs = state.packs.write().map_err(registry_err)?;
+    match ops::apply_pending(pending, &state.packs_dir, &packs) {
         Ok(next) => {
-            *state
-                .packs
-                .write()
-                .map_err(|_| "pack registry unavailable".to_string())? = next;
+            *packs = next;
             Ok(())
         }
         Err(ops::ApplyError::Stale) => Err("stale".to_string()),
@@ -216,6 +216,17 @@ pub async fn remove_pack(
     delete_trackers: bool,
     permanent: bool,
 ) -> Result<(), String> {
+    remove_loaded_pack(&state, &pack_id, delete_trackers, permanent).await
+}
+
+/// Removes a Loaded pack's file (already gone counts as removed, so a retry after
+/// a failed tracker delete completes), then its trackers if asked.
+async fn remove_loaded_pack(
+    state: &AppState,
+    pack_id: &str,
+    delete_trackers: bool,
+    permanent: bool,
+) -> Result<(), String> {
     let file_name = {
         let reg = state.packs.read().map_err(registry_err)?;
         reg.loaded()
@@ -223,9 +234,9 @@ pub async fn remove_pack(
             .map(|l| l.file_name.clone())
             .ok_or_else(|| "unknown pack".to_string())?
     };
-    remove_entry(&state, &file_name, permanent)?;
+    remove_entry(state, &file_name, permanent)?;
     if delete_trackers {
-        db::delete_trackers_for_pack(&state.pool, &pack_id)
+        db::delete_trackers_for_pack(&state.pool, pack_id)
             .await
             .map_err(|e| e.to_string())?;
     }
@@ -235,7 +246,7 @@ pub async fn remove_pack(
         .write()
         .map_err(registry_err)?
         .remove_file(&file_name);
-    clear_pending(&state);
+    clear_pending(state);
     Ok(())
 }
 
@@ -333,6 +344,39 @@ mod tests {
             &lib.entries[1],
             PackEntryView::Loaded { tracker_count: 3, id, .. } if id == "ffxiv-zodiac"
         ));
+    }
+
+    async fn state_with(files: &[(&str, &str)]) -> AppState {
+        let (packs_dir, reg) = scanned(files);
+        let pool = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::migrate!("./migrations").run(&pool).await.unwrap();
+        AppState {
+            pool,
+            packs: std::sync::RwLock::new(reg),
+            packs_dir,
+            pending: Mutex::new(None),
+        }
+    }
+
+    #[tokio::test]
+    async fn remove_retry_after_file_is_already_gone_completes() {
+        for permanent in [true, false] {
+            let state = state_with(&[("z.yaml", &zodiac())]).await;
+            db::create_tracker(&state.pool, "ffxiv-zodiac", "Mine", &["PLD".into()])
+                .await
+                .unwrap();
+            // An earlier attempt removed the file, then failed before the rest.
+            std::fs::remove_file(state.packs_dir.join("z.yaml")).unwrap();
+            remove_loaded_pack(&state, "ffxiv-zodiac", true, permanent)
+                .await
+                .unwrap();
+            assert!(db::list_trackers(&state.pool).await.unwrap().is_empty());
+            assert!(state.packs.read().unwrap().entries.is_empty());
+        }
     }
 
     fn pending(token: &str) -> Pending {

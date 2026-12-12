@@ -1,7 +1,7 @@
 use crate::pack::Pack;
 use crate::validate::{Problem, declared_pack_id, locate_in_text, parse_pack};
-use std::collections::BTreeMap;
 use std::collections::hash_map::DefaultHasher;
+use std::collections::{BTreeMap, HashSet};
 use std::hash::Hasher;
 use std::path::Path;
 use std::sync::Arc;
@@ -41,14 +41,14 @@ pub struct PackRegistry {
     pub entries: Vec<PackEntry>,
 }
 
-fn is_pack_file(path: &Path) -> bool {
-    matches!(
-        path.extension().and_then(|e| e.to_str()),
-        Some("yaml" | "yml")
-    )
+/// Whether `path` ends in `.yaml` or `.yml`, in any letter case.
+pub fn is_pack_file(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("yaml") || e.eq_ignore_ascii_case("yml"))
 }
 
-/// The `.yaml`/`.yml` files in `dir`, sorted by file name.
+/// The `.yaml`/`.yml` files in `dir` (any letter case), sorted by file name.
 fn pack_files(dir: &Path) -> Vec<(String, std::path::PathBuf)> {
     let mut files: Vec<(String, std::path::PathBuf)> = std::fs::read_dir(dir)
         .map(|rd| {
@@ -189,22 +189,35 @@ pub struct InstallTarget {
     pub replaces: Option<String>,
 }
 
-pub fn install_target(reg: &PackRegistry, pack_id: &str) -> InstallTarget {
+/// Where adding `pack_id` writes its file. `replaces` is the registry's Loaded
+/// file for that id. The name never collides (ignoring letter case) with a
+/// registry entry or a file `on_disk`, except that it may reuse `replaces`.
+pub fn install_target<'a>(
+    reg: &PackRegistry,
+    pack_id: &str,
+    on_disk: impl IntoIterator<Item = &'a str>,
+) -> InstallTarget {
     let replaces = reg
         .loaded()
         .find(|l| l.pack.pack == pack_id)
         .map(|l| l.file_name.clone());
-    let taken = |name: &str| reg.entries.iter().any(|e| e.file_name() == name);
+    let taken: HashSet<String> = reg
+        .entries
+        .iter()
+        .map(|e| e.file_name().to_lowercase())
+        .chain(on_disk.into_iter().map(str::to_lowercase))
+        .collect();
     let plain = format!("{pack_id}.yaml");
-    if replaces.as_deref() == Some(plain.as_str()) || !taken(&plain) {
+    if let Some(old) = replaces.as_ref().filter(|r| r.eq_ignore_ascii_case(&plain)) {
+        // Keep the existing spelling, so a case-insensitive disk sees one file.
         return InstallTarget {
-            file_name: plain,
+            file_name: old.clone(),
             replaces,
         };
     }
-    let file_name = (2..)
-        .map(|n| format!("{pack_id}-{n}.yaml"))
-        .find(|name| !taken(name))
+    let file_name = std::iter::once(plain)
+        .chain((2..).map(|n| format!("{pack_id}-{n}.yaml")))
+        .find(|name| !taken.contains(&name.to_lowercase()))
         .expect("unbounded range");
     InstallTarget {
         file_name,
@@ -332,29 +345,77 @@ mod tests {
             file_name: file.to_string(),
             replaces: replaces.map(String::from),
         };
+        let none: [&str; 0] = [];
         // New id.
         let reg = registry_with(&[]);
         assert_eq!(
-            install_target(&reg, "ffxiv-zodiac"),
+            install_target(&reg, "ffxiv-zodiac", none),
             target("ffxiv-zodiac.yaml", None)
         );
         // Loaded as the canonical name.
         let reg = registry_with(&[("ffxiv-zodiac.yaml", &z)]);
         assert_eq!(
-            install_target(&reg, "ffxiv-zodiac"),
+            install_target(&reg, "ffxiv-zodiac", none),
             target("ffxiv-zodiac.yaml", Some("ffxiv-zodiac.yaml"))
         );
         // Loaded under another name.
         let reg = registry_with(&[("wip.yaml", &z)]);
         assert_eq!(
-            install_target(&reg, "ffxiv-zodiac"),
+            install_target(&reg, "ffxiv-zodiac", none),
             target("ffxiv-zodiac.yaml", Some("wip.yaml"))
         );
         // Canonical name taken by a Failed file.
         let reg = registry_with(&[("x.yaml", "nonsense: [")]);
-        assert_eq!(install_target(&reg, "x"), target("x-2.yaml", None));
+        assert_eq!(install_target(&reg, "x", none), target("x-2.yaml", None));
         // Both taken.
         let reg = registry_with(&[("x.yaml", "nonsense: ["), ("x-2.yaml", "nonsense: [")]);
-        assert_eq!(install_target(&reg, "x"), target("x-3.yaml", None));
+        assert_eq!(install_target(&reg, "x", none), target("x-3.yaml", None));
+        // Canonical name taken by a file on disk the registry doesn't know yet.
+        let reg = registry_with(&[]);
+        assert_eq!(
+            install_target(&reg, "x", ["x.yaml"]),
+            target("x-2.yaml", None)
+        );
+    }
+
+    #[test]
+    fn install_target_ignores_letter_case() {
+        let none: [&str; 0] = [];
+        let target = |file: &str, replaces: Option<&str>| InstallTarget {
+            file_name: file.to_string(),
+            replaces: replaces.map(String::from),
+        };
+        // A Failed zodiac.yaml takes the name for id Zodiac.
+        let reg = registry_with(&[("zodiac.yaml", "nonsense: [")]);
+        assert_eq!(
+            install_target(&reg, "Zodiac", none),
+            target("Zodiac-2.yaml", None)
+        );
+        // So does an unknown X-2.YAML on disk.
+        assert_eq!(
+            install_target(&reg, "zodiac", ["ZODIAC-2.YAML"]),
+            target("zodiac-3.yaml", None)
+        );
+        // A Loaded file differing only in case is reused under its own spelling.
+        let z = zodiac();
+        let reg = registry_with(&[("FFXIV-Zodiac.yaml", &z)]);
+        assert_eq!(
+            install_target(&reg, "ffxiv-zodiac", ["FFXIV-Zodiac.yaml"]),
+            target("FFXIV-Zodiac.yaml", Some("FFXIV-Zodiac.yaml"))
+        );
+    }
+
+    #[test]
+    fn upper_case_extensions_are_scanned_and_fingerprinted() {
+        let dir = temp_dir();
+        std::fs::write(dir.join("Zodiac.YAML"), zodiac()).unwrap();
+        std::fs::write(dir.join("other.Yml"), "nonsense: [").unwrap();
+        let reg = PackRegistry::scan(&dir);
+        assert_eq!(reg.loaded().count(), 1);
+        assert_eq!(reg.failed().count(), 1);
+        assert_eq!(
+            fingerprint(&dir).keys().collect::<Vec<_>>(),
+            ["Zodiac.YAML", "other.Yml"]
+        );
     }
 }
