@@ -79,4 +79,7 @@ export interface TrackerSummary {
   packId: string;
   name: string;
   createdAt: string;
+  variantCount: number;
+  percentDone: number | null;
+  packMissing: boolean;
 }

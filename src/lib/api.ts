@@ -30,6 +30,10 @@ export function listTrackers(): Promise<TrackerSummary[]> {
   return invoke("list_trackers");
 }
 
+export function deleteTracker(trackerId: string): Promise<void> {
+  return invoke("delete_tracker", { trackerId });
+}
+
 export function getTrackerView(trackerId: string): Promise<TrackerView> {
   return invoke("get_tracker_view", { trackerId });
 }

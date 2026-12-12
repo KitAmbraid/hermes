@@ -1,5 +1,5 @@
 use crate::pack::{self, ObjectiveKind};
-use crate::view::{self, TrackerView};
+use crate::view::{self, ProgressMap, TrackerView};
 use crate::{db, AppState};
 use serde::Serialize;
 use std::sync::Arc;
@@ -28,6 +28,10 @@ pub struct TrackerSummary {
     pub pack_id: String,
     pub name: String,
     pub created_at: String,
+    pub variant_count: usize,
+    /// `None` when the pack is not installed.
+    pub percent_done: Option<u32>,
+    pub pack_missing: bool,
 }
 
 /// Clones the pack out and releases the lock, so callers can `.await` freely.
@@ -101,13 +105,48 @@ pub async fn create_tracker(
         .map_err(|e| e.to_string())
 }
 
+fn summarize(row: db::TrackerRow, pack: Option<&pack::Pack>, variant_ids: &[String], progress: &ProgressMap) -> TrackerSummary {
+    let (variant_count, percent_done) = match pack {
+        None => (variant_ids.len(), None),
+        Some(pack) => {
+            let view = view::build_tracker_view(&row.id, pack, variant_ids, progress);
+            let overall = view::overall_progress(&view);
+            let percent = if overall.total == 0 {
+                0
+            } else {
+                (overall.done as f64 * 100.0 / overall.total as f64).round() as u32
+            };
+            (view.variants.len(), Some(percent))
+        }
+    };
+    TrackerSummary {
+        id: row.id,
+        pack_id: row.pack_id,
+        name: row.name,
+        created_at: row.created_at,
+        variant_count,
+        percent_done,
+        pack_missing: pack.is_none(),
+    }
+}
+
 #[tauri::command]
 pub async fn list_trackers(state: State<'_, AppState>) -> Result<Vec<TrackerSummary>, String> {
     let rows = db::list_trackers(&state.pool).await.map_err(|e| e.to_string())?;
-    Ok(rows
-        .into_iter()
-        .map(|r| TrackerSummary { id: r.id, pack_id: r.pack_id, name: r.name, created_at: r.created_at })
-        .collect())
+    let mut out = Vec::with_capacity(rows.len());
+    for row in rows {
+        // Clone the Arc out first; the registry lock must not be held across an await.
+        let pack = find_pack(&state, &row.pack_id).ok();
+        let variant_ids = db::get_tracker_variant_ids(&state.pool, &row.id).await.map_err(|e| e.to_string())?;
+        let progress = db::get_progress_map(&state.pool, &row.id).await.map_err(|e| e.to_string())?;
+        out.push(summarize(row, pack.as_deref(), &variant_ids, &progress));
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub async fn delete_tracker(state: State<'_, AppState>, tracker_id: String) -> Result<(), String> {
+    db::delete_tracker(&state.pool, &tracker_id).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -184,4 +223,83 @@ pub async fn reorder_variants(
     let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
     Ok(view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pack::{Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant};
+    use std::collections::HashMap;
+
+    fn check(id: &str) -> Objective {
+        Objective {
+            id: id.into(),
+            kind: ObjectiveKind::Check,
+            name: id.into(),
+            target: None,
+            duty: None,
+            source: None,
+            note: None,
+            costs: vec![],
+        }
+    }
+
+    /// One stage with three checks, so each variant has 3 steps.
+    fn pack() -> Pack {
+        Pack {
+            pack: "p".into(),
+            version: 1,
+            name: "P".into(),
+            game: "G".into(),
+            source: None,
+            slot_rule: SlotRule::OneVariantPerStage,
+            variants: vec![Variant { id: "PLD".into(), attrs: HashMap::new() }],
+            duties: HashMap::new(),
+            items: vec![],
+            stages: vec![Stage {
+                id: "s".into(),
+                name: "S".into(),
+                objectives: vec![check("a"), check("b"), check("c")],
+                groups: vec![],
+                costs: vec![],
+                requires: None,
+                ordered: false,
+            }],
+        }
+    }
+
+    fn row() -> db::TrackerRow {
+        db::TrackerRow { id: "t".into(), pack_id: "p".into(), name: "T".into(), created_at: "now".into() }
+    }
+
+    fn ids(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn summary_percent_rounds() {
+        let mut progress = ProgressMap::new();
+        progress.insert(("PLD".into(), "s".into(), "".into(), "a".into()), 1);
+        let s = summarize(row(), Some(&pack()), &ids(&["PLD"]), &progress);
+        assert_eq!(s.percent_done, Some(33));
+        assert_eq!(s.variant_count, 1);
+        assert!(!s.pack_missing);
+    }
+
+    #[test]
+    fn summary_missing_pack() {
+        let s = summarize(row(), None, &ids(&["PLD", "WAR"]), &ProgressMap::new());
+        assert_eq!(s.percent_done, None);
+        assert!(s.pack_missing);
+        assert_eq!(s.variant_count, 2);
+    }
+
+    #[test]
+    fn summary_zero_total_is_zero_percent() {
+        // The tracker's only variant is no longer in the pack.
+        let s = summarize(row(), Some(&pack()), &ids(&["GONE"]), &ProgressMap::new());
+        assert_eq!(s.percent_done, Some(0));
+        assert_eq!(s.variant_count, 0);
+        assert!(!s.pack_missing);
+    }
 }

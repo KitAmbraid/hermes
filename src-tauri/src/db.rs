@@ -176,6 +176,50 @@ pub async fn set_progress(
     Ok(())
 }
 
+/// Deletes one tracker with its variants and progress, all or nothing.
+pub async fn delete_tracker(pool: &SqlitePool, tracker_id: &str) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    delete_tracker_rows(&mut tx, tracker_id).await?;
+    tx.commit().await
+}
+
+/// Deletes every tracker of a pack in one transaction; returns how many went.
+pub async fn delete_trackers_for_pack(pool: &SqlitePool, pack_id: &str) -> Result<usize, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    let ids: Vec<String> = sqlx::query("SELECT id FROM trackers WHERE pack_id = ?")
+        .bind(pack_id)
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .map(|r| r.try_get("id"))
+        .collect::<Result<_, _>>()?;
+    for id in &ids {
+        delete_tracker_rows(&mut tx, id).await?;
+    }
+    tx.commit().await?;
+    Ok(ids.len())
+}
+
+async fn delete_tracker_rows(tx: &mut sqlx::SqliteConnection, tracker_id: &str) -> Result<(), sqlx::Error> {
+    for table in ["objective_progress", "tracker_variants"] {
+        sqlx::query(&format!("DELETE FROM {table} WHERE tracker_id = ?"))
+            .bind(tracker_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    sqlx::query("DELETE FROM trackers WHERE id = ?").bind(tracker_id).execute(&mut *tx).await?;
+    Ok(())
+}
+
+pub async fn tracker_counts_by_pack(pool: &SqlitePool) -> Result<HashMap<String, usize>, sqlx::Error> {
+    let rows = sqlx::query("SELECT pack_id, COUNT(*) AS n FROM trackers GROUP BY pack_id")
+        .fetch_all(pool)
+        .await?;
+    rows.into_iter()
+        .map(|r| Ok((r.try_get("pack_id")?, r.try_get::<i64, _>("n")? as usize)))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -301,5 +345,65 @@ mod tests {
             Some(&1)
         );
         assert_eq!(progress.len(), 1);
+    }
+
+    async fn seed(pool: &SqlitePool, pack: &str, name: &str) -> String {
+        let id = create_tracker(pool, pack, name, &["PLD".into(), "WAR".into()]).await.unwrap();
+        set_progress(pool, &id, "PLD", "s", "", "o", 1).await.unwrap();
+        id
+    }
+
+    async fn rows_in(pool: &SqlitePool, table: &str) -> i64 {
+        sqlx::query(&format!("SELECT COUNT(*) AS n FROM {table}"))
+            .fetch_one(pool)
+            .await
+            .unwrap()
+            .get("n")
+    }
+
+    #[tokio::test]
+    async fn delete_tracker_removes_all_its_rows() {
+        let pool = test_pool().await;
+        let a = seed(&pool, "p", "A").await;
+        let b = seed(&pool, "p", "B").await;
+
+        delete_tracker(&pool, &a).await.unwrap();
+
+        assert!(get_tracker(&pool, &a).await.unwrap().is_none());
+        assert!(get_tracker_variant_ids(&pool, &a).await.unwrap().is_empty());
+        assert!(get_progress_map(&pool, &a).await.unwrap().is_empty());
+        assert!(get_tracker(&pool, &b).await.unwrap().is_some());
+        assert_eq!(get_tracker_variant_ids(&pool, &b).await.unwrap().len(), 2);
+        assert_eq!(get_progress_map(&pool, &b).await.unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn delete_trackers_for_pack_only_touches_that_pack() {
+        let pool = test_pool().await;
+        seed(&pool, "p", "A").await;
+        seed(&pool, "p", "B").await;
+        let other = seed(&pool, "q", "C").await;
+
+        assert_eq!(delete_trackers_for_pack(&pool, "p").await.unwrap(), 2);
+
+        let left = list_trackers(&pool).await.unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].id, other);
+        assert_eq!(rows_in(&pool, "tracker_variants").await, 2);
+        assert_eq!(rows_in(&pool, "objective_progress").await, 1);
+        assert_eq!(delete_trackers_for_pack(&pool, "p").await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn tracker_counts_by_pack_groups() {
+        let pool = test_pool().await;
+        seed(&pool, "p", "A").await;
+        seed(&pool, "p", "B").await;
+        seed(&pool, "q", "C").await;
+
+        let counts = tracker_counts_by_pack(&pool).await.unwrap();
+        assert_eq!(counts.len(), 2);
+        assert_eq!(counts["p"], 2);
+        assert_eq!(counts["q"], 1);
     }
 }

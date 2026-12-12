@@ -56,6 +56,7 @@ pub fn run() {
             commands::get_pack_variants,
             commands::create_tracker,
             commands::list_trackers,
+            commands::delete_tracker,
             commands::get_tracker_view,
             commands::set_objective,
             commands::reorder_variants,
