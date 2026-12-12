@@ -176,7 +176,10 @@ fn install(
         return Err(ApplyError::Stale);
     }
     let tmp = dir.join(format!("{}.tmp", target.file_name));
-    std::fs::write(&tmp, &bytes).map_err(|e| ApplyError::Io(e.to_string()))?;
+    if let Err(e) = std::fs::write(&tmp, &bytes) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(ApplyError::Io(e.to_string()));
+    }
     if let Err(e) = std::fs::rename(&tmp, dir.join(&target.file_name)) {
         let _ = std::fs::remove_file(&tmp);
         return Err(ApplyError::Io(e.to_string()));
@@ -185,7 +188,11 @@ fn install(
         match std::fs::remove_file(dir.join(old)) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(ApplyError::Io(e.to_string())),
+            Err(e) => {
+                // Don't leave two files declaring one id.
+                let _ = std::fs::remove_file(dir.join(&target.file_name));
+                return Err(ApplyError::Io(e.to_string()));
+            }
         }
     }
     Ok(PackRegistry::scan(dir))
@@ -310,6 +317,8 @@ pub fn preview_add(
     }
     // Fingerprint before reading the source: a later edit makes apply stale.
     let folder = fingerprint(dir);
+    // Target and lookalike come from the folder as it is now, not the in-memory registry.
+    let fresh = PackRegistry::scan(dir);
     let bytes = match std::fs::read(source) {
         Ok(b) => b,
         Err(e) => {
@@ -346,7 +355,7 @@ pub fn preview_add(
     };
     let id = incoming.pack.clone();
     let count = tracker_counts.get(&id).copied().unwrap_or(0);
-    let lookalike = reg
+    let lookalike = fresh
         .failed()
         .find(|f| f.declared_id.as_deref() == Some(id.as_str()))
         .map(|f| f.file_name.clone());
@@ -381,7 +390,7 @@ pub fn preview_add(
         action: PendingAction::Install {
             source: source.to_path_buf(),
             source_hash,
-            target: install_target(reg, &id),
+            target: install_target(&fresh, &id),
         },
     };
     (preview, Some(pending))
@@ -725,6 +734,62 @@ mod tests {
         assert!(dir.join("ffxiv-zodiac.yaml").exists());
         assert_eq!(reg.loaded().count(), 1);
         assert_eq!(reg.loaded().next().unwrap().file_name, "ffxiv-zodiac.yaml");
+    }
+
+    #[test]
+    fn same_named_failed_file_added_after_scan_is_not_overwritten() {
+        let dir = temp_dir();
+        let reg = PackRegistry::scan(&dir);
+        let broken = "pack: ffxiv-zodiac\nversion: nope\n";
+        std::fs::write(dir.join("ffxiv-zodiac.yaml"), broken).unwrap();
+        let src = source_file("z.yaml", &zodiac());
+        let (preview, pending) = preview_add(&reg, &dir, &src, &HashMap::new());
+        match preview {
+            AddPreview::New { lookalike, .. } => {
+                assert_eq!(lookalike.as_deref(), Some("ffxiv-zodiac.yaml"));
+            }
+            other => panic!("{other:?}"),
+        }
+        let pending = pending.unwrap();
+        match &pending.action {
+            PendingAction::Install { target, .. } => {
+                assert_eq!(target.file_name, "ffxiv-zodiac-2.yaml");
+                assert_eq!(target.replaces, None);
+            }
+            _ => panic!("expected install"),
+        }
+        apply_pending(pending, &dir).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.join("ffxiv-zodiac.yaml")).unwrap(),
+            broken
+        );
+    }
+
+    #[test]
+    fn failed_removal_of_old_file_rolls_back_the_new_one() {
+        let dir = temp_dir();
+        // A directory can't be removed with remove_file.
+        std::fs::create_dir(dir.join("old.yaml")).unwrap();
+        let src = source_file("z.yaml", &zodiac());
+        let pending = Pending {
+            token: "t".into(),
+            folder: fingerprint(&dir),
+            action: PendingAction::Install {
+                source: src.clone(),
+                source_hash: hash_bytes(zodiac().as_bytes()),
+                target: InstallTarget {
+                    file_name: "ffxiv-zodiac.yaml".into(),
+                    replaces: Some("old.yaml".into()),
+                },
+            },
+        };
+        assert!(matches!(
+            apply_pending(pending, &dir),
+            Err(ApplyError::Io(_))
+        ));
+        assert!(!dir.join("ffxiv-zodiac.yaml").exists());
+        assert!(!dir.join("ffxiv-zodiac.yaml.tmp").exists());
+        assert!(dir.join("old.yaml").is_dir());
     }
 
     #[test]
