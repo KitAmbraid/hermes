@@ -1,6 +1,6 @@
 use crate::pack::{self, ObjectiveKind};
 use crate::view::{self, ProgressMap, TrackerView};
-use crate::{db, AppState};
+use crate::{AppState, db};
 use serde::Serialize;
 use std::sync::Arc;
 use tauri::State;
@@ -80,12 +80,18 @@ pub fn get_packs_dir(state: State<'_, AppState>) -> String {
 }
 
 #[tauri::command]
-pub fn get_pack_variants(state: State<'_, AppState>, pack_id: String) -> Result<Vec<VariantOption>, String> {
+pub fn get_pack_variants(
+    state: State<'_, AppState>,
+    pack_id: String,
+) -> Result<Vec<VariantOption>, String> {
     let pack = find_pack(&state, &pack_id)?;
     Ok(pack
         .variants
         .iter()
-        .map(|v| VariantOption { id: v.id.clone(), label: v.id.clone() })
+        .map(|v| VariantOption {
+            id: v.id.clone(),
+            label: v.id.clone(),
+        })
         .collect())
 }
 
@@ -99,13 +105,23 @@ pub async fn create_tracker(
     let pack = find_pack(&state, &pack_id)?;
     // New trackers start with their variants in the pack's order; the user can reorder them later.
     let mut variant_ids = variant_ids;
-    variant_ids.sort_by_key(|id| pack.variants.iter().position(|v| &v.id == id).unwrap_or(usize::MAX));
+    variant_ids.sort_by_key(|id| {
+        pack.variants
+            .iter()
+            .position(|v| &v.id == id)
+            .unwrap_or(usize::MAX)
+    });
     db::create_tracker(&state.pool, &pack_id, &name, &variant_ids)
         .await
         .map_err(|e| e.to_string())
 }
 
-fn summarize(row: db::TrackerRow, pack: Option<&pack::Pack>, variant_ids: &[String], progress: &ProgressMap) -> TrackerSummary {
+fn summarize(
+    row: db::TrackerRow,
+    pack: Option<&pack::Pack>,
+    variant_ids: &[String],
+    progress: &ProgressMap,
+) -> TrackerSummary {
     let (variant_count, percent_done) = match pack {
         None => (variant_ids.len(), None),
         Some(pack) => {
@@ -132,13 +148,19 @@ fn summarize(row: db::TrackerRow, pack: Option<&pack::Pack>, variant_ids: &[Stri
 
 #[tauri::command]
 pub async fn list_trackers(state: State<'_, AppState>) -> Result<Vec<TrackerSummary>, String> {
-    let rows = db::list_trackers(&state.pool).await.map_err(|e| e.to_string())?;
+    let rows = db::list_trackers(&state.pool)
+        .await
+        .map_err(|e| e.to_string())?;
     let mut out = Vec::with_capacity(rows.len());
     for row in rows {
         // Clone the Arc out first; the registry lock must not be held across an await.
         let pack = find_pack(&state, &row.pack_id).ok();
-        let variant_ids = db::get_tracker_variant_ids(&state.pool, &row.id).await.map_err(|e| e.to_string())?;
-        let progress = db::get_progress_map(&state.pool, &row.id).await.map_err(|e| e.to_string())?;
+        let variant_ids = db::get_tracker_variant_ids(&state.pool, &row.id)
+            .await
+            .map_err(|e| e.to_string())?;
+        let progress = db::get_progress_map(&state.pool, &row.id)
+            .await
+            .map_err(|e| e.to_string())?;
         out.push(summarize(row, pack.as_deref(), &variant_ids, &progress));
     }
     Ok(out)
@@ -146,19 +168,33 @@ pub async fn list_trackers(state: State<'_, AppState>) -> Result<Vec<TrackerSumm
 
 #[tauri::command]
 pub async fn delete_tracker(state: State<'_, AppState>, tracker_id: String) -> Result<(), String> {
-    db::delete_tracker(&state.pool, &tracker_id).await.map_err(|e| e.to_string())
+    db::delete_tracker(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub async fn get_tracker_view(state: State<'_, AppState>, tracker_id: String) -> Result<TrackerView, String> {
+pub async fn get_tracker_view(
+    state: State<'_, AppState>,
+    tracker_id: String,
+) -> Result<TrackerView, String> {
     let tracker = db::get_tracker(&state.pool, &tracker_id)
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "tracker not found".to_string())?;
     let pack = find_pack(&state, &tracker.pack_id)?;
-    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
-    let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
-    Ok(view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress))
+    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let progress = db::get_progress_map(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(view::build_tracker_view(
+        &tracker_id,
+        &pack,
+        &variant_ids,
+        &progress,
+    ))
 }
 
 #[tauri::command]
@@ -176,8 +212,13 @@ pub async fn set_objective(
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "tracker not found".to_string())?;
     let pack = find_pack(&state, &tracker.pack_id)?;
-    let stage = pack.stages.iter().find(|s| s.id == stage_id).ok_or_else(|| "stage not found".to_string())?;
-    let objective = find_objective(stage, group_id.as_deref(), &objective_id).ok_or_else(|| "objective not found".to_string())?;
+    let stage = pack
+        .stages
+        .iter()
+        .find(|s| s.id == stage_id)
+        .ok_or_else(|| "stage not found".to_string())?;
+    let objective = find_objective(stage, group_id.as_deref(), &objective_id)
+        .ok_or_else(|| "objective not found".to_string())?;
 
     let max = match objective.kind {
         ObjectiveKind::Check => 1,
@@ -199,10 +240,19 @@ pub async fn set_objective(
     .await
     .map_err(|e| e.to_string())?;
 
-    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
-    let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
+    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let progress = db::get_progress_map(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
     // Return the whole view: finishing one stage can unlock later stages.
-    Ok(view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress))
+    Ok(view::build_tracker_view(
+        &tracker_id,
+        &pack,
+        &variant_ids,
+        &progress,
+    ))
 }
 
 #[tauri::command]
@@ -220,9 +270,18 @@ pub async fn reorder_variants(
         .await
         .map_err(|e| e.to_string())?;
 
-    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
-    let progress = db::get_progress_map(&state.pool, &tracker_id).await.map_err(|e| e.to_string())?;
-    Ok(view::build_tracker_view(&tracker_id, &pack, &variant_ids, &progress))
+    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let progress = db::get_progress_map(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(view::build_tracker_view(
+        &tracker_id,
+        &pack,
+        &variant_ids,
+        &progress,
+    ))
 }
 
 #[cfg(test)]
@@ -253,7 +312,10 @@ mod tests {
             game: "G".into(),
             source: None,
             slot_rule: SlotRule::OneVariantPerStage,
-            variants: vec![Variant { id: "PLD".into(), attrs: HashMap::new() }],
+            variants: vec![Variant {
+                id: "PLD".into(),
+                attrs: HashMap::new(),
+            }],
             duties: HashMap::new(),
             items: vec![],
             stages: vec![Stage {
@@ -269,7 +331,12 @@ mod tests {
     }
 
     fn row() -> db::TrackerRow {
-        db::TrackerRow { id: "t".into(), pack_id: "p".into(), name: "T".into(), created_at: "now".into() }
+        db::TrackerRow {
+            id: "t".into(),
+            pack_id: "p".into(),
+            name: "T".into(),
+            created_at: "now".into(),
+        }
     }
 
     fn ids(v: &[&str]) -> Vec<String> {

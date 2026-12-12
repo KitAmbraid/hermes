@@ -1,7 +1,7 @@
 use crate::pack::{Cost, Objective, ObjectiveKind, Pack, Stage};
-use std::collections::HashSet;
 use marked_yaml::{LoadError, LoaderOptions, Marker, Node, parse_yaml, parse_yaml_with_options};
 use serde::Serialize;
+use std::collections::HashSet;
 
 /// One thing wrong with a pack file, with where to find it.
 /// `line` and `column` are 1-based; `line == 0` means "no location".
@@ -16,9 +16,20 @@ pub struct Problem {
 }
 
 impl Problem {
-    fn at(message: impl Into<String>, hint: Option<String>, mark: Option<Marker>, path: &str) -> Self {
+    fn at(
+        message: impl Into<String>,
+        hint: Option<String>,
+        mark: Option<Marker>,
+        path: &str,
+    ) -> Self {
         let (line, column) = mark.map(|m| (m.line(), m.column())).unwrap_or((0, 0));
-        Problem { message: message.into(), hint, line, column, path: path.to_string() }
+        Problem {
+            message: message.into(),
+            hint,
+            line,
+            column,
+            path: path.to_string(),
+        }
     }
 }
 
@@ -31,12 +42,22 @@ fn strip_bom(text: &str) -> &str {
 pub fn parse_pack(text: &str) -> Result<Pack, Vec<Problem>> {
     let text = strip_bom(text);
     if text.trim().is_empty() {
-        return Err(vec![Problem { message: "The file is empty".into(), hint: None, line: 1, column: 1, path: String::new() }]);
+        return Err(vec![Problem {
+            message: "The file is empty".into(),
+            hint: None,
+            line: 1,
+            column: 1,
+            path: String::new(),
+        }]);
     }
     let node = parse_node(text).map_err(|p| vec![p])?;
     let pack = marked_yaml::from_node::<Pack>(&node).map_err(|e| vec![shape_problem(&e)])?;
     let problems = check_rules(&pack, &node);
-    if problems.is_empty() { Ok(pack) } else { Err(problems) }
+    if problems.is_empty() {
+        Ok(pack)
+    } else {
+        Err(problems)
+    }
 }
 
 fn parse_node(text: &str) -> Result<Node, Problem> {
@@ -60,7 +81,11 @@ fn locate(node: &Node, path: &str) -> (usize, usize) {
             }
         }
         for index in indexes.split('[').filter_map(|part| part.strip_suffix(']')) {
-            match index.parse::<usize>().ok().and_then(|i| current.as_sequence()?.get(i)) {
+            match index
+                .parse::<usize>()
+                .ok()
+                .and_then(|i| current.as_sequence()?.get(i))
+            {
                 Some(next) => current = next,
                 None => return start_of(current),
             }
@@ -70,12 +95,17 @@ fn locate(node: &Node, path: &str) -> (usize, usize) {
 }
 
 fn start_of(node: &Node) -> (usize, usize) {
-    node.span().start().map(|m| (m.line(), m.column())).unwrap_or((1, 1))
+    node.span()
+        .start()
+        .map(|m| (m.line(), m.column()))
+        .unwrap_or((1, 1))
 }
 
 /// Where `path` sits in raw file text; (1, 1) when the text can't be parsed.
 pub fn locate_in_text(text: &str, path: &str) -> (usize, usize) {
-    parse_node(strip_bom(text)).map(|node| locate(&node, path)).unwrap_or((1, 1))
+    parse_node(strip_bom(text))
+        .map(|node| locate(&node, path))
+        .unwrap_or((1, 1))
 }
 
 struct Rules<'a> {
@@ -86,22 +116,54 @@ struct Rules<'a> {
 impl Rules<'_> {
     fn report(&mut self, message: String, hint: Option<&str>, path: String) {
         let (line, column) = locate(self.node, &path);
-        self.problems.push(Problem { message, hint: hint.map(String::from), line, column, path });
+        self.problems.push(Problem {
+            message,
+            hint: hint.map(String::from),
+            line,
+            column,
+            path,
+        });
     }
 }
 
 /// Every rule problem in a file that already deserialized, in file order.
 fn check_rules(pack: &Pack, node: &Node) -> Vec<Problem> {
-    let mut rules = Rules { node, problems: Vec::new() };
+    let mut rules = Rules {
+        node,
+        problems: Vec::new(),
+    };
     if pack.variants.is_empty() {
-        rules.report("A pack needs at least one variant".into(), None, "variants".into());
+        rules.report(
+            "A pack needs at least one variant".into(),
+            None,
+            "variants".into(),
+        );
     }
     if pack.stages.is_empty() {
-        rules.report("A pack needs at least one stage".into(), None, "stages".into());
+        rules.report(
+            "A pack needs at least one stage".into(),
+            None,
+            "stages".into(),
+        );
     }
-    check_unique(&mut rules, pack.variants.iter().map(|v| v.id.as_str()), "variants", |id| format!("Two variants have the id \"{id}\""));
-    check_unique(&mut rules, pack.items.iter().map(|i| i.id.as_str()), "items", |id| format!("Two items have the id \"{id}\""));
-    check_unique(&mut rules, pack.stages.iter().map(|s| s.id.as_str()), "stages", |id| format!("Two stages have the id \"{id}\""));
+    check_unique(
+        &mut rules,
+        pack.variants.iter().map(|v| v.id.as_str()),
+        "variants",
+        |id| format!("Two variants have the id \"{id}\""),
+    );
+    check_unique(
+        &mut rules,
+        pack.items.iter().map(|i| i.id.as_str()),
+        "items",
+        |id| format!("Two items have the id \"{id}\""),
+    );
+    check_unique(
+        &mut rules,
+        pack.stages.iter().map(|s| s.id.as_str()),
+        "stages",
+        |id| format!("Two stages have the id \"{id}\""),
+    );
     for (si, stage) in pack.stages.iter().enumerate() {
         check_stage(&mut rules, pack, si, stage);
     }
@@ -111,7 +173,12 @@ fn check_rules(pack: &Pack, node: &Node) -> Vec<Problem> {
 }
 
 /// Reports the second and later uses of an id in `ids`, at `{list}[n].id`.
-fn check_unique<'a>(rules: &mut Rules, ids: impl Iterator<Item = &'a str>, list: &str, message: impl Fn(&str) -> String) {
+fn check_unique<'a>(
+    rules: &mut Rules,
+    ids: impl Iterator<Item = &'a str>,
+    list: &str,
+    message: impl Fn(&str) -> String,
+) {
     let mut seen = HashSet::new();
     for (i, id) in ids.enumerate() {
         if !seen.insert(id) {
@@ -125,9 +192,19 @@ fn check_stage(rules: &mut Rules, pack: &Pack, si: usize, stage: &Stage) {
     if let Some(required) = &stage.requires {
         let path = format!("{at}.requires");
         match pack.stages.iter().position(|s| &s.id == required) {
-            None => rules.report(format!("Stage \"{}\" requires \"{required}\", which doesn't exist", stage.id), None, path),
+            None => rules.report(
+                format!(
+                    "Stage \"{}\" requires \"{required}\", which doesn't exist",
+                    stage.id
+                ),
+                None,
+                path,
+            ),
             Some(pos) if pos >= si => rules.report(
-                format!("Stage \"{}\" requires \"{required}\", which comes after it", stage.id),
+                format!(
+                    "Stage \"{}\" requires \"{required}\", which comes after it",
+                    stage.id
+                ),
                 Some("A stage can only require a stage listed before it."),
                 path,
             ),
@@ -135,19 +212,33 @@ fn check_stage(rules: &mut Rules, pack: &Pack, si: usize, stage: &Stage) {
         }
     }
     check_costs(rules, pack, &stage.costs, &at);
-    check_unique(rules, stage.objectives.iter().map(|o| o.id.as_str()), &format!("{at}.objectives"), |id| {
-        format!("Two steps in stage \"{}\" have the id \"{id}\"", stage.id)
-    });
+    check_unique(
+        rules,
+        stage.objectives.iter().map(|o| o.id.as_str()),
+        &format!("{at}.objectives"),
+        |id| format!("Two steps in stage \"{}\" have the id \"{id}\"", stage.id),
+    );
     check_objectives(rules, pack, &stage.objectives, &at);
-    check_unique(rules, stage.groups.iter().map(|g| g.id.as_str()), &format!("{at}.groups"), |id| {
-        format!("Two groups in stage \"{}\" have the id \"{id}\"", stage.id)
-    });
+    check_unique(
+        rules,
+        stage.groups.iter().map(|g| g.id.as_str()),
+        &format!("{at}.groups"),
+        |id| format!("Two groups in stage \"{}\" have the id \"{id}\"", stage.id),
+    );
     for (gi, group) in stage.groups.iter().enumerate() {
         let gat = format!("{at}.groups[{gi}]");
         check_costs(rules, pack, &group.costs, &gat);
-        check_unique(rules, group.objectives.iter().map(|o| o.id.as_str()), &format!("{gat}.objectives"), |id| {
-            format!("Two steps in group \"{}\" of stage \"{}\" have the id \"{id}\"", group.id, stage.id)
-        });
+        check_unique(
+            rules,
+            group.objectives.iter().map(|o| o.id.as_str()),
+            &format!("{gat}.objectives"),
+            |id| {
+                format!(
+                    "Two steps in group \"{}\" of stage \"{}\" have the id \"{id}\"",
+                    group.id, stage.id
+                )
+            },
+        );
         check_objectives(rules, pack, &group.objectives, &gat);
     }
 }
@@ -165,7 +256,10 @@ fn check_objectives(rules: &mut Rules, pack: &Pack, objectives: &[Objective], pa
         if let Some(duty) = &objective.duty {
             if !pack.duties.contains_key(duty) {
                 rules.report(
-                    format!("Step \"{}\" refers to duty \"{duty}\", which isn't in duties", objective.id),
+                    format!(
+                        "Step \"{}\" refers to duty \"{duty}\", which isn't in duties",
+                        objective.id
+                    ),
                     None,
                     format!("{at}.duty"),
                 );
@@ -179,7 +273,11 @@ fn check_costs(rules: &mut Rules, pack: &Pack, costs: &[Cost], parent: &str) {
     for (ci, cost) in costs.iter().enumerate() {
         let at = format!("{parent}.costs[{ci}]");
         match (&cost.item, &cost.currency) {
-            (Some(_), Some(_)) => rules.report("A cost needs either an item or a currency, not both".into(), None, at),
+            (Some(_), Some(_)) => rules.report(
+                "A cost needs either an item or a currency, not both".into(),
+                None,
+                at,
+            ),
             (None, None) => rules.report("A cost needs an item or a currency".into(), None, at),
             (Some(item), None) if !pack.items.iter().any(|i| &i.id == item) => rules.report(
                 format!("Cost refers to item \"{item}\", which isn't in items"),
@@ -212,7 +310,12 @@ fn load_problem(err: &LoadError) -> Problem {
             Some(*mark),
             "",
         ),
-        other => Problem::at("The file isn't valid YAML", Some(other.to_string()), None, ""),
+        other => Problem::at(
+            "The file isn't valid YAML",
+            Some(other.to_string()),
+            None,
+            "",
+        ),
     }
 }
 
@@ -271,7 +374,9 @@ fn quoted_after<'a>(msg: &'a str, prefix: &str) -> Option<&'a str> {
 /// Best-effort: the top-level `pack:` value, even when the rest of the file is broken.
 pub fn declared_pack_id(text: &str) -> Option<String> {
     let node = parse_yaml(0, strip_bom(text)).ok()?;
-    node.as_mapping()?.get_scalar("pack").map(|s| s.as_str().to_string())
+    node.as_mapping()?
+        .get_scalar("pack")
+        .map(|s| s.as_str().to_string())
 }
 
 #[cfg(test)]
@@ -319,7 +424,11 @@ mod tests {
         let atma = pack.stages.iter().find(|s| s.id == "atma").unwrap();
         assert_eq!(atma.objectives.len(), 12);
         let novus = pack.stages.iter().find(|s| s.id == "novus").unwrap();
-        let ink = novus.objectives.iter().find(|o| o.id == "superior_enchanted_ink").unwrap();
+        let ink = novus
+            .objectives
+            .iter()
+            .find(|o| o.id == "superior_enchanted_ink")
+            .unwrap();
         assert_eq!(ink.target, Some(3));
         assert_eq!(ink.costs[0].qty, 75);
         let animus = pack.stages.iter().find(|s| s.id == "animus").unwrap();
@@ -330,14 +439,25 @@ mod tests {
     fn parses_item_source_note_and_cost() {
         let pack = parse_pack(&zodiac_text()).unwrap();
         let resin = pack.items.iter().find(|i| i.id == "allagan_resin").unwrap();
-        assert_eq!(resin.source.as_deref(), Some("Thanalan - Southern Thanalan - Forgotten Springs"));
+        assert_eq!(
+            resin.source.as_deref(),
+            Some("Thanalan - Southern Thanalan - Forgotten Springs")
+        );
         let cost = resin.cost.as_ref().expect("resin has a cost");
         assert_eq!(cost.amount, 100000);
         assert_eq!(cost.currency, "gil");
-        let lion = pack.items.iter().find(|i| i.id == "atma_of_the_lion").unwrap();
+        let lion = pack
+            .items
+            .iter()
+            .find(|i| i.id == "atma_of_the_lion")
+            .unwrap();
         assert!(lion.note.is_some());
         assert!(lion.cost.is_none());
-        let firewood = pack.items.iter().find(|i| i.id == "perfect_firewood").unwrap();
+        let firewood = pack
+            .items
+            .iter()
+            .find(|i| i.id == "perfect_firewood")
+            .unwrap();
         assert!(firewood.source.is_none());
     }
 
@@ -354,9 +474,15 @@ mod tests {
 
     #[test]
     fn unknown_slot_rule_explains_itself() {
-        let p = &parse_pack(&minimal().replace("one_variant_per_stage", "per_character")).unwrap_err()[0];
+        let p = &parse_pack(&minimal().replace("one_variant_per_stage", "per_character"))
+            .unwrap_err()[0];
         assert_eq!(p.message, r#"Unknown slot rule "per_character""#);
-        assert_eq!(p.hint.as_deref(), Some("This version of Hermes only knows one_variant_per_stage. The pack may need a newer Hermes."));
+        assert_eq!(
+            p.hint.as_deref(),
+            Some(
+                "This version of Hermes only knows one_variant_per_stage. The pack may need a newer Hermes."
+            )
+        );
         assert_eq!((p.line, p.path.as_str()), (5, "slot_rule"));
     }
 
@@ -364,7 +490,10 @@ mod tests {
     fn unknown_step_type_lists_known_types() {
         let p = &parse_pack(&minimal().replace("type: check", "type: timer")).unwrap_err()[0];
         assert_eq!(p.message, r#"Unknown step type "timer""#);
-        assert_eq!(p.hint.as_deref(), Some("Known types: check, counter, gauge."));
+        assert_eq!(
+            p.hint.as_deref(),
+            Some("Known types: check, counter, gauge.")
+        );
     }
 
     #[test]
@@ -400,7 +529,12 @@ mod tests {
 
     #[test]
     fn bom_and_crlf_keep_line_numbers() {
-        let text = format!("\u{feff}{}", minimal().replace('\n', "\r\n").replace("one_variant_per_stage", "nope"));
+        let text = format!(
+            "\u{feff}{}",
+            minimal()
+                .replace('\n', "\r\n")
+                .replace("one_variant_per_stage", "nope")
+        );
         let p = &parse_pack(&text).unwrap_err()[0];
         assert_eq!(p.line, 5);
         assert!(parse_pack(&format!("\u{feff}{}", minimal().replace('\n', "\r\n"))).is_ok());
@@ -408,7 +542,10 @@ mod tests {
 
     #[test]
     fn declared_id_survives_rule_breakage() {
-        assert_eq!(declared_pack_id(&minimal().replace("version: 1", "version: one")), Some("mini".into()));
+        assert_eq!(
+            declared_pack_id(&minimal().replace("version: 1", "version: one")),
+            Some("mini".into())
+        );
         assert_eq!(declared_pack_id("not: [yaml"), None);
     }
 
@@ -419,7 +556,11 @@ mod tests {
     }
 
     fn assert_problem(p: &Problem, message: &str, path: &str, line: usize) {
-        assert_eq!((p.message.as_str(), p.path.as_str(), p.line), (message, path, line), "{p:?}");
+        assert_eq!(
+            (p.message.as_str(), p.path.as_str(), p.line),
+            (message, path, line),
+            "{p:?}"
+        );
     }
 
     const STAGE2: &str = "- id: s2\n  name: Stage two\n  objectives:\n  - id: p1\n    type: check\n    name: Other\n";
@@ -428,39 +569,74 @@ mod tests {
     fn requires_unknown_stage() {
         let text = minimal().replace("  name: Stage one\n", "  name: Stage one\n  requires: s9\n");
         let p = only(&text);
-        assert_problem(&p, r#"Stage "s1" requires "s9", which doesn't exist"#, "stages[0].requires", line_of(&text, "requires: s9"));
+        assert_problem(
+            &p,
+            r#"Stage "s1" requires "s9", which doesn't exist"#,
+            "stages[0].requires",
+            line_of(&text, "requires: s9"),
+        );
     }
 
     #[test]
     fn requires_later_stage() {
-        let text = format!("{}{STAGE2}", minimal()).replace("  name: Stage one\n", "  name: Stage one\n  requires: s2\n");
+        let text = format!("{}{STAGE2}", minimal())
+            .replace("  name: Stage one\n", "  name: Stage one\n  requires: s2\n");
         let p = only(&text);
-        assert_problem(&p, r#"Stage "s1" requires "s2", which comes after it"#, "stages[0].requires", line_of(&text, "requires: s2"));
-        assert_eq!(p.hint.as_deref(), Some("A stage can only require a stage listed before it."));
+        assert_problem(
+            &p,
+            r#"Stage "s1" requires "s2", which comes after it"#,
+            "stages[0].requires",
+            line_of(&text, "requires: s2"),
+        );
+        assert_eq!(
+            p.hint.as_deref(),
+            Some("A stage can only require a stage listed before it.")
+        );
     }
 
     #[test]
     fn requires_itself() {
         let text = minimal().replace("  name: Stage one\n", "  name: Stage one\n  requires: s1\n");
-        assert_eq!(only(&text).message, r#"Stage "s1" requires "s1", which comes after it"#);
+        assert_eq!(
+            only(&text).message,
+            r#"Stage "s1" requires "s1", which comes after it"#
+        );
     }
 
     #[test]
     fn duplicate_stage_id() {
         let text = format!("{}{}", minimal(), STAGE2.replace("s2", "s1"));
-        assert_problem(&only(&text), r#"Two stages have the id "s1""#, "stages[1].id", 15);
+        assert_problem(
+            &only(&text),
+            r#"Two stages have the id "s1""#,
+            "stages[1].id",
+            15,
+        );
     }
 
     #[test]
     fn duplicate_variant_id() {
         let text = minimal().replace("- id: A\n", "- id: A\n- id: A\n");
-        assert_problem(&only(&text), r#"Two variants have the id "A""#, "variants[1].id", 8);
+        assert_problem(
+            &only(&text),
+            r#"Two variants have the id "A""#,
+            "variants[1].id",
+            8,
+        );
     }
 
     #[test]
     fn duplicate_step_id_in_stage() {
-        let text = format!("{}  - id: o1\n    type: check\n    name: Again\n", minimal());
-        assert_problem(&only(&text), r#"Two steps in stage "s1" have the id "o1""#, "stages[0].objectives[1].id", 15);
+        let text = format!(
+            "{}  - id: o1\n    type: check\n    name: Again\n",
+            minimal()
+        );
+        assert_problem(
+            &only(&text),
+            r#"Two steps in stage "s1" have the id "o1""#,
+            "stages[0].objectives[1].id",
+            15,
+        );
     }
 
     #[test]
@@ -469,7 +645,12 @@ mod tests {
             "{}  groups:\n  - id: g\n    name: G\n    objectives:\n    - id: o2\n      type: check\n      name: A\n    - id: o2\n      type: check\n      name: B\n",
             minimal()
         );
-        assert_problem(&only(&text), r#"Two steps in group "g" of stage "s1" have the id "o2""#, "stages[0].groups[0].objectives[1].id", 22);
+        assert_problem(
+            &only(&text),
+            r#"Two steps in group "g" of stage "s1" have the id "o2""#,
+            "stages[0].groups[0].objectives[1].id",
+            22,
+        );
     }
 
     #[test]
@@ -480,36 +661,72 @@ mod tests {
         );
         let problems = parse_pack(&text).unwrap_err();
         assert_eq!(problems.len(), 2, "{problems:?}");
-        assert_problem(&problems[0], r#"Two groups in stage "s1" have the id "g""#, "stages[0].groups[1].id", 18);
-        assert_problem(&problems[1], "Two items have the id \"i\"", "items[1].id", 23);
+        assert_problem(
+            &problems[0],
+            r#"Two groups in stage "s1" have the id "g""#,
+            "stages[0].groups[1].id",
+            18,
+        );
+        assert_problem(
+            &problems[1],
+            "Two items have the id \"i\"",
+            "items[1].id",
+            23,
+        );
     }
 
     #[test]
     fn counter_without_target() {
         let text = minimal().replace("type: check", "type: counter");
         let p = only(&text);
-        assert_problem(&p, r#"Step "o1" needs a target"#, "stages[0].objectives[0]", 12);
-        assert_eq!(p.hint.as_deref(), Some("Counter and gauge steps need a target: how many to reach."));
+        assert_problem(
+            &p,
+            r#"Step "o1" needs a target"#,
+            "stages[0].objectives[0]",
+            12,
+        );
+        assert_eq!(
+            p.hint.as_deref(),
+            Some("Counter and gauge steps need a target: how many to reach.")
+        );
     }
 
     #[test]
     fn cost_unknown_item() {
         let text = format!("{}    costs:\n    - item: nope\n      qty: 1\n", minimal());
-        assert_problem(&only(&text), r#"Cost refers to item "nope", which isn't in items"#, "stages[0].objectives[0].costs[0].item", 16);
+        assert_problem(
+            &only(&text),
+            r#"Cost refers to item "nope", which isn't in items"#,
+            "stages[0].objectives[0].costs[0].item",
+            16,
+        );
     }
 
     #[test]
     fn cost_item_and_currency() {
-        let text = format!("{}    costs:\n    - item: nope\n      currency: gil\n      qty: 1\n", minimal());
+        let text = format!(
+            "{}    costs:\n    - item: nope\n      currency: gil\n      qty: 1\n",
+            minimal()
+        );
         let problems = parse_pack(&text).unwrap_err();
-        assert!(problems.iter().any(|p| p.message == "A cost needs either an item or a currency, not both"
-            && p.path == "stages[0].objectives[0].costs[0]" && p.line == 16), "{problems:?}");
+        assert!(
+            problems.iter().any(|p| p.message
+                == "A cost needs either an item or a currency, not both"
+                && p.path == "stages[0].objectives[0].costs[0]"
+                && p.line == 16),
+            "{problems:?}"
+        );
     }
 
     #[test]
     fn cost_neither() {
         let text = format!("{}    costs:\n    - qty: 1\n", minimal());
-        assert_problem(&only(&text), "A cost needs an item or a currency", "stages[0].objectives[0].costs[0]", 16);
+        assert_problem(
+            &only(&text),
+            "A cost needs an item or a currency",
+            "stages[0].objectives[0].costs[0]",
+            16,
+        );
     }
 
     #[test]
@@ -520,13 +737,21 @@ mod tests {
         );
         let problems = parse_pack(&text).unwrap_err();
         let paths: Vec<_> = problems.iter().map(|p| p.path.as_str()).collect();
-        assert_eq!(paths, ["stages[0].costs[0]", "stages[0].groups[0].costs[0]"]);
+        assert_eq!(
+            paths,
+            ["stages[0].costs[0]", "stages[0].groups[0].costs[0]"]
+        );
     }
 
     #[test]
     fn unknown_duty() {
         let text = minimal().replace("    name: Do it\n", "    name: Do it\n    duty: d9\n");
-        assert_problem(&only(&text), r#"Step "o1" refers to duty "d9", which isn't in duties"#, "stages[0].objectives[0].duty", 15);
+        assert_problem(
+            &only(&text),
+            r#"Step "o1" refers to duty "d9", which isn't in duties"#,
+            "stages[0].objectives[0].duty",
+            15,
+        );
     }
 
     #[test]
@@ -534,7 +759,12 @@ mod tests {
         let text = "pack: mini\nversion: 1\nname: Mini\ngame: G\nslot_rule: one_variant_per_stage\nvariants: []\nstages: []\n";
         let problems = parse_pack(text).unwrap_err();
         assert_eq!(problems.len(), 2);
-        assert_problem(&problems[0], "A pack needs at least one variant", "variants", 6);
+        assert_problem(
+            &problems[0],
+            "A pack needs at least one variant",
+            "variants",
+            6,
+        );
         assert_problem(&problems[1], "A pack needs at least one stage", "stages", 7);
     }
 

@@ -78,7 +78,11 @@ fn steps(pack: &Pack) -> Vec<Step<'_>> {
             .flat_map(|g| g.objectives.iter().map(move |o| (Some(g), o)));
         for (group, objective) in stage_objectives.chain(group_objectives) {
             out.push(Step {
-                key: (&stage.id, group.map_or("", |g| g.id.as_str()), &objective.id),
+                key: (
+                    &stage.id,
+                    group.map_or("", |g| g.id.as_str()),
+                    &objective.id,
+                ),
                 reference: StepRef {
                     stage: stage.name.clone(),
                     group: group.map(|g| g.name.clone()),
@@ -216,7 +220,10 @@ mod tests {
             game: "G".into(),
             source: None,
             slot_rule: SlotRule::OneVariantPerStage,
-            variants: vec![Variant { id: "v1".into(), attrs: HashMap::new() }],
+            variants: vec![Variant {
+                id: "v1".into(),
+                attrs: HashMap::new(),
+            }],
             duties: HashMap::new(),
             items: vec![],
             stages,
@@ -224,7 +231,11 @@ mod tests {
     }
 
     fn step_ref(stage: &str, group: Option<&str>, step: &str) -> StepRef {
-        StepRef { stage: stage.into(), group: group.map(Into::into), step: step.into() }
+        StepRef {
+            stage: stage.into(),
+            group: group.map(Into::into),
+            step: step.into(),
+        }
     }
 
     #[test]
@@ -307,18 +318,28 @@ mod tests {
         let new = pack(vec![grouped]);
         let d = diff_packs(&old, &new);
         assert_eq!(d.steps_removed, vec![step_ref("Stage s1", None, "A")]);
-        assert_eq!(d.steps_added, vec![step_ref("Stage s1", Some("Group g1"), "A")]);
+        assert_eq!(
+            d.steps_added,
+            vec![step_ref("Stage s1", Some("Group g1"), "A")]
+        );
         assert!(d.steps_changed.is_empty());
     }
 
     #[test]
     fn requires_or_ordered_change_is_locking_change() {
-        let old = pack(vec![stage("s1", vec![]), stage("s2", vec![]), stage("s3", vec![])]);
+        let old = pack(vec![
+            stage("s1", vec![]),
+            stage("s2", vec![]),
+            stage("s3", vec![]),
+        ]);
         let mut new = old.clone();
         new.stages[1].requires = Some("s1".into());
         new.stages[2].ordered = true;
         let d = diff_packs(&old, &new);
-        assert_eq!(d.locking_changed, vec!["Stage s2".to_string(), "Stage s3".to_string()]);
+        assert_eq!(
+            d.locking_changed,
+            vec!["Stage s2".to_string(), "Stage s3".to_string()]
+        );
         assert!(d.affects_progress());
     }
 
@@ -327,7 +348,11 @@ mod tests {
         let old = pack(vec![stage("s1", vec![check("a", "A")])]);
         let mut new = old.clone();
         new.stages[0].objectives[0].note = Some("hint".into());
-        new.stages[0].costs = vec![crate::pack::Cost { item: None, currency: Some("gil".into()), qty: 5 }];
+        new.stages[0].costs = vec![crate::pack::Cost {
+            item: None,
+            currency: Some("gil".into()),
+            qty: 5,
+        }];
         let d = diff_packs(&old, &new);
         assert!(!d.affects_progress());
         assert!(d.cosmetic_changed);
@@ -337,8 +362,14 @@ mod tests {
     #[test]
     fn variant_removed_and_stage_added() {
         let old = pack(vec![stage("s1", vec![check("a", "A")])]);
-        let mut new = pack(vec![stage("s1", vec![check("a", "A")]), stage("s2", vec![check("b", "B")])]);
-        new.variants = vec![Variant { id: "v2".into(), attrs: HashMap::new() }];
+        let mut new = pack(vec![
+            stage("s1", vec![check("a", "A")]),
+            stage("s2", vec![check("b", "B")]),
+        ]);
+        new.variants = vec![Variant {
+            id: "v2".into(),
+            attrs: HashMap::new(),
+        }];
         let d = diff_packs(&old, &new);
         assert_eq!(d.variants_removed, vec!["v1".to_string()]);
         assert_eq!(d.variants_added, vec!["v2".to_string()]);

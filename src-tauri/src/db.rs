@@ -1,5 +1,5 @@
-use sqlx::sqlite::{SqlitePool, SqlitePoolOptions, SqliteRow};
 use sqlx::Row;
+use sqlx::sqlite::{SqlitePool, SqlitePoolOptions, SqliteRow};
 use std::collections::HashMap;
 
 pub struct TrackerRow {
@@ -41,25 +41,31 @@ pub async fn create_tracker(
         .await?;
 
     for (position, variant_id) in variant_ids.iter().enumerate() {
-        sqlx::query("INSERT INTO tracker_variants (tracker_id, variant_id, position) VALUES (?, ?, ?)")
-            .bind(&id)
-            .bind(variant_id)
-            .bind(position as i64)
-            .execute(pool)
-            .await?;
+        sqlx::query(
+            "INSERT INTO tracker_variants (tracker_id, variant_id, position) VALUES (?, ?, ?)",
+        )
+        .bind(&id)
+        .bind(variant_id)
+        .bind(position as i64)
+        .execute(pool)
+        .await?;
     }
 
     Ok(id)
 }
 
 pub async fn list_trackers(pool: &SqlitePool) -> Result<Vec<TrackerRow>, sqlx::Error> {
-    let rows = sqlx::query("SELECT id, pack_id, name, created_at FROM trackers ORDER BY created_at DESC")
-        .fetch_all(pool)
-        .await?;
+    let rows =
+        sqlx::query("SELECT id, pack_id, name, created_at FROM trackers ORDER BY created_at DESC")
+            .fetch_all(pool)
+            .await?;
     rows.into_iter().map(row_to_tracker).collect()
 }
 
-pub async fn get_tracker(pool: &SqlitePool, tracker_id: &str) -> Result<Option<TrackerRow>, sqlx::Error> {
+pub async fn get_tracker(
+    pool: &SqlitePool,
+    tracker_id: &str,
+) -> Result<Option<TrackerRow>, sqlx::Error> {
     let row = sqlx::query("SELECT id, pack_id, name, created_at FROM trackers WHERE id = ?")
         .bind(tracker_id)
         .fetch_optional(pool)
@@ -68,7 +74,10 @@ pub async fn get_tracker(pool: &SqlitePool, tracker_id: &str) -> Result<Option<T
 }
 
 /// The tracker's variant ids, in the order the user arranged them.
-pub async fn get_tracker_variant_ids(pool: &SqlitePool, tracker_id: &str) -> Result<Vec<String>, sqlx::Error> {
+pub async fn get_tracker_variant_ids(
+    pool: &SqlitePool,
+    tracker_id: &str,
+) -> Result<Vec<String>, sqlx::Error> {
     let rows = sqlx::query("SELECT variant_id FROM tracker_variants WHERE tracker_id = ? ORDER BY position, variant_id")
         .bind(tracker_id)
         .fetch_all(pool)
@@ -86,7 +95,10 @@ pub enum ReorderError {
 impl std::fmt::Display for ReorderError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ReorderError::Mismatch => write!(f, "new order must list each of the tracker's variants exactly once"),
+            ReorderError::Mismatch => write!(
+                f,
+                "new order must list each of the tracker's variants exactly once"
+            ),
             ReorderError::Db(e) => write!(f, "{e}"),
         }
     }
@@ -115,12 +127,14 @@ pub async fn set_variant_order(
 
     let mut tx = pool.begin().await?;
     for (position, variant_id) in variant_ids.iter().enumerate() {
-        sqlx::query("UPDATE tracker_variants SET position = ? WHERE tracker_id = ? AND variant_id = ?")
-            .bind(position as i64)
-            .bind(tracker_id)
-            .bind(variant_id)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "UPDATE tracker_variants SET position = ? WHERE tracker_id = ? AND variant_id = ?",
+        )
+        .bind(position as i64)
+        .bind(tracker_id)
+        .bind(variant_id)
+        .execute(&mut *tx)
+        .await?;
     }
     tx.commit().await?;
     Ok(())
@@ -184,7 +198,10 @@ pub async fn delete_tracker(pool: &SqlitePool, tracker_id: &str) -> Result<(), s
 }
 
 /// Deletes every tracker of a pack in one transaction; returns how many went.
-pub async fn delete_trackers_for_pack(pool: &SqlitePool, pack_id: &str) -> Result<usize, sqlx::Error> {
+pub async fn delete_trackers_for_pack(
+    pool: &SqlitePool,
+    pack_id: &str,
+) -> Result<usize, sqlx::Error> {
     let mut tx = pool.begin().await?;
     let ids: Vec<String> = sqlx::query("SELECT id FROM trackers WHERE pack_id = ?")
         .bind(pack_id)
@@ -200,18 +217,26 @@ pub async fn delete_trackers_for_pack(pool: &SqlitePool, pack_id: &str) -> Resul
     Ok(ids.len())
 }
 
-async fn delete_tracker_rows(tx: &mut sqlx::SqliteConnection, tracker_id: &str) -> Result<(), sqlx::Error> {
+async fn delete_tracker_rows(
+    tx: &mut sqlx::SqliteConnection,
+    tracker_id: &str,
+) -> Result<(), sqlx::Error> {
     for table in ["objective_progress", "tracker_variants"] {
         sqlx::query(&format!("DELETE FROM {table} WHERE tracker_id = ?"))
             .bind(tracker_id)
             .execute(&mut *tx)
             .await?;
     }
-    sqlx::query("DELETE FROM trackers WHERE id = ?").bind(tracker_id).execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM trackers WHERE id = ?")
+        .bind(tracker_id)
+        .execute(&mut *tx)
+        .await?;
     Ok(())
 }
 
-pub async fn tracker_counts_by_pack(pool: &SqlitePool) -> Result<HashMap<String, usize>, sqlx::Error> {
+pub async fn tracker_counts_by_pack(
+    pool: &SqlitePool,
+) -> Result<HashMap<String, usize>, sqlx::Error> {
     let rows = sqlx::query("SELECT pack_id, COUNT(*) AS n FROM trackers GROUP BY pack_id")
         .fetch_all(pool)
         .await?;
@@ -237,9 +262,14 @@ mod tests {
     #[tokio::test]
     async fn creates_and_lists_trackers() {
         let pool = test_pool().await;
-        let id = create_tracker(&pool, "ffxiv-zodiac", "My Relics", &["PLD".into(), "WAR".into()])
-            .await
-            .unwrap();
+        let id = create_tracker(
+            &pool,
+            "ffxiv-zodiac",
+            "My Relics",
+            &["PLD".into(), "WAR".into()],
+        )
+        .await
+        .unwrap();
 
         let trackers = list_trackers(&pool).await.unwrap();
         assert_eq!(trackers.len(), 1);
@@ -253,23 +283,41 @@ mod tests {
     #[tokio::test]
     async fn keeps_variants_in_creation_order() {
         let pool = test_pool().await;
-        let id = create_tracker(&pool, "ffxiv-zodiac", "My Relics", &["WAR".into(), "PLD".into(), "MNK".into()])
-            .await
-            .unwrap();
+        let id = create_tracker(
+            &pool,
+            "ffxiv-zodiac",
+            "My Relics",
+            &["WAR".into(), "PLD".into(), "MNK".into()],
+        )
+        .await
+        .unwrap();
 
         let variant_ids = get_tracker_variant_ids(&pool, &id).await.unwrap();
-        assert_eq!(variant_ids, vec!["WAR".to_string(), "PLD".to_string(), "MNK".to_string()]);
+        assert_eq!(
+            variant_ids,
+            vec!["WAR".to_string(), "PLD".to_string(), "MNK".to_string()]
+        );
     }
 
     #[tokio::test]
     async fn stores_a_new_variant_order_per_tracker() {
         let pool = test_pool().await;
-        let a = create_tracker(&pool, "ffxiv-zodiac", "A", &["PLD".into(), "WAR".into(), "MNK".into()])
-            .await
-            .unwrap();
-        let b = create_tracker(&pool, "ffxiv-zodiac", "B", &["PLD".into(), "WAR".into(), "MNK".into()])
-            .await
-            .unwrap();
+        let a = create_tracker(
+            &pool,
+            "ffxiv-zodiac",
+            "A",
+            &["PLD".into(), "WAR".into(), "MNK".into()],
+        )
+        .await
+        .unwrap();
+        let b = create_tracker(
+            &pool,
+            "ffxiv-zodiac",
+            "B",
+            &["PLD".into(), "WAR".into(), "MNK".into()],
+        )
+        .await
+        .unwrap();
 
         set_variant_order(&pool, &a, &["MNK".into(), "PLD".into(), "WAR".into()])
             .await
@@ -293,8 +341,15 @@ mod tests {
             .await
             .unwrap();
 
-        for bad in [vec!["PLD".to_string()], vec!["PLD".into(), "WAR".into(), "MNK".into()], vec!["PLD".into(), "PLD".into()]] {
-            assert!(matches!(set_variant_order(&pool, &id, &bad).await, Err(ReorderError::Mismatch)));
+        for bad in [
+            vec!["PLD".to_string()],
+            vec!["PLD".into(), "WAR".into(), "MNK".into()],
+            vec!["PLD".into(), "PLD".into()],
+        ] {
+            assert!(matches!(
+                set_variant_order(&pool, &id, &bad).await,
+                Err(ReorderError::Mismatch)
+            ));
         }
         assert_eq!(
             get_tracker_variant_ids(&pool, &id).await.unwrap(),
@@ -309,7 +364,10 @@ mod tests {
             .connect("sqlite::memory:")
             .await
             .unwrap();
-        sqlx::raw_sql(include_str!("../migrations/0001_init.sql")).execute(&pool).await.unwrap();
+        sqlx::raw_sql(include_str!("../migrations/0001_init.sql"))
+            .execute(&pool)
+            .await
+            .unwrap();
         sqlx::raw_sql(
             "INSERT INTO trackers (id, pack_id, name) VALUES ('t1', 'ffxiv-zodiac', 'Old');
              INSERT INTO tracker_variants (tracker_id, variant_id) VALUES ('t1', 'WAR'), ('t1', 'MNK'), ('t1', 'PLD');",
@@ -317,7 +375,10 @@ mod tests {
         .execute(&pool)
         .await
         .unwrap();
-        sqlx::raw_sql(include_str!("../migrations/0002_variant_position.sql")).execute(&pool).await.unwrap();
+        sqlx::raw_sql(include_str!("../migrations/0002_variant_position.sql"))
+            .execute(&pool)
+            .await
+            .unwrap();
 
         assert_eq!(
             get_tracker_variant_ids(&pool, "t1").await.unwrap(),
@@ -341,15 +402,24 @@ mod tests {
 
         let progress = get_progress_map(&pool, &id).await.unwrap();
         assert_eq!(
-            progress.get(&("PLD".to_string(), "relic".to_string(), "".to_string(), "broken_weapon".to_string())),
+            progress.get(&(
+                "PLD".to_string(),
+                "relic".to_string(),
+                "".to_string(),
+                "broken_weapon".to_string()
+            )),
             Some(&1)
         );
         assert_eq!(progress.len(), 1);
     }
 
     async fn seed(pool: &SqlitePool, pack: &str, name: &str) -> String {
-        let id = create_tracker(pool, pack, name, &["PLD".into(), "WAR".into()]).await.unwrap();
-        set_progress(pool, &id, "PLD", "s", "", "o", 1).await.unwrap();
+        let id = create_tracker(pool, pack, name, &["PLD".into(), "WAR".into()])
+            .await
+            .unwrap();
+        set_progress(pool, &id, "PLD", "s", "", "o", 1)
+            .await
+            .unwrap();
         id
     }
 

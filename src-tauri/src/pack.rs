@@ -139,7 +139,10 @@ mod tests {
     #[test]
     fn leaves_unresolvable_paths_untouched() {
         let attrs = HashMap::new();
-        assert_eq!(resolve_template("{relic.beastmen[0]}", &attrs), "{relic.beastmen[0]}");
+        assert_eq!(
+            resolve_template("{relic.beastmen[0]}", &attrs),
+            "{relic.beastmen[0]}"
+        );
     }
 }
 
@@ -179,7 +182,11 @@ fn lookup_path(attrs: &HashMap<String, Value>, path: &str) -> Option<String> {
             Some(bracket_pos) => {
                 let (name, rest) = segment.split_at(bracket_pos);
                 tokens.push(name.to_string());
-                tokens.push(rest.trim_start_matches('[').trim_end_matches(']').to_string());
+                tokens.push(
+                    rest.trim_start_matches('[')
+                        .trim_end_matches(']')
+                        .to_string(),
+                );
             }
             None => tokens.push(segment.to_string()),
         }
@@ -192,7 +199,9 @@ fn lookup_path(attrs: &HashMap<String, Value>, path: &str) -> Option<String> {
         } else if let Ok(idx) = token.parse::<usize>() {
             current.and_then(|v| v.as_array()).and_then(|a| a.get(idx))
         } else {
-            current.and_then(|v| v.as_object()).and_then(|o| o.get(token))
+            current
+                .and_then(|v| v.as_object())
+                .and_then(|o| o.get(token))
         };
         current?;
     }

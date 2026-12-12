@@ -46,7 +46,11 @@ pub fn run() {
                     packs.loaded().count(),
                     packs.failed().count()
                 );
-                handle.manage(AppState { pool, packs: std::sync::RwLock::new(packs), packs_dir });
+                handle.manage(AppState {
+                    pool,
+                    packs: std::sync::RwLock::new(packs),
+                    packs_dir,
+                });
             });
             Ok(())
         })

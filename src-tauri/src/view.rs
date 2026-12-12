@@ -1,4 +1,4 @@
-use crate::pack::{resolve_template, Cost, Item, Objective, ObjectiveKind, Pack, Stage, Variant};
+use crate::pack::{Cost, Item, Objective, ObjectiveKind, Pack, Stage, Variant, resolve_template};
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -93,7 +93,9 @@ fn cost_line(cost: &Cost, items: &ItemMap) -> CostLine {
         Some(item_id) => {
             let item = items.get(item_id);
             CostLine {
-                label: item.map(|i| i.name.clone()).unwrap_or_else(|| item_id.to_string()),
+                label: item
+                    .map(|i| i.name.clone())
+                    .unwrap_or_else(|| item_id.to_string()),
                 qty: cost.qty,
                 source: item.and_then(|i| i.source.clone()),
                 note: item.and_then(|i| i.note.clone()),
@@ -115,7 +117,11 @@ fn cost_lines(costs: &[Cost], items: &ItemMap) -> Vec<CostLine> {
 fn build_materials(stage: &Stage, items: &ItemMap) -> Vec<MaterialGroup> {
     let mut out = Vec::new();
     if !stage.costs.is_empty() {
-        out.push(MaterialGroup { group_id: None, group_label: None, costs: cost_lines(&stage.costs, items) });
+        out.push(MaterialGroup {
+            group_id: None,
+            group_label: None,
+            costs: cost_lines(&stage.costs, items),
+        });
     }
     for group in stage.groups.iter().filter(|g| !g.costs.is_empty()) {
         out.push(MaterialGroup {
@@ -180,7 +186,11 @@ fn flatten_objectives(
     let mut out: Vec<ObjectiveView> = stage
         .objectives
         .iter()
-        .map(|o| build_objective_view(o, items, variant, variant_id, &stage.id, None, None, progress))
+        .map(|o| {
+            build_objective_view(
+                o, items, variant, variant_id, &stage.id, None, None, progress,
+            )
+        })
         .collect();
 
     for group in &stage.groups {
@@ -205,13 +215,24 @@ fn flatten_objectives(
 // `requires` always names an earlier stage), so a single forward pass
 // can track which stages each variant has already completed. Locking is
 // per variant: finishing Relic on BLM unlocks Zenith for BLM only.
-pub fn build_tracker_view(tracker_id: &str, pack: &Pack, variant_ids: &[String], progress: &ProgressMap) -> TrackerView {
-    let variant_by_id: HashMap<&str, &Variant> = pack.variants.iter().map(|v| (v.id.as_str(), v)).collect();
+pub fn build_tracker_view(
+    tracker_id: &str,
+    pack: &Pack,
+    variant_ids: &[String],
+    progress: &ProgressMap,
+) -> TrackerView {
+    let variant_by_id: HashMap<&str, &Variant> =
+        pack.variants.iter().map(|v| (v.id.as_str(), v)).collect();
     let items: ItemMap = pack.items.iter().map(|i| (i.id.as_str(), i)).collect();
 
     let variants = variant_ids
         .iter()
-        .filter_map(|id| variant_by_id.get(id.as_str()).map(|v| VariantSummary { id: v.id.clone(), label: v.id.clone() }))
+        .filter_map(|id| {
+            variant_by_id.get(id.as_str()).map(|v| VariantSummary {
+                id: v.id.clone(),
+                label: v.id.clone(),
+            })
+        })
         .collect();
 
     let mut completed: HashMap<&str, Vec<&str>> = HashMap::new();
@@ -230,7 +251,8 @@ pub fn build_tracker_view(tracker_id: &str, pack: &Pack, variant_ids: &[String],
                         .as_deref()
                         .map(|req| !done_stages.contains(&req))
                         .unwrap_or(false);
-                    let objectives = flatten_objectives(stage, &items, variant, variant_id, progress);
+                    let objectives =
+                        flatten_objectives(stage, &items, variant, variant_id, progress);
                     let done = objectives.iter().filter(|o| is_complete(o)).count() as u32;
                     let total = objectives.len() as u32;
                     if !locked && done == total {
@@ -257,24 +279,31 @@ pub fn build_tracker_view(tracker_id: &str, pack: &Pack, variant_ids: &[String],
         })
         .collect();
 
-    TrackerView { id: tracker_id.to_string(), pack_id: pack.pack.clone(), variants, stages }
+    TrackerView {
+        id: tracker_id.to_string(),
+        pack_id: pack.pack.clone(),
+        variants,
+        stages,
+    }
 }
 
 /// Sum of every variant-stage cell's progress, matching the header's overall bar.
 pub fn overall_progress(view: &TrackerView) -> Fraction {
-    view.stages
-        .iter()
-        .flat_map(|s| s.per_variant.iter())
-        .fold(Fraction { done: 0, total: 0 }, |acc, p| Fraction {
+    view.stages.iter().flat_map(|s| s.per_variant.iter()).fold(
+        Fraction { done: 0, total: 0 },
+        |acc, p| Fraction {
             done: acc.done + p.progress.done,
             total: acc.total + p.progress.total,
-        })
+        },
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::{Cost, Item, ItemCost, Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant};
+    use crate::pack::{
+        Cost, Item, ItemCost, Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant,
+    };
     use std::collections::HashMap;
 
     fn two_stage_pack() -> Pack {
@@ -286,8 +315,14 @@ mod tests {
             source: None,
             slot_rule: SlotRule::OneVariantPerStage,
             variants: vec![
-                Variant { id: "PLD".into(), attrs: HashMap::new() },
-                Variant { id: "WAR".into(), attrs: HashMap::new() },
+                Variant {
+                    id: "PLD".into(),
+                    attrs: HashMap::new(),
+                },
+                Variant {
+                    id: "WAR".into(),
+                    attrs: HashMap::new(),
+                },
             ],
             duties: HashMap::new(),
             items: vec![Item {
@@ -295,7 +330,10 @@ mod tests {
                 name: "Widget".into(),
                 source: Some("Region - Zone - Aetheryte".into()),
                 note: Some("Buy from the vendor".into()),
-                cost: Some(ItemCost { amount: 100, currency: "gil".into() }),
+                cost: Some(ItemCost {
+                    amount: 100,
+                    currency: "gil".into(),
+                }),
             }],
             stages: vec![
                 Stage {
@@ -327,12 +365,24 @@ mod tests {
                         duty: None,
                         source: None,
                         note: None,
-                        costs: vec![Cost { item: Some("widget".into()), currency: None, qty: 3 }],
+                        costs: vec![Cost {
+                            item: Some("widget".into()),
+                            currency: None,
+                            qty: 3,
+                        }],
                     }],
                     groups: vec![],
                     costs: vec![
-                        Cost { item: Some("widget".into()), currency: None, qty: 2 },
-                        Cost { item: None, currency: Some("poetics".into()), qty: 50 },
+                        Cost {
+                            item: Some("widget".into()),
+                            currency: None,
+                            qty: 2,
+                        },
+                        Cost {
+                            item: None,
+                            currency: Some("poetics".into()),
+                            qty: 50,
+                        },
                     ],
                     requires: Some("stage_a".into()),
                     ordered: false,
@@ -352,8 +402,24 @@ mod tests {
         assert!(view.stages[1].locked);
 
         let mut progress = HashMap::new();
-        progress.insert(("PLD".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 1);
-        progress.insert(("WAR".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 1);
+        progress.insert(
+            (
+                "PLD".to_string(),
+                "stage_a".to_string(),
+                "".to_string(),
+                "obj_a".to_string(),
+            ),
+            1,
+        );
+        progress.insert(
+            (
+                "WAR".to_string(),
+                "stage_a".to_string(),
+                "".to_string(),
+                "obj_a".to_string(),
+            ),
+            1,
+        );
 
         let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
         assert!(!view.stages[1].locked);
@@ -364,15 +430,34 @@ mod tests {
         let pack = two_stage_pack();
         let variant_ids = vec!["PLD".to_string(), "WAR".to_string()];
         let mut progress = HashMap::new();
-        progress.insert(("PLD".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 1);
+        progress.insert(
+            (
+                "PLD".to_string(),
+                "stage_a".to_string(),
+                "".to_string(),
+                "obj_a".to_string(),
+            ),
+            1,
+        );
 
         let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
         let stage_b = &view.stages[1];
-        let pld = stage_b.per_variant.iter().find(|p| p.variant_id == "PLD").unwrap();
-        let war = stage_b.per_variant.iter().find(|p| p.variant_id == "WAR").unwrap();
+        let pld = stage_b
+            .per_variant
+            .iter()
+            .find(|p| p.variant_id == "PLD")
+            .unwrap();
+        let war = stage_b
+            .per_variant
+            .iter()
+            .find(|p| p.variant_id == "WAR")
+            .unwrap();
         assert!(!pld.locked);
         assert!(war.locked);
-        assert!(!stage_b.locked, "stage row is only locked when every variant is");
+        assert!(
+            !stage_b.locked,
+            "stage row is only locked when every variant is"
+        );
     }
 
     #[test]
@@ -380,17 +465,33 @@ mod tests {
         let pack = two_stage_pack();
         let variant_ids = vec!["PLD".to_string(), "WAR".to_string()];
         let mut progress = HashMap::new();
-        progress.insert(("PLD".to_string(), "stage_b".to_string(), "".to_string(), "obj_b".to_string()), 1);
+        progress.insert(
+            (
+                "PLD".to_string(),
+                "stage_b".to_string(),
+                "".to_string(),
+                "obj_b".to_string(),
+            ),
+            1,
+        );
 
         let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
         let stage_b = &view.stages[1];
 
-        let pld = stage_b.per_variant.iter().find(|p| p.variant_id == "PLD").unwrap();
+        let pld = stage_b
+            .per_variant
+            .iter()
+            .find(|p| p.variant_id == "PLD")
+            .unwrap();
         assert_eq!(pld.progress.done, 0); // 1 < target 2, not yet complete
         assert_eq!(pld.objectives[0].value, 1);
         assert_eq!(pld.objectives[0].costs[0].qty, 3);
 
-        let war = stage_b.per_variant.iter().find(|p| p.variant_id == "WAR").unwrap();
+        let war = stage_b
+            .per_variant
+            .iter()
+            .find(|p| p.variant_id == "WAR")
+            .unwrap();
         assert_eq!(war.objectives[0].value, 0);
     }
 
@@ -402,7 +503,10 @@ mod tests {
 
         let objective_cost = &view.stages[1].per_variant[0].objectives[0].costs[0];
         assert_eq!(objective_cost.label, "Widget");
-        assert_eq!(objective_cost.source.as_deref(), Some("Region - Zone - Aetheryte"));
+        assert_eq!(
+            objective_cost.source.as_deref(),
+            Some("Region - Zone - Aetheryte")
+        );
         assert_eq!(objective_cost.note.as_deref(), Some("Buy from the vendor"));
 
         assert!(view.stages[0].materials.is_empty());
@@ -420,7 +524,15 @@ mod tests {
         let pack = two_stage_pack();
         let ids = vec!["PLD".to_string()];
         let mut progress = HashMap::new();
-        progress.insert(("PLD".to_string(), "stage_b".to_string(), "".to_string(), "obj_b".to_string()), 5);
+        progress.insert(
+            (
+                "PLD".to_string(),
+                "stage_b".to_string(),
+                "".to_string(),
+                "obj_b".to_string(),
+            ),
+            5,
+        );
         let view = build_tracker_view("t1", &pack, &ids, &progress);
         let cell = &view.stages[1].per_variant[0];
         assert_eq!(cell.objectives[0].value, 2);
@@ -432,7 +544,15 @@ mod tests {
         let pack = two_stage_pack();
         let ids = vec!["PLD".to_string()];
         let mut progress = HashMap::new();
-        progress.insert(("PLD".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 3);
+        progress.insert(
+            (
+                "PLD".to_string(),
+                "stage_a".to_string(),
+                "".to_string(),
+                "obj_a".to_string(),
+            ),
+            3,
+        );
         let view = build_tracker_view("t1", &pack, &ids, &progress);
         assert_eq!(view.stages[0].per_variant[0].objectives[0].value, 1);
     }
@@ -442,7 +562,15 @@ mod tests {
         let pack = two_stage_pack();
         let ids = vec!["PLD".to_string(), "WAR".to_string()];
         let mut progress = HashMap::new();
-        progress.insert(("PLD".to_string(), "stage_a".to_string(), "".to_string(), "obj_a".to_string()), 1);
+        progress.insert(
+            (
+                "PLD".to_string(),
+                "stage_a".to_string(),
+                "".to_string(),
+                "obj_a".to_string(),
+            ),
+            1,
+        );
         let view = build_tracker_view("t1", &pack, &ids, &progress);
         let overall = overall_progress(&view);
         assert_eq!(overall.done, 1);

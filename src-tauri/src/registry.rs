@@ -1,7 +1,7 @@
 use crate::pack::Pack;
-use crate::validate::{declared_pack_id, locate_in_text, parse_pack, Problem};
-use std::collections::hash_map::DefaultHasher;
+use crate::validate::{Problem, declared_pack_id, locate_in_text, parse_pack};
 use std::collections::BTreeMap;
+use std::collections::hash_map::DefaultHasher;
 use std::hash::Hasher;
 use std::path::Path;
 use std::sync::Arc;
@@ -42,7 +42,10 @@ pub struct PackRegistry {
 }
 
 fn is_pack_file(path: &Path) -> bool {
-    matches!(path.extension().and_then(|e| e.to_str()), Some("yaml" | "yml"))
+    matches!(
+        path.extension().and_then(|e| e.to_str()),
+        Some("yaml" | "yml")
+    )
 }
 
 /// The `.yaml`/`.yml` files in `dir`, sorted by file name.
@@ -96,7 +99,9 @@ impl PackRegistry {
             match parse_pack(&text) {
                 Ok(pack) => {
                     let first = entries.iter().find_map(|e| match e {
-                        PackEntry::Loaded(l) if l.pack.pack == pack.pack => Some(l.file_name.clone()),
+                        PackEntry::Loaded(l) if l.pack.pack == pack.pack => {
+                            Some(l.file_name.clone())
+                        }
                         _ => None,
                     });
                     match first {
@@ -105,7 +110,10 @@ impl PackRegistry {
                             entries.push(PackEntry::Failed(FailedFile {
                                 file_name,
                                 problems: vec![Problem {
-                                    message: format!("Another file, {first}, already provides the pack \"{}\"", pack.pack),
+                                    message: format!(
+                                        "Another file, {first}, already provides the pack \"{}\"",
+                                        pack.pack
+                                    ),
                                     hint: None,
                                     line,
                                     column,
@@ -114,7 +122,11 @@ impl PackRegistry {
                                 declared_id: Some(pack.pack),
                             }));
                         }
-                        None => entries.push(PackEntry::Loaded(LoadedPack { file_name, size, pack: Arc::new(pack) })),
+                        None => entries.push(PackEntry::Loaded(LoadedPack {
+                            file_name,
+                            size,
+                            pack: Arc::new(pack),
+                        })),
                     }
                 }
                 Err(problems) => entries.push(PackEntry::Failed(FailedFile {
@@ -128,7 +140,9 @@ impl PackRegistry {
     }
 
     pub fn pack(&self, id: &str) -> Option<Arc<Pack>> {
-        self.loaded().find(|l| l.pack.pack == id).map(|l| l.pack.clone())
+        self.loaded()
+            .find(|l| l.pack.pack == id)
+            .map(|l| l.pack.clone())
     }
 
     pub fn loaded(&self) -> impl Iterator<Item = &LoadedPack> {
@@ -180,17 +194,26 @@ pub struct InstallTarget {
 
 #[allow(dead_code)] // used by the pack operations in a later task
 pub fn install_target(reg: &PackRegistry, pack_id: &str) -> InstallTarget {
-    let replaces = reg.loaded().find(|l| l.pack.pack == pack_id).map(|l| l.file_name.clone());
+    let replaces = reg
+        .loaded()
+        .find(|l| l.pack.pack == pack_id)
+        .map(|l| l.file_name.clone());
     let taken = |name: &str| reg.entries.iter().any(|e| e.file_name() == name);
     let plain = format!("{pack_id}.yaml");
     if replaces.as_deref() == Some(plain.as_str()) || !taken(&plain) {
-        return InstallTarget { file_name: plain, replaces };
+        return InstallTarget {
+            file_name: plain,
+            replaces,
+        };
     }
     let file_name = (2..)
         .map(|n| format!("{pack_id}-{n}.yaml"))
         .find(|name| !taken(name))
         .expect("unbounded range");
-    InstallTarget { file_name, replaces }
+    InstallTarget {
+        file_name,
+        replaces,
+    }
 }
 
 #[cfg(test)]
@@ -204,7 +227,11 @@ mod tests {
     }
 
     fn zodiac() -> String {
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../packs/ffxiv-zodiac.yaml")).unwrap()
+        std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../packs/ffxiv-zodiac.yaml"
+        ))
+        .unwrap()
     }
 
     #[test]
@@ -229,12 +256,20 @@ mod tests {
         std::fs::write(dir.join("a.yaml"), zodiac()).unwrap();
         std::fs::write(dir.join("b.yaml"), zodiac()).unwrap();
         let reg = PackRegistry::scan(&dir);
-        assert_eq!(reg.loaded().map(|l| l.file_name.as_str()).collect::<Vec<_>>(), ["a.yaml"]);
+        assert_eq!(
+            reg.loaded()
+                .map(|l| l.file_name.as_str())
+                .collect::<Vec<_>>(),
+            ["a.yaml"]
+        );
         let failed: Vec<_> = reg.failed().collect();
         assert_eq!(failed.len(), 1);
         assert_eq!(failed[0].file_name, "b.yaml");
         let p = &failed[0].problems[0];
-        assert_eq!(p.message, "Another file, a.yaml, already provides the pack \"ffxiv-zodiac\"");
+        assert_eq!(
+            p.message,
+            "Another file, a.yaml, already provides the pack \"ffxiv-zodiac\""
+        );
         assert_eq!(p.path, "pack");
         assert!(p.line >= 1);
     }
@@ -261,7 +296,12 @@ mod tests {
         std::fs::write(dir.join("a.yaml"), "pack: ffxiv-zodiac\nversion: nope\n").unwrap();
         std::fs::write(dir.join("b.yaml"), zodiac()).unwrap();
         let reg = PackRegistry::scan(&dir);
-        assert_eq!(reg.loaded().map(|l| l.file_name.as_str()).collect::<Vec<_>>(), ["b.yaml"]);
+        assert_eq!(
+            reg.loaded()
+                .map(|l| l.file_name.as_str())
+                .collect::<Vec<_>>(),
+            ["b.yaml"]
+        );
         let failed: Vec<_> = reg.failed().collect();
         assert_eq!(failed[0].declared_id.as_deref(), Some("ffxiv-zodiac"));
     }
@@ -298,13 +338,22 @@ mod tests {
         };
         // New id.
         let reg = registry_with(&[]);
-        assert_eq!(install_target(&reg, "ffxiv-zodiac"), target("ffxiv-zodiac.yaml", None));
+        assert_eq!(
+            install_target(&reg, "ffxiv-zodiac"),
+            target("ffxiv-zodiac.yaml", None)
+        );
         // Loaded as the canonical name.
         let reg = registry_with(&[("ffxiv-zodiac.yaml", &z)]);
-        assert_eq!(install_target(&reg, "ffxiv-zodiac"), target("ffxiv-zodiac.yaml", Some("ffxiv-zodiac.yaml")));
+        assert_eq!(
+            install_target(&reg, "ffxiv-zodiac"),
+            target("ffxiv-zodiac.yaml", Some("ffxiv-zodiac.yaml"))
+        );
         // Loaded under another name.
         let reg = registry_with(&[("wip.yaml", &z)]);
-        assert_eq!(install_target(&reg, "ffxiv-zodiac"), target("ffxiv-zodiac.yaml", Some("wip.yaml")));
+        assert_eq!(
+            install_target(&reg, "ffxiv-zodiac"),
+            target("ffxiv-zodiac.yaml", Some("wip.yaml"))
+        );
         // Canonical name taken by a Failed file.
         let reg = registry_with(&[("x.yaml", "nonsense: [")]);
         assert_eq!(install_target(&reg, "x"), target("x-2.yaml", None));
