@@ -11,15 +11,18 @@
   const trackerId = $page.params.id as string;
   const store = createTrackerStore(trackerId);
 
+  let packMissingId = $state<string | null>(null);
   let selected = $state<{ stageId: string; variantId: string } | null>(null);
 
   onMount(() => {
-    store.load();
     listTrackers()
       .then((trackers) => {
-        header.title = trackers.find((t) => t.id === trackerId)?.name ?? null;
+        const summary = trackers.find((t) => t.id === trackerId);
+        header.title = summary?.name ?? null;
+        if (summary?.packMissing) packMissingId = summary.packId;
+        else store.load();
       })
-      .catch(() => {});
+      .catch(() => store.load());
     return () => {
       header.title = null;
     };
@@ -63,6 +66,13 @@
     <p class="error">{store.error}</p>
   {/if}
 
+  {#if packMissingId}
+    <div class="missing" role="status">
+      <p>This tracker's pack ({packMissingId}) is missing. Its progress is saved.</p>
+      <a class="go" href="/packs">Go to Packs</a>
+    </div>
+  {/if}
+
   {#if store.view}
     <TrackerGrid view={store.view} {onCellClick} onReorder={store.reorder} {selected} />
   {/if}
@@ -86,6 +96,27 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
+  }
+  .missing {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .missing p {
+    margin: 0;
+    color: var(--hm-text-muted);
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: var(--hm-radius);
+    background: var(--hm-accent);
+    color: var(--hm-on-accent);
+    font-weight: 600;
+    text-decoration: none;
   }
   .error {
     margin: 0;

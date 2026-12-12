@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { listPacks, getPacksDir, getPackVariants, createTracker } from "../api";
+  import { listPacks, getPackVariants, createTracker } from "../api";
   import type { PackSummary, VariantOption } from "../types";
 
   let { onCreated }: { onCreated: (trackerId: string) => void } = $props();
@@ -11,12 +11,10 @@
   let name = $state("");
 
   let packsLoaded = $state(false);
-  let packsDir = $state("");
 
   listPacks().then((p) => {
     packs = p;
     packsLoaded = true;
-    if (p.length === 0) getPacksDir().then((d) => (packsDir = d));
   });
 
   async function onPackChange() {
@@ -52,10 +50,7 @@
     </select>
   </label>
   {#if packsLoaded && packs.length === 0}
-    <p class="empty">
-      No packs found. Put pack <code>.yaml</code> files in
-      <code>{packsDir}</code> and restart Hermes.
-    </p>
+    <p class="empty">No packs yet. Add one on the <a href="/packs">Packs page</a>.</p>
   {/if}
   {#if variants.length > 0}
     <fieldset>
@@ -113,10 +108,6 @@
     margin: 0;
     font-size: 14px;
     color: var(--hm-text-muted);
-  }
-  .empty code {
-    color: var(--hm-text);
-    word-break: break-all;
   }
   fieldset {
     width: 100%;
