@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { listPacks, getPackVariants, createTracker } from "../api";
+  import { listPacks, getPacksDir, getPackVariants, createTracker } from "../api";
   import type { PackSummary, VariantOption } from "../types";
 
   let { onCreated }: { onCreated: (trackerId: string) => void } = $props();
@@ -10,7 +10,14 @@
   let selectedVariantIds = $state<string[]>([]);
   let name = $state("");
 
-  listPacks().then((p) => (packs = p));
+  let packsLoaded = $state(false);
+  let packsDir = $state("");
+
+  listPacks().then((p) => {
+    packs = p;
+    packsLoaded = true;
+    if (p.length === 0) getPacksDir().then((d) => (packsDir = d));
+  });
 
   async function onPackChange() {
     selectedVariantIds = [];
@@ -44,6 +51,12 @@
       {/each}
     </select>
   </label>
+  {#if packsLoaded && packs.length === 0}
+    <p class="empty">
+      No packs found. Put pack <code>.yaml</code> files in
+      <code>{packsDir}</code> and restart Hermes.
+    </p>
+  {/if}
   {#if variants.length > 0}
     <fieldset>
       <legend>Variants</legend>
@@ -95,6 +108,15 @@
     letter-spacing: normal;
     text-transform: none;
     color: var(--hm-text);
+  }
+  .empty {
+    margin: 0;
+    font-size: 14px;
+    color: var(--hm-text-muted);
+  }
+  .empty code {
+    color: var(--hm-text);
+    word-break: break-all;
   }
   fieldset {
     width: 100%;

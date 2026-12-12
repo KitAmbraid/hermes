@@ -53,6 +53,8 @@
   ];
 
   env = {
+    # Read packs straight from the repo during development.
+    HERMES_PACKS_DIR = "${config.devenv.root}/packs";
     GTK_PATH = "${pkgs.libcanberra-gtk3}/lib/gtk-3.0";
     GDK_BACKEND = "x11";
     WEBKIT_DISABLE_DMABUF_RENDERER = "1";

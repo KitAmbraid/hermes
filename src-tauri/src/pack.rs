@@ -102,8 +102,23 @@ pub struct Cost {
     pub qty: u32,
 }
 
-pub fn packs_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("packs")
+/// Loads every pack in `dir`, once, at startup. Files that fail to parse
+/// are skipped with a warning, as are packs whose id was already loaded.
+/// A missing or unreadable directory yields no packs.
+pub fn load_packs(dir: &Path) -> Vec<Pack> {
+    let mut files = list_pack_files(dir);
+    files.sort();
+    let mut packs: Vec<Pack> = Vec::new();
+    for path in files {
+        match load_pack_from_file(&path) {
+            Ok(p) if packs.iter().any(|q| q.pack == p.pack) => {
+                eprintln!("skipping pack {path:?}: duplicate pack id {:?}", p.pack);
+            }
+            Ok(p) => packs.push(p),
+            Err(e) => eprintln!("skipping pack {path:?}: {e}"),
+        }
+    }
+    packs
 }
 
 pub fn list_pack_files(dir: &Path) -> Vec<PathBuf> {
@@ -129,9 +144,36 @@ pub fn load_pack_from_file(path: &Path) -> Result<Pack, String> {
 mod tests {
     use super::*;
 
+    fn repo_packs_dir() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("packs")
+    }
+
+    #[test]
+    fn load_packs_skips_invalid_and_duplicate_files() {
+        let dir = std::env::temp_dir().join(format!("hermes-packs-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let zodiac = repo_packs_dir().join("ffxiv-zodiac.yaml");
+        fs::copy(&zodiac, dir.join("a.yaml")).unwrap();
+        fs::copy(&zodiac, dir.join("b.yml")).unwrap();
+        fs::write(dir.join("broken.yaml"), "not: [a pack").unwrap();
+        fs::write(dir.join("readme.txt"), "ignored").unwrap();
+
+        let packs = load_packs(&dir);
+        fs::remove_dir_all(&dir).unwrap();
+
+        assert_eq!(packs.len(), 1);
+        assert_eq!(packs[0].pack, "ffxiv-zodiac");
+    }
+
+    #[test]
+    fn load_packs_from_missing_dir_is_empty() {
+        let dir = std::env::temp_dir().join(format!("hermes-missing-{}", uuid::Uuid::new_v4()));
+        assert!(load_packs(&dir).is_empty());
+    }
+
     #[test]
     fn parses_the_zodiac_pack_fixture() {
-        let path = packs_dir().join("ffxiv-zodiac.yaml");
+        let path = repo_packs_dir().join("ffxiv-zodiac.yaml");
         let pack = load_pack_from_file(&path).expect("pack should parse");
 
         assert_eq!(pack.pack, "ffxiv-zodiac");
@@ -162,7 +204,7 @@ mod tests {
 
     #[test]
     fn parses_item_source_note_and_cost() {
-        let path = packs_dir().join("ffxiv-zodiac.yaml");
+        let path = repo_packs_dir().join("ffxiv-zodiac.yaml");
         let pack = load_pack_from_file(&path).expect("pack should parse");
 
         let resin = pack.items.iter().find(|i| i.id == "allagan_resin").unwrap();

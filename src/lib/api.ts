@@ -10,6 +10,10 @@ export function listPacks(): Promise<PackSummary[]> {
   return invoke("list_packs");
 }
 
+export function getPacksDir(): Promise<string> {
+  return invoke("get_packs_dir");
+}
+
 export function getPackVariants(packId: string): Promise<VariantOption[]> {
   return invoke("get_pack_variants", { packId });
 }
