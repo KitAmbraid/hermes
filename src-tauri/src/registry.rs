@@ -165,17 +165,14 @@ impl PackRegistry {
 }
 
 /// File name → content hash, for `.yaml`/`.yml` files only.
-#[allow(dead_code)] // used by the pack operations in a later task
 pub type Fingerprint = BTreeMap<String, u64>;
 
-#[allow(dead_code)] // used by the pack operations in a later task
 pub fn hash_bytes(bytes: &[u8]) -> u64 {
     let mut h = DefaultHasher::new();
     h.write(bytes);
     h.finish()
 }
 
-#[allow(dead_code)] // used by the pack operations in a later task
 pub fn fingerprint(dir: &Path) -> Fingerprint {
     pack_files(dir)
         .into_iter()

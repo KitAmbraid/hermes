@@ -1,7 +1,9 @@
 mod commands;
 mod db;
 mod diff;
+mod ops;
 mod pack;
+mod pack_commands;
 mod registry;
 mod validate;
 mod view;
@@ -12,6 +14,7 @@ pub struct AppState {
     pub pool: sqlx::SqlitePool,
     pub packs: std::sync::RwLock<registry::PackRegistry>,
     pub packs_dir: std::path::PathBuf,
+    pub pending: std::sync::Mutex<Option<ops::Pending>>,
 }
 
 /// Where packs are read from: `$HERMES_PACKS_DIR` if set, otherwise a
@@ -50,6 +53,7 @@ pub fn run() {
                     pool,
                     packs: std::sync::RwLock::new(packs),
                     packs_dir,
+                    pending: std::sync::Mutex::new(None),
                 });
             });
             Ok(())
@@ -64,6 +68,9 @@ pub fn run() {
             commands::get_tracker_view,
             commands::set_objective,
             commands::reorder_variants,
+            pack_commands::reload_packs,
+            pack_commands::apply_pending,
+            pack_commands::cancel_pending,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
