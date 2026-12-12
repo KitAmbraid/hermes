@@ -61,14 +61,14 @@
         </li>
       {/each}
     </ul>
-    <label class="choice">
+    <label class="choice" class:selected={!deleteTrackers}>
       <input type="radio" name="remove-trackers" checked={!deleteTrackers} onchange={() => (deleteTrackers = false)} />
       <span>
         <strong>Keep the trackers and their progress</strong>
         <span class="meta">They show as "pack missing" until you add the pack again, then pick up where you left off.</span>
       </span>
     </label>
-    <label class="choice">
+    <label class="choice danger" class:selected={deleteTrackers}>
       <input type="radio" name="remove-trackers" checked={deleteTrackers} onchange={() => (deleteTrackers = true)} />
       <span>
         <strong>Delete the {count} trackers too</strong>
@@ -131,6 +131,23 @@
   }
   .choice input {
     margin-top: 3px;
+    accent-color: var(--hm-accent);
+  }
+  /* The selected card shows focus and selection together (arrow keys move both),
+     so the radio's own focus ring isn't needed. */
+  .choice input:focus-visible {
+    outline: none;
+  }
+  .choice.selected {
+    background: color-mix(in srgb, var(--hm-accent) 8%, var(--hm-raised));
+    border-color: color-mix(in srgb, var(--hm-accent) 50%, var(--hm-line));
+  }
+  .choice.danger.selected {
+    background: color-mix(in srgb, var(--hm-danger) 8%, var(--hm-raised));
+    border-color: color-mix(in srgb, var(--hm-danger) 50%, var(--hm-line));
+  }
+  .choice.danger input {
+    accent-color: var(--hm-danger);
   }
   .error {
     margin: 0;
