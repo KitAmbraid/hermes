@@ -95,6 +95,16 @@ fn steps(pack: &Pack) -> Vec<Step<'_>> {
     out
 }
 
+/// Whether any variant in both packs started or stopped skipping `stage_id`.
+fn skipping_changed(old: &Pack, new: &Pack, stage_id: &str) -> bool {
+    new.variants.iter().any(|n| {
+        old.variants
+            .iter()
+            .find(|o| o.id == n.id)
+            .is_some_and(|o| o.skips(stage_id) != n.skips(stage_id))
+    })
+}
+
 pub fn diff_packs(old: &Pack, new: &Pack) -> PackDiff {
     let old_steps = steps(old);
     let new_steps = steps(new);
@@ -143,10 +153,11 @@ pub fn diff_packs(old: &Pack, new: &Pack) -> PackDiff {
         .stages
         .iter()
         .filter(|n| {
-            old.stages
-                .iter()
-                .find(|o| o.id == n.id)
-                .is_some_and(|o| o.requires != n.requires || o.ordered != n.ordered)
+            old.stages.iter().find(|o| o.id == n.id).is_some_and(|o| {
+                o.requires != n.requires
+                    || o.ordered != n.ordered
+                    || skipping_changed(old, new, &n.id)
+            })
         })
         .map(|s| s.name.clone())
         .collect();
@@ -358,6 +369,35 @@ mod tests {
         assert!(!d.affects_progress());
         assert!(d.cosmetic_changed);
         assert!(!d.is_empty());
+    }
+
+    #[test]
+    fn skip_change_is_locking_change() {
+        let old = pack(vec![
+            stage("s1", vec![check("a", "A")]),
+            stage("s2", vec![check("b", "B")]),
+        ]);
+        let mut new = old.clone();
+        new.variants[0].skip_stages = vec!["s1".into()];
+        let d = diff_packs(&old, &new);
+        assert_eq!(d.locking_changed, vec!["Stage s1".to_string()]);
+        assert!(d.affects_progress());
+
+        // A new variant is reported as added, not compared.
+        new.variants.push(Variant {
+            id: "v2".into(),
+            skip_stages: vec!["s2".into()],
+            attrs: HashMap::new(),
+        });
+        let d = diff_packs(&old, &new);
+        assert_eq!(d.locking_changed, vec!["Stage s1".to_string()]);
+
+        // A new stage is reported as added, even when a variant skips it.
+        new.stages.push(stage("s3", vec![check("c", "C")]));
+        new.variants[0].skip_stages.push("s3".into());
+        let d = diff_packs(&old, &new);
+        assert_eq!(d.locking_changed, vec!["Stage s1".to_string()]);
+        assert_eq!(d.stages_added, vec!["Stage s3".to_string()]);
     }
 
     #[test]
