@@ -1,8 +1,8 @@
 use crate::diff::{PackDiff, diff_packs};
-use crate::pack::Pack;
+use crate::pack::{Pack, PackType};
 use crate::registry::{
     Fingerprint, InstallTarget, LoadedPack, PackEntry, PackRegistry, fingerprint, hash_bytes,
-    install_target, is_pack_file,
+    install_target, is_pack_file, type_change_problem,
 };
 use crate::validate::{Problem, parse_pack};
 use serde::Serialize;
@@ -266,7 +266,11 @@ impl PackDetails {
             game: pack.game.clone(),
             version: pack.version,
             stage_names: pack.stages.iter().map(|s| s.name.clone()).collect(),
-            variant_ids: pack.variants.iter().map(|v| v.id.clone()).collect(),
+            // A kanban pack's internal variant isn't one the user sees.
+            variant_ids: match pack.pack_type {
+                PackType::Variants => pack.variants.iter().map(|v| v.id.clone()).collect(),
+                PackType::Kanban => Vec::new(),
+            },
         }
     }
 }
@@ -411,6 +415,18 @@ pub fn preview_add(
         size_bytes,
         folder: display_folder(parent),
     };
+    if let Some(installed) = reg.pack(&id)
+        && installed.pack_type != incoming.pack_type
+    {
+        let problem = type_change_problem(installed.pack_type, incoming.pack_type, &text);
+        return (
+            AddPreview::Invalid {
+                file_name: file.file_name,
+                problems: vec![problem],
+            },
+            None,
+        );
+    }
     let token = uuid::Uuid::new_v4().to_string();
     let preview = match reg.pack(&id) {
         Some(installed) => AddPreview::Update {
@@ -1051,5 +1067,78 @@ mod tests {
         let pending = pending_for(&dir);
         let reg = apply_pending(pending, &dir, &PackRegistry::default()).unwrap();
         assert!(reg.pack("ffxiv-zodiac").is_some());
+    }
+
+    const MINI_KANBAN: &str = "pack: mini\nversion: 2\nname: Mini\ngame: Test Game\ntype: kanban\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n";
+
+    fn mini_counts(n: usize) -> HashMap<String, usize> {
+        HashMap::from([("mini".to_string(), n)])
+    }
+
+    #[test]
+    fn type_change_on_reload_is_refused() {
+        let dir = temp_dir();
+        std::fs::write(dir.join("mini.yaml"), MINI).unwrap();
+        let current = PackRegistry::scan(&dir);
+        std::fs::write(dir.join("mini.yaml"), MINI_KANBAN).unwrap();
+        let mut next = PackRegistry::scan(&dir);
+        next.reject_type_changes(&current, &dir);
+
+        assert!(next.pack("mini").is_none());
+        let failed = next.failed().next().unwrap();
+        assert_eq!(failed.declared_id.as_deref(), Some("mini"));
+
+        let changes = compare_registries(&current, &next, &mini_counts(1));
+        assert_eq!(changes.len(), 1, "{changes:?}");
+        assert_eq!(changes[0].kind, ChangeKind::Broken);
+        assert!(changes[0].needs_confirm);
+        let p = &changes[0].problems[0];
+        assert_eq!(
+            p.message,
+            "A pack can't change type (was variants, now kanban)"
+        );
+        assert_eq!(p.hint.as_deref(), Some("Give it a new pack id instead."));
+        assert_eq!((p.path.as_str(), p.line), ("type", 5));
+    }
+
+    #[test]
+    fn same_type_reload_is_untouched() {
+        let dir = temp_dir();
+        std::fs::write(dir.join("mini.yaml"), MINI).unwrap();
+        let current = PackRegistry::scan(&dir);
+        let mut next = PackRegistry::scan(&dir);
+        next.reject_type_changes(&current, &dir);
+        assert!(next.pack("mini").is_some());
+    }
+
+    #[test]
+    fn type_change_on_add_is_invalid() {
+        let dir = temp_dir();
+        std::fs::write(dir.join("mini.yaml"), MINI).unwrap();
+        let src = source_file("mini.yaml", MINI_KANBAN);
+        let (preview, pending) =
+            preview_add(&PackRegistry::scan(&dir), &dir, &src, &mini_counts(0));
+        assert!(pending.is_none());
+        match preview {
+            AddPreview::Invalid { problems, .. } => {
+                assert_eq!(problems.len(), 1);
+                assert_eq!(
+                    problems[0].message,
+                    "A pack can't change type (was variants, now kanban)"
+                );
+                assert_eq!((problems[0].path.as_str(), problems[0].line), ("type", 5));
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn kanban_details_list_no_variants() {
+        let dir = temp_dir();
+        let src = source_file("mini.yaml", MINI_KANBAN);
+        match preview_add(&PackRegistry::scan(&dir), &dir, &src, &mini_counts(0)).0 {
+            AddPreview::New { pack, .. } => assert!(pack.variant_ids.is_empty()),
+            other => panic!("{other:?}"),
+        }
     }
 }

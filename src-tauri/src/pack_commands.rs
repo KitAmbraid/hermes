@@ -40,12 +40,13 @@ pub async fn reload_packs(state: State<'_, AppState>) -> Result<ReloadOutcome, S
         .map_err(|e| e.to_string())?;
     // Fingerprint first: an edit between the two reads makes apply stale.
     let folder = fingerprint(&state.packs_dir);
-    let next = PackRegistry::scan(&state.packs_dir);
+    let mut next = PackRegistry::scan(&state.packs_dir);
     let changes = {
         let current = state
             .packs
             .read()
             .map_err(|_| "pack registry unavailable".to_string())?;
+        next.reject_type_changes(&current, &state.packs_dir);
         compare_registries(&current, &next, &counts)
     };
     if !changes.iter().any(|c| c.needs_confirm) {

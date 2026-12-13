@@ -1,4 +1,4 @@
-use crate::pack::Pack;
+use crate::pack::{Pack, PackType};
 use crate::validate::{Problem, declared_pack_id, locate_in_text, parse_pack};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, HashSet};
@@ -161,6 +161,45 @@ impl PackRegistry {
 
     pub fn remove_file(&mut self, file_name: &str) {
         self.entries.retain(|e| e.file_name() != file_name);
+    }
+
+    /// Fails every loaded pack whose type differs from the same pack in
+    /// `current`: trackers store progress under variant ids that wouldn't match.
+    /// `dir` is where this registry's files are, to locate the `type` line.
+    pub fn reject_type_changes(&mut self, current: &PackRegistry, dir: &Path) {
+        for entry in &mut self.entries {
+            let PackEntry::Loaded(l) = entry else {
+                continue;
+            };
+            let Some(old) = current.pack(&l.pack.pack) else {
+                continue;
+            };
+            if old.pack_type == l.pack.pack_type {
+                continue;
+            }
+            let text = std::fs::read_to_string(dir.join(&l.file_name)).unwrap_or_default();
+            *entry = PackEntry::Failed(FailedFile {
+                file_name: l.file_name.clone(),
+                problems: vec![type_change_problem(old.pack_type, l.pack.pack_type, &text)],
+                declared_id: Some(l.pack.pack.clone()),
+            });
+        }
+    }
+}
+
+/// The problem for a pack update that switches between variants and kanban.
+pub fn type_change_problem(old: PackType, new: PackType, text: &str) -> Problem {
+    let (line, column) = locate_in_text(text, "type");
+    Problem {
+        message: format!(
+            "A pack can't change type (was {}, now {})",
+            old.as_str(),
+            new.as_str()
+        ),
+        hint: Some("Give it a new pack id instead.".to_string()),
+        line,
+        column,
+        path: "type".to_string(),
     }
 }
 
