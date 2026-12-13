@@ -190,7 +190,6 @@ pub async fn set_progress(
     Ok(())
 }
 
-/// Deletes one tracker with its variants and progress, all or nothing.
 /// Writes several objectives of one stage in a single transaction.
 /// Each write is `(group_id, objective_id, value)`, with `""` for ungrouped objectives.
 pub async fn set_progress_many(
@@ -220,6 +219,7 @@ pub async fn set_progress_many(
     tx.commit().await
 }
 
+/// Deletes one tracker with its variants and progress, all or nothing.
 pub async fn delete_tracker(pool: &SqlitePool, tracker_id: &str) -> Result<(), sqlx::Error> {
     let mut tx = pool.begin().await?;
     delete_tracker_rows(&mut tx, tracker_id).await?;
