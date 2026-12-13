@@ -98,7 +98,7 @@
     max-height: 62vh;
   }
   h3 {
-    padding: 14px 14px 10px;
+    padding: 14px 14px 4px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.08em;
@@ -111,7 +111,8 @@
   }
   .cards {
     overflow-y: auto;
-    padding: 0 10px 10px;
+    /* Room for the selected card's 6px ring, which the scroll box would clip. */
+    padding: 6px 10px 10px;
     display: flex;
     flex-direction: column;
     gap: 8px;
