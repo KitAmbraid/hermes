@@ -187,3 +187,31 @@ describe("StageDetailPanel mark all done", () => {
     expect(screen.queryByRole("button", { name: "Mark all done" })).toBeNull();
   });
 });
+
+describe("StageDetailPanel counter checkbox", () => {
+  test("ticking sets the counter to its target", async () => {
+    const onChange = setup(counter(3));
+    const box = screen.getByRole("checkbox", { name: "Complete Priest" });
+    expect(box).not.toBeChecked();
+    await fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "priest" }), 8);
+  });
+
+  test("unticking resets the counter to 0", async () => {
+    const onChange = setup(counter(8));
+    const box = screen.getByRole("checkbox", { name: "Complete Priest" });
+    expect(box).toBeChecked();
+    await fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "priest" }), 0);
+  });
+
+  test("a counter past its target shows ticked", () => {
+    setup(counter(9));
+    expect(screen.getByRole("checkbox", { name: "Complete Priest" })).toBeChecked();
+  });
+
+  test("the checkbox and the number field are separate controls", () => {
+    setup(counter(3));
+    expect(screen.getByRole("spinbutton", { name: "Priest" })).toHaveValue(3);
+  });
+});

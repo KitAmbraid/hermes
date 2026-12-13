@@ -96,6 +96,7 @@
       <label class="check" for={inputId}>
         <input
           id={inputId}
+          class="box"
           type="checkbox"
           checked={objective.value >= 1}
           onchange={(e) => onChange(objective, e.currentTarget.checked ? 1 : 0)}
@@ -111,14 +112,25 @@
         </span>
       </label>
     {:else}
-      <span class="text">
-        <label class="label" for={inputId}>{objective.label}</label>
-        {@render whereTo(objective.source, objective.note)}
-        {#if objective.costs.length > 0}
-          <span class="costs">
-            {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
-          </span>
-        {/if}
+      {@const target = objective.target ?? 0}
+      <span class="lead">
+        <input
+          id="{inputId}-done"
+          class="box"
+          type="checkbox"
+          aria-label="Complete {objective.label}"
+          checked={objective.value >= target}
+          onchange={(e) => onChange(objective, e.currentTarget.checked ? target : 0)}
+        />
+        <span class="text">
+          <label class="label" for={inputId}>{objective.label}</label>
+          {@render whereTo(objective.source, objective.note)}
+          {#if objective.costs.length > 0}
+            <span class="costs">
+              {objective.costs.map((c) => `${c.label} x${c.qty}`).join(", ")}
+            </span>
+          {/if}
+        </span>
       </span>
       <span class="stepper">
         <button
@@ -359,7 +371,14 @@
     min-height: 40px;
     cursor: pointer;
   }
-  .check input {
+  .lead {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .box {
     appearance: none;
     margin: 0;
     flex: none;
@@ -371,11 +390,11 @@
     place-items: center;
     cursor: pointer;
   }
-  .check input:checked {
+  .box:checked {
     background: var(--hm-accent);
     border-color: var(--hm-accent);
   }
-  .check input:checked::after {
+  .box:checked::after {
     content: "";
     width: 10px;
     height: 5px;
