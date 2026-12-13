@@ -69,6 +69,7 @@ pub fn run() {
             commands::get_tracker_view,
             commands::set_objective,
             commands::complete_stage,
+            commands::set_stage_note,
             commands::reorder_variants,
             pack_commands::reload_packs,
             pack_commands::preview_add,

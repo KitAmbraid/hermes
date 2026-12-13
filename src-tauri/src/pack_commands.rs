@@ -1,4 +1,5 @@
 use crate::ops::{self, AddPreview, PackChange, Pending, PendingAction, compare_registries};
+use crate::pack::PackType;
 use crate::registry::{PackEntry, PackRegistry, fingerprint};
 use crate::validate::Problem;
 use crate::{AppState, db};
@@ -161,7 +162,11 @@ pub fn library_view(
                 name: l.pack.name.clone(),
                 game: l.pack.game.clone(),
                 version: l.pack.version,
-                variant_count: l.pack.variants.len(),
+                // A kanban pack's internal variant isn't one the user sees.
+                variant_count: match l.pack.pack_type {
+                    PackType::Variants => l.pack.variants.len(),
+                    PackType::Kanban => 0,
+                },
                 stage_count: l.pack.stages.len(),
                 tracker_count: counts.get(&l.pack.pack).copied().unwrap_or(0),
             },
@@ -343,6 +348,21 @@ mod tests {
         assert!(matches!(
             &lib.entries[1],
             PackEntryView::Loaded { tracker_count: 3, id, .. } if id == "ffxiv-zodiac"
+        ));
+    }
+
+    #[test]
+    fn kanban_pack_has_no_variant_count() {
+        let coral = std::fs::read_to_string(
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../packs/coral-island-research.yaml"),
+        )
+        .unwrap();
+        let (dir, reg) = scanned(&[("c.yaml", &coral)]);
+        let lib = library_view(&reg, &dir, &HashMap::new());
+        assert!(matches!(
+            &lib.entries[0],
+            PackEntryView::Loaded { variant_count: 0, stage_count, .. } if *stage_count > 1
         ));
     }
 

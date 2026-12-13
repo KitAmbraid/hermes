@@ -12,6 +12,7 @@ pub struct PackSummary {
     pub name: String,
     pub game: String,
     pub version: u32,
+    pub pack_type: pack::PackType,
 }
 
 #[derive(Debug, Serialize)]
@@ -32,6 +33,8 @@ pub struct TrackerSummary {
     /// `None` when the pack is not installed.
     pub percent_done: Option<u32>,
     pub pack_missing: bool,
+    /// `None` when the pack is not installed.
+    pub pack_type: Option<pack::PackType>,
 }
 
 /// Clones the pack out and releases the lock, so callers can `.await` freely.
@@ -70,6 +73,7 @@ pub fn list_packs(state: State<'_, AppState>) -> Vec<PackSummary> {
             name: l.pack.name.clone(),
             game: l.pack.game.clone(),
             version: l.pack.version,
+            pack_type: l.pack.pack_type,
         })
         .collect()
 }
@@ -84,15 +88,44 @@ pub fn get_pack_variants(
     state: State<'_, AppState>,
     pack_id: String,
 ) -> Result<Vec<VariantOption>, String> {
-    let pack = find_pack(&state, &pack_id)?;
-    Ok(pack
-        .variants
+    Ok(variant_options(&*find_pack(&state, &pack_id)?))
+}
+
+/// The variants a new tracker can pick from; none for a kanban pack.
+fn variant_options(pack: &pack::Pack) -> Vec<VariantOption> {
+    if pack.pack_type == pack::PackType::Kanban {
+        return Vec::new();
+    }
+    pack.variants
         .iter()
         .map(|v| VariantOption {
             id: v.id.clone(),
             label: v.id.clone(),
         })
-        .collect())
+        .collect()
+}
+
+/// The variants a new tracker stores: the internal one for a kanban pack,
+/// else the picked ones in the pack's order (the user can reorder them later).
+fn tracker_variants(pack: &pack::Pack, mut variant_ids: Vec<String>) -> Vec<String> {
+    if pack.pack_type == pack::PackType::Kanban {
+        return vec![pack::KANBAN_VARIANT.to_string()];
+    }
+    variant_ids.sort_by_key(|id| {
+        pack.variants
+            .iter()
+            .position(|v| &v.id == id)
+            .unwrap_or(usize::MAX)
+    });
+    variant_ids
+}
+
+fn note_stage(pack: &pack::Pack, stage_id: &str) -> Result<(), String> {
+    if pack.stages.iter().any(|s| s.id == stage_id) {
+        Ok(())
+    } else {
+        Err(format!("stage {stage_id} not in pack"))
+    }
 }
 
 #[tauri::command]
@@ -103,14 +136,7 @@ pub async fn create_tracker(
     variant_ids: Vec<String>,
 ) -> Result<String, String> {
     let pack = find_pack(&state, &pack_id)?;
-    // New trackers start with their variants in the pack's order; the user can reorder them later.
-    let mut variant_ids = variant_ids;
-    variant_ids.sort_by_key(|id| {
-        pack.variants
-            .iter()
-            .position(|v| &v.id == id)
-            .unwrap_or(usize::MAX)
-    });
+    let variant_ids = tracker_variants(&pack, variant_ids);
     db::create_tracker(&state.pool, &pack_id, &name, &variant_ids)
         .await
         .map_err(|e| e.to_string())
@@ -144,6 +170,7 @@ fn summarize(
         variant_count,
         percent_done,
         pack_missing: pack.is_none(),
+        pack_type: pack.map(|p| p.pack_type),
     }
 }
 
@@ -174,6 +201,49 @@ pub async fn delete_tracker(state: State<'_, AppState>, tracker_id: String) -> R
         .map_err(|e| e.to_string())
 }
 
+/// The tracker's view as stored now: variants, progress and notes.
+async fn load_view(
+    state: &AppState,
+    tracker_id: &str,
+    pack: &pack::Pack,
+) -> Result<TrackerView, String> {
+    let variant_ids = db::get_tracker_variant_ids(&state.pool, tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let progress = db::get_progress_map(&state.pool, tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let notes = db::get_stage_notes(&state.pool, tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(view::build_tracker_view(
+        tracker_id,
+        pack,
+        &variant_ids,
+        &progress,
+        &notes,
+    ))
+}
+
+#[tauri::command]
+pub async fn set_stage_note(
+    state: State<'_, AppState>,
+    tracker_id: String,
+    stage_id: String,
+    text: String,
+) -> Result<TrackerView, String> {
+    let tracker = db::get_tracker(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "tracker not found".to_string())?;
+    let pack = find_pack(&state, &tracker.pack_id)?;
+    note_stage(&pack, &stage_id)?;
+    db::set_stage_note(&state.pool, &tracker_id, &stage_id, &text)
+        .await
+        .map_err(|e| e.to_string())?;
+    load_view(&state, &tracker_id, &pack).await
+}
+
 #[tauri::command]
 pub async fn get_tracker_view(
     state: State<'_, AppState>,
@@ -184,19 +254,7 @@ pub async fn get_tracker_view(
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "tracker not found".to_string())?;
     let pack = find_pack(&state, &tracker.pack_id)?;
-    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id)
-        .await
-        .map_err(|e| e.to_string())?;
-    let progress = db::get_progress_map(&state.pool, &tracker_id)
-        .await
-        .map_err(|e| e.to_string())?;
-    Ok(view::build_tracker_view(
-        &tracker_id,
-        &pack,
-        &variant_ids,
-        &progress,
-        &view::Notes::new(),
-    ))
+    load_view(&state, &tracker_id, &pack).await
 }
 
 #[tauri::command]
@@ -247,20 +305,8 @@ pub async fn set_objective(
     .await
     .map_err(|e| e.to_string())?;
 
-    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id)
-        .await
-        .map_err(|e| e.to_string())?;
-    let progress = db::get_progress_map(&state.pool, &tracker_id)
-        .await
-        .map_err(|e| e.to_string())?;
     // Return the whole view: finishing one stage can unlock later stages.
-    Ok(view::build_tracker_view(
-        &tracker_id,
-        &pack,
-        &variant_ids,
-        &progress,
-        &view::Notes::new(),
-    ))
+    load_view(&state, &tracker_id, &pack).await
 }
 
 fn objective_max(objective: &pack::Objective) -> u32 {
@@ -342,16 +388,7 @@ pub async fn complete_stage(
         .await
         .map_err(|e| e.to_string())?;
 
-    let progress = db::get_progress_map(&state.pool, &tracker_id)
-        .await
-        .map_err(|e| e.to_string())?;
-    Ok(view::build_tracker_view(
-        &tracker_id,
-        &pack,
-        &variant_ids,
-        &progress,
-        &view::Notes::new(),
-    ))
+    load_view(&state, &tracker_id, &pack).await
 }
 
 #[tauri::command]
@@ -369,19 +406,7 @@ pub async fn reorder_variants(
         .await
         .map_err(|e| e.to_string())?;
 
-    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id)
-        .await
-        .map_err(|e| e.to_string())?;
-    let progress = db::get_progress_map(&state.pool, &tracker_id)
-        .await
-        .map_err(|e| e.to_string())?;
-    Ok(view::build_tracker_view(
-        &tracker_id,
-        &pack,
-        &variant_ids,
-        &progress,
-        &view::Notes::new(),
-    ))
+    load_view(&state, &tracker_id, &pack).await
 }
 
 #[cfg(test)]
@@ -588,5 +613,42 @@ mod tests {
             "nope",
         );
         assert_eq!(plan, Err("stage not found".to_string()));
+    }
+
+    fn kanban() -> Pack {
+        let mut p = pack();
+        p.pack_type = PackType::Kanban;
+        p.variants = vec![Variant::kanban()];
+        p
+    }
+
+    #[test]
+    fn kanban_tracker_uses_internal_variant() {
+        assert_eq!(tracker_variants(&kanban(), vec![]), ids(&["_"]));
+        assert_eq!(tracker_variants(&kanban(), ids(&["PLD"])), ids(&["_"]));
+        assert_eq!(tracker_variants(&pack(), ids(&["PLD"])), ids(&["PLD"]));
+    }
+
+    #[test]
+    fn set_stage_note_rejects_unknown_stage() {
+        assert_eq!(
+            note_stage(&kanban(), "nope"),
+            Err("stage nope not in pack".to_string())
+        );
+        assert_eq!(note_stage(&kanban(), "s"), Ok(()));
+    }
+
+    #[test]
+    fn kanban_pack_lists_no_variants_to_pick() {
+        assert!(variant_options(&kanban()).is_empty());
+        assert_eq!(variant_options(&pack()).len(), 1);
+    }
+
+    #[test]
+    fn summary_carries_pack_type() {
+        let s = summarize(row(), Some(&kanban()), &ids(&["_"]), &ProgressMap::new());
+        assert_eq!(s.pack_type, Some(PackType::Kanban));
+        let s = summarize(row(), None, &ids(&["_"]), &ProgressMap::new());
+        assert_eq!(s.pack_type, None);
     }
 }

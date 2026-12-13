@@ -164,6 +164,46 @@ pub async fn get_progress_map(
     Ok(map)
 }
 
+pub async fn get_stage_notes(
+    pool: &SqlitePool,
+    tracker_id: &str,
+) -> Result<HashMap<String, String>, sqlx::Error> {
+    let rows = sqlx::query("SELECT stage_id, text FROM stage_notes WHERE tracker_id = ?")
+        .bind(tracker_id)
+        .fetch_all(pool)
+        .await?;
+    rows.iter()
+        .map(|row| Ok((row.try_get("stage_id")?, row.try_get("text")?)))
+        .collect()
+}
+
+/// Saves a stage's note; blank text deletes it.
+pub async fn set_stage_note(
+    pool: &SqlitePool,
+    tracker_id: &str,
+    stage_id: &str,
+    text: &str,
+) -> Result<(), sqlx::Error> {
+    if text.trim().is_empty() {
+        sqlx::query("DELETE FROM stage_notes WHERE tracker_id = ? AND stage_id = ?")
+            .bind(tracker_id)
+            .bind(stage_id)
+            .execute(pool)
+            .await?;
+    } else {
+        sqlx::query(
+            "INSERT INTO stage_notes (tracker_id, stage_id, text) VALUES (?, ?, ?)
+             ON CONFLICT (tracker_id, stage_id) DO UPDATE SET text = excluded.text",
+        )
+        .bind(tracker_id)
+        .bind(stage_id)
+        .bind(text)
+        .execute(pool)
+        .await?;
+    }
+    Ok(())
+}
+
 pub async fn set_progress(
     pool: &SqlitePool,
     tracker_id: &str,
@@ -250,7 +290,7 @@ async fn delete_tracker_rows(
     tx: &mut sqlx::SqliteConnection,
     tracker_id: &str,
 ) -> Result<(), sqlx::Error> {
-    for table in ["objective_progress", "tracker_variants"] {
+    for table in ["objective_progress", "tracker_variants", "stage_notes"] {
         sqlx::query(&format!("DELETE FROM {table} WHERE tracker_id = ?"))
             .bind(tracker_id)
             .execute(&mut *tx)
@@ -502,12 +542,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn stage_notes_round_trip() {
+        let pool = test_pool().await;
+        let t = seed(&pool, "p", "A").await;
+        set_stage_note(&pool, &t, "s1", "chest 2").await.unwrap();
+        set_stage_note(&pool, &t, "s2", "other").await.unwrap();
+        set_stage_note(&pool, &t, "s1", "chest 3\nby the door")
+            .await
+            .unwrap();
+        let notes = get_stage_notes(&pool, &t).await.unwrap();
+        assert_eq!(notes.len(), 2);
+        assert_eq!(notes["s1"], "chest 3\nby the door");
+        assert_eq!(notes["s2"], "other");
+    }
+
+    #[tokio::test]
+    async fn blank_note_deletes_row() {
+        let pool = test_pool().await;
+        let t = seed(&pool, "p", "A").await;
+        set_stage_note(&pool, &t, "s1", "chest 2").await.unwrap();
+        set_stage_note(&pool, &t, "s1", "  ").await.unwrap();
+        assert_eq!(rows_in(&pool, "stage_notes").await, 0);
+        assert!(get_stage_notes(&pool, &t).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
     async fn delete_tracker_removes_all_its_rows() {
         let pool = test_pool().await;
         let a = seed(&pool, "p", "A").await;
         let b = seed(&pool, "p", "B").await;
+        set_stage_note(&pool, &a, "s", "note a").await.unwrap();
+        set_stage_note(&pool, &b, "s", "note b").await.unwrap();
 
         delete_tracker(&pool, &a).await.unwrap();
+        assert_eq!(rows_in(&pool, "stage_notes").await, 1);
 
         assert!(get_tracker(&pool, &a).await.unwrap().is_none());
         assert!(get_tracker_variant_ids(&pool, &a).await.unwrap().is_empty());
