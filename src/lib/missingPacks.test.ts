@@ -3,7 +3,7 @@ import { bannerLink, missingPackBanners } from "./missingPacks";
 import type { PackEntry, TrackerSummary } from "./types";
 
 function tracker(id: string, packId: string, packMissing: boolean): TrackerSummary {
-  return { id, packId, name: id, createdAt: "2026-01-01", variantCount: 1, percentDone: 0, packMissing };
+  return { id, packId, name: id, createdAt: "2026-01-01", variantCount: 1, percentDone: 0, packMissing, packType: "variants" };
 }
 function failed(fileName: string, declaredId: string | null): PackEntry {
   return { status: "failed", fileName, problems: [], declaredId };

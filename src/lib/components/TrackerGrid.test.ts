@@ -6,6 +6,8 @@ import type { TrackerView } from "../types";
 const view: TrackerView = {
   id: "t1",
   packId: "ffxiv-zodiac",
+  packType: "variants",
+  notes: {},
   variants: [
     { id: "PLD", label: "PLD" },
     { id: "WAR", label: "WAR" },
@@ -16,8 +18,8 @@ const view: TrackerView = {
       label: "Relic",
       locked: false,
       perVariant: [
-        { variantId: "PLD", locked: false, skipped: false, progress: { done: 5, total: 12 }, objectives: [] },
-        { variantId: "WAR", locked: false, skipped: false, progress: { done: 3, total: 12 }, objectives: [] },
+        { variantId: "PLD", locked: false, skipped: false, missing: [], started: false, progress: { done: 5, total: 12 }, objectives: [] },
+        { variantId: "WAR", locked: false, skipped: false, missing: [], started: false, progress: { done: 3, total: 12 }, objectives: [] },
       ],
       materials: [],
     },
@@ -26,8 +28,8 @@ const view: TrackerView = {
       label: "Zenith",
       locked: true,
       perVariant: [
-        { variantId: "PLD", locked: true, skipped: false, progress: { done: 0, total: 3 }, objectives: [] },
-        { variantId: "WAR", locked: true, skipped: false, progress: { done: 0, total: 3 }, objectives: [] },
+        { variantId: "PLD", locked: true, skipped: false, missing: [], started: false, progress: { done: 0, total: 3 }, objectives: [] },
+        { variantId: "WAR", locked: true, skipped: false, missing: [], started: false, progress: { done: 0, total: 3 }, objectives: [] },
       ],
       materials: [],
     },
@@ -63,8 +65,8 @@ describe("TrackerGrid", () => {
           ...view.stages[1],
           locked: false,
           perVariant: [
-            { variantId: "PLD", locked: false, skipped: false, progress: { done: 1, total: 3 }, objectives: [] },
-            { variantId: "WAR", locked: true, skipped: false, progress: { done: 0, total: 3 }, objectives: [] },
+            { variantId: "PLD", locked: false, skipped: false, missing: [], started: false, progress: { done: 1, total: 3 }, objectives: [] },
+            { variantId: "WAR", locked: true, skipped: false, missing: [], started: false, progress: { done: 0, total: 3 }, objectives: [] },
           ],
         },
       ],
@@ -84,8 +86,8 @@ describe("TrackerGrid", () => {
           label: "1–30",
           locked: false,
           perVariant: [
-            { variantId: "PLD", locked: false, skipped: false, progress: { done: 2, total: 5 }, objectives: [] },
-            { variantId: "WAR", locked: false, skipped: true, progress: { done: 0, total: 0 }, objectives: [] },
+            { variantId: "PLD", locked: false, skipped: false, missing: [], started: false, progress: { done: 2, total: 5 }, objectives: [] },
+            { variantId: "WAR", locked: false, skipped: true, missing: [], started: false, progress: { done: 0, total: 0 }, objectives: [] },
           ],
           materials: [],
         },
@@ -123,7 +125,7 @@ describe("TrackerGrid variant reordering", () => {
       ...s,
       perVariant: [
         ...s.perVariant,
-        { variantId: "MNK", locked: s.locked, skipped: false, progress: { done: 1, total: 12 }, objectives: [] },
+        { variantId: "MNK", locked: s.locked, skipped: false, missing: [], started: false, progress: { done: 1, total: 12 }, objectives: [] },
       ],
     })),
   };

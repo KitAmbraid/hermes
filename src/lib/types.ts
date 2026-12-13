@@ -1,5 +1,8 @@
 export type ObjectiveKind = "check" | "counter";
 
+/** A variants pack is a stage × variant grid; a kanban pack is stages only, shown as a board. */
+export type PackType = "variants" | "kanban";
+
 export interface CostLine {
   label: string;
   qty: number;
@@ -32,8 +35,12 @@ export interface Fraction {
 
 export interface VariantStageProgress {
   variantId: string;
-  /** Locked until this variant completes the stage it requires. */
+  /** Locked until this variant completes every stage it requires. */
   locked: boolean;
+  /** Names of the required stages not completed yet; empty when unlocked. */
+  missing: string[];
+  /** Some step has a value above zero. */
+  started: boolean;
   /** The variant skips this stage: no steps, and nothing to show. */
   skipped: boolean;
   progress: Fraction;
@@ -57,8 +64,11 @@ export interface VariantSummary {
 export interface TrackerView {
   id: string;
   packId: string;
+  packType: PackType;
   variants: VariantSummary[];
   stages: StageView[];
+  /** Free-text notes by stage id. */
+  notes: Record<string, string>;
 }
 
 export interface PackSummary {
@@ -66,6 +76,7 @@ export interface PackSummary {
   name: string;
   game: string;
   version: number;
+  packType: PackType;
 }
 
 export interface VariantOption {
@@ -81,6 +92,8 @@ export interface TrackerSummary {
   variantCount: number;
   percentDone: number | null;
   packMissing: boolean;
+  /** Null when the pack is not installed. */
+  packType: PackType | null;
 }
 
 export interface Problem {

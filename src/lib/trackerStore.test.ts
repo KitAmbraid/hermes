@@ -6,6 +6,8 @@ import type { TrackerView, StageView } from "./types";
 const baseView: TrackerView = {
   id: "t1",
   packId: "ffxiv-zodiac",
+  packType: "variants",
+  notes: {},
   variants: [{ id: "PLD", label: "PLD" }],
   stages: [
     {
@@ -16,7 +18,7 @@ const baseView: TrackerView = {
         {
           variantId: "PLD",
           locked: false,
-          skipped: false,
+          skipped: false, missing: [], started: false,
           progress: { done: 0, total: 1 },
           objectives: [
             {
@@ -44,7 +46,7 @@ const baseView: TrackerView = {
         {
           variantId: "PLD",
           locked: true,
-          skipped: false,
+          skipped: false, missing: [], started: false,
           progress: { done: 0, total: 1 },
           objectives: [
             {
@@ -90,7 +92,7 @@ describe("createTrackerStore", () => {
         {
           variantId: "PLD",
           locked: false,
-          skipped: false,
+          skipped: false, missing: [], started: false,
           progress: { done: 1, total: 1 },
           objectives: [{ ...baseView.stages[0].perVariant[0].objectives[0], value: 1 }],
         },
@@ -181,6 +183,32 @@ describe("createTrackerStore", () => {
     await pending;
     expect(store.view).toEqual(serverView);
     expect(store.error).toBeNull();
+  });
+
+  test("setNote replaces the view with the server's", async () => {
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(baseView);
+    const updated: TrackerView = { ...baseView, notes: { relic: "chest 2" } };
+    const save = vi.spyOn(api, "setStageNote").mockResolvedValue(updated);
+    const store = createTrackerStore("t1");
+    await store.load();
+
+    await store.setNote("relic", "chest 2");
+
+    expect(save).toHaveBeenCalledWith("t1", "relic", "chest 2");
+    expect(store.view).toEqual(updated);
+    expect(store.error).toBeNull();
+  });
+
+  test("setNote keeps the view and shows the error when it fails", async () => {
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(baseView);
+    vi.spyOn(api, "setStageNote").mockRejectedValue("boom");
+    const store = createTrackerStore("t1");
+    await store.load();
+
+    await store.setNote("relic", "chest 2");
+
+    expect(store.view).toEqual(baseView);
+    expect(store.error).toBe("boom");
   });
 
   test("reorder() puts the old order back if saving fails", async () => {

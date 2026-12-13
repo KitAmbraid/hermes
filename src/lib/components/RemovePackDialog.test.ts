@@ -25,6 +25,7 @@ const tracker = (id: string, name: string): TrackerSummary => ({
   variantCount: 3,
   percentDone: 40,
   packMissing: false,
+  packType: "variants",
 });
 const trackers = [tracker("a", "Main"), tracker("b", "Alt")];
 

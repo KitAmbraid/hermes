@@ -70,6 +70,11 @@ export function reorderVariants(trackerId: string, variantIds: string[]): Promis
   return invoke("reorder_variants", { trackerId, variantIds });
 }
 
+/** Saves a stage's note (blank text deletes it) and returns the updated view. */
+export function setStageNote(trackerId: string, stageId: string, text: string): Promise<TrackerView> {
+  return invoke("set_stage_note", { trackerId, stageId, text });
+}
+
 export function listPackEntries(): Promise<PackLibrary> {
   return invoke("list_pack_entries");
 }
