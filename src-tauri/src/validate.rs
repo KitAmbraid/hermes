@@ -760,6 +760,15 @@ mod tests {
     }
 
     #[test]
+    fn empty_skip_stages_skips_nothing() {
+        for empty in ["  skip_stages:\n", "  skip_stages: []\n"] {
+            let text = minimal().replace("- id: A\n", &format!("- id: A\n{empty}"));
+            let pack = parse_pack(&text).unwrap_or_else(|p| panic!("{empty:?}: {p:?}"));
+            assert!(pack.variants[0].skip_stages.is_empty());
+        }
+    }
+
+    #[test]
     fn skip_stages_must_be_a_list() {
         let text = minimal().replace("- id: A\n", "- id: A\n  skip_stages: s1\n");
         assert!(parse_pack(&text).is_err());
