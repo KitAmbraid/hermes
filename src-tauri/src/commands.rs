@@ -314,6 +314,7 @@ mod tests {
             slot_rule: SlotRule::OneVariantPerStage,
             variants: vec![Variant {
                 id: "PLD".into(),
+                skip_stages: vec![],
                 attrs: HashMap::new(),
             }],
             duties: HashMap::new(),

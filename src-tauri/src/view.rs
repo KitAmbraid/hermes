@@ -317,10 +317,12 @@ mod tests {
             variants: vec![
                 Variant {
                     id: "PLD".into(),
+                    skip_stages: vec![],
                     attrs: HashMap::new(),
                 },
                 Variant {
                     id: "WAR".into(),
+                    skip_stages: vec![],
                     attrs: HashMap::new(),
                 },
             ],

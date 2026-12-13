@@ -28,8 +28,18 @@ pub enum SlotRule {
 #[derive(Debug, Deserialize, Clone, PartialEq)]
 pub struct Variant {
     pub id: String,
+    /// Stages this variant doesn't go through. Read before `attrs`, so it is a
+    /// reserved key that templates can't use.
+    #[serde(default)]
+    pub skip_stages: Vec<String>,
     #[serde(flatten)]
     pub attrs: HashMap<String, Value>,
+}
+
+impl Variant {
+    pub fn skips(&self, stage_id: &str) -> bool {
+        self.skip_stages.iter().any(|s| s == stage_id)
+    }
 }
 
 #[derive(Debug, Deserialize, Clone, PartialEq)]

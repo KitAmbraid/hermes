@@ -222,6 +222,7 @@ mod tests {
             slot_rule: SlotRule::OneVariantPerStage,
             variants: vec![Variant {
                 id: "v1".into(),
+                skip_stages: vec![],
                 attrs: HashMap::new(),
             }],
             duties: HashMap::new(),
@@ -368,6 +369,7 @@ mod tests {
         ]);
         new.variants = vec![Variant {
             id: "v2".into(),
+            skip_stages: vec![],
             attrs: HashMap::new(),
         }];
         let d = diff_packs(&old, &new);

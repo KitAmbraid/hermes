@@ -1,4 +1,4 @@
-use crate::pack::{Cost, Objective, ObjectiveKind, Pack, Stage};
+use crate::pack::{Cost, Objective, ObjectiveKind, Pack, Stage, Variant};
 use marked_yaml::{LoadError, LoaderOptions, Marker, Node, parse_yaml, parse_yaml_with_options};
 use serde::Serialize;
 use std::collections::HashSet;
@@ -161,6 +161,9 @@ fn check_rules(pack: &Pack, node: &Node) -> Vec<Problem> {
         "variants",
         |id| format!("Two variants have the id \"{id}\""),
     );
+    for (vi, variant) in pack.variants.iter().enumerate() {
+        check_skip_stages(&mut rules, pack, vi, variant);
+    }
     check_unique(
         &mut rules,
         pack.items.iter().map(|i| i.id.as_str()),
@@ -202,6 +205,29 @@ fn check_unique<'a>(
     for (i, id) in ids.enumerate() {
         if !seen.insert(id) {
             rules.report(message(id), None, format!("{list}[{i}].id"));
+        }
+    }
+}
+
+fn check_skip_stages(rules: &mut Rules, pack: &Pack, vi: usize, variant: &Variant) {
+    let mut seen = HashSet::new();
+    for (j, id) in variant.skip_stages.iter().enumerate() {
+        let path = format!("variants[{vi}].skip_stages[{j}]");
+        if !pack.stages.iter().any(|s| &s.id == id) {
+            rules.report(
+                format!(
+                    "Variant \"{}\" skips \"{id}\", which isn't a stage",
+                    variant.id
+                ),
+                Some("Use the id of a stage listed under stages."),
+                path,
+            );
+        } else if !seen.insert(id.as_str()) {
+            rules.report(
+                format!("Variant \"{}\" skips \"{id}\" twice", variant.id),
+                None,
+                path,
+            );
         }
     }
 }
@@ -686,6 +712,57 @@ mod tests {
             "stages[1].id",
             15,
         );
+    }
+
+    #[test]
+    fn parses_skip_stages() {
+        let text =
+            format!("{}{STAGE2}", minimal()).replace("- id: A\n", "- id: A\n  skip_stages: [s1]\n");
+        let pack = parse_pack(&text).unwrap();
+        assert_eq!(pack.variants[0].skip_stages, vec!["s1".to_string()]);
+        assert!(pack.variants[0].skips("s1"));
+        assert!(!pack.variants[0].skips("s2"));
+    }
+
+    #[test]
+    fn skip_stages_is_not_an_attr() {
+        let text = minimal().replace("- id: A\n", "- id: A\n  skip_stages: [s1]\n  colour: red\n");
+        let pack = parse_pack(&text).unwrap();
+        assert!(!pack.variants[0].attrs.contains_key("skip_stages"));
+        assert!(pack.variants[0].attrs.contains_key("colour"));
+    }
+
+    #[test]
+    fn skip_stages_unknown_stage() {
+        let text = minimal().replace("- id: A\n", "- id: A\n  skip_stages: [s9]\n");
+        let p = only(&text);
+        assert_problem(
+            &p,
+            r#"Variant "A" skips "s9", which isn't a stage"#,
+            "variants[0].skip_stages[0]",
+            line_of(&text, "skip_stages"),
+        );
+        assert_eq!(
+            p.hint.as_deref(),
+            Some("Use the id of a stage listed under stages.")
+        );
+    }
+
+    #[test]
+    fn skip_stages_duplicate() {
+        let text = minimal().replace("- id: A\n", "- id: A\n  skip_stages: [s1, s1]\n");
+        assert_problem(
+            &only(&text),
+            r#"Variant "A" skips "s1" twice"#,
+            "variants[0].skip_stages[1]",
+            line_of(&text, "skip_stages"),
+        );
+    }
+
+    #[test]
+    fn skip_stages_must_be_a_list() {
+        let text = minimal().replace("- id: A\n", "- id: A\n  skip_stages: s1\n");
+        assert!(parse_pack(&text).is_err());
     }
 
     #[test]
