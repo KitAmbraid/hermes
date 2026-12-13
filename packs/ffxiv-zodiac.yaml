@@ -1154,7 +1154,7 @@ stages:
   name: Nexus
   objectives:
   - id: light
-    type: gauge
+    type: counter
     name: Soul light
     target: 2000
   requires: novus
@@ -1353,84 +1353,84 @@ stages:
   name: Zeta
   objectives:
   - id: mahatma_ram
-    type: gauge
+    type: counter
     name: Mahatma of the Ram
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_bull
-    type: gauge
+    type: counter
     name: Mahatma of the Bull
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_twins
-    type: gauge
+    type: counter
     name: Mahatma of the Twins
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_crab
-    type: gauge
+    type: counter
     name: Mahatma of the Crab
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_lion
-    type: gauge
+    type: counter
     name: Mahatma of the Lion
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_maiden
-    type: gauge
+    type: counter
     name: Mahatma of the Maiden
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_scales
-    type: gauge
+    type: counter
     name: Mahatma of the Scales
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_scorpion
-    type: gauge
+    type: counter
     name: Mahatma of the Scorpion
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_archer
-    type: gauge
+    type: counter
     name: Mahatma of the Archer
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_goat
-    type: gauge
+    type: counter
     name: Mahatma of the Goat
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_water_bearer
-    type: gauge
+    type: counter
     name: Mahatma of the Water-bearer
     target: 40
     costs:
     - currency: poetics
       qty: 50
   - id: mahatma_fish
-    type: gauge
+    type: counter
     name: Mahatma of the Fish
     target: 40
     costs:

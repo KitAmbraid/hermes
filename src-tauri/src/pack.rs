@@ -85,7 +85,6 @@ pub struct Objective {
 pub enum ObjectiveKind {
     Check,
     Counter,
-    Gauge,
 }
 
 #[derive(Debug, Deserialize, Clone, PartialEq)]

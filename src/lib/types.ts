@@ -1,4 +1,4 @@
-export type ObjectiveKind = "check" | "counter" | "gauge";
+export type ObjectiveKind = "check" | "counter";
 
 export interface CostLine {
   label: string;

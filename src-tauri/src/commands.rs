@@ -263,7 +263,7 @@ pub async fn set_objective(
 fn objective_max(objective: &pack::Objective) -> u32 {
     match objective.kind {
         ObjectiveKind::Check => 1,
-        ObjectiveKind::Counter | ObjectiveKind::Gauge => objective.target.unwrap_or(0),
+        ObjectiveKind::Counter => objective.target.unwrap_or(0),
     }
 }
 

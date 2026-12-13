@@ -141,7 +141,7 @@ fn build_objective_view(
     let value = (progress.get(&key).copied().unwrap_or(0).max(0) as u32).min(max);
     let target = match objective.kind {
         ObjectiveKind::Check => None,
-        ObjectiveKind::Counter | ObjectiveKind::Gauge => objective.target,
+        ObjectiveKind::Counter => objective.target,
     };
 
     ObjectiveView {

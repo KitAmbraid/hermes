@@ -286,7 +286,7 @@ fn check_objectives(rules: &mut Rules, objectives: &[Objective], parent: &str) {
         if objective.kind != ObjectiveKind::Check && objective.target.is_none() {
             rules.report(
                 format!("Step \"{}\" needs a target", objective.id),
-                Some("Counter and gauge steps need a target: how many to reach."),
+                Some("Counter steps need a target: how many to reach."),
                 at.clone(),
             );
         }
@@ -371,7 +371,7 @@ fn shape_problem(err: &marked_yaml::FromNodeError) -> Problem {
 
 const NAME_GAME_HINT: &str = "Packs now need a display name and the game it's for, e.g. name: Zodiac Weapons and game: Final Fantasy XIV.";
 const SLOT_RULES: &[&str] = &["variants"];
-const STEP_TYPES: &[&str] = &["check", "counter", "gauge"];
+const STEP_TYPES: &[&str] = &["check", "counter"];
 
 /// The text between `prefix` and the next backtick, e.g. the name in "missing field `x`".
 fn quoted_after<'a>(msg: &'a str, prefix: &str) -> Option<&'a str> {
@@ -483,10 +483,14 @@ mod tests {
     fn unknown_step_type_lists_known_types() {
         let p = &parse_pack(&minimal().replace("type: check", "type: timer")).unwrap_err()[0];
         assert_eq!(p.message, r#"Unknown step type "timer""#);
-        assert_eq!(
-            p.hint.as_deref(),
-            Some("Known types: check, counter, gauge.")
-        );
+        assert_eq!(p.hint.as_deref(), Some("Known types: check, counter."));
+    }
+
+    #[test]
+    fn gauge_step_type_is_rejected() {
+        let p = &parse_pack(&minimal().replace("type: check", "type: gauge")).unwrap_err()[0];
+        assert_eq!(p.message, r#"Unknown step type "gauge""#);
+        assert_eq!(p.hint.as_deref(), Some("Known types: check, counter."));
     }
 
     #[test]
@@ -783,7 +787,7 @@ mod tests {
         );
         assert_eq!(
             p.hint.as_deref(),
-            Some("Counter and gauge steps need a target: how many to reach.")
+            Some("Counter steps need a target: how many to reach.")
         );
     }
 
