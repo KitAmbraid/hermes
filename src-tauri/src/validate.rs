@@ -1,4 +1,4 @@
-use crate::pack::{Cost, Objective, ObjectiveKind, Pack, Stage, Variant};
+use crate::pack::{Objective, ObjectiveKind, Pack, Stage, Variant};
 use marked_yaml::{LoadError, LoaderOptions, Marker, Node, parse_yaml, parse_yaml_with_options};
 use serde::Serialize;
 use std::collections::HashSet;
@@ -166,12 +166,6 @@ fn check_rules(pack: &Pack, node: &Node) -> Vec<Problem> {
     }
     check_unique(
         &mut rules,
-        pack.items.iter().map(|i| i.id.as_str()),
-        "items",
-        |id| format!("Two items have the id \"{id}\""),
-    );
-    check_unique(
-        &mut rules,
         pack.stages.iter().map(|s| s.id.as_str()),
         "stages",
         |id| format!("Two stages have the id \"{id}\""),
@@ -256,14 +250,13 @@ fn check_stage(rules: &mut Rules, pack: &Pack, si: usize, stage: &Stage) {
             Some(_) => {}
         }
     }
-    check_costs(rules, pack, &stage.costs, &at);
     check_unique(
         rules,
         stage.objectives.iter().map(|o| o.id.as_str()),
         &format!("{at}.objectives"),
         |id| format!("Two steps in stage \"{}\" have the id \"{id}\"", stage.id),
     );
-    check_objectives(rules, pack, &stage.objectives, &at);
+    check_objectives(rules, &stage.objectives, &at);
     check_unique(
         rules,
         stage.groups.iter().map(|g| g.id.as_str()),
@@ -272,7 +265,6 @@ fn check_stage(rules: &mut Rules, pack: &Pack, si: usize, stage: &Stage) {
     );
     for (gi, group) in stage.groups.iter().enumerate() {
         let gat = format!("{at}.groups[{gi}]");
-        check_costs(rules, pack, &group.costs, &gat);
         check_unique(
             rules,
             group.objectives.iter().map(|o| o.id.as_str()),
@@ -284,11 +276,11 @@ fn check_stage(rules: &mut Rules, pack: &Pack, si: usize, stage: &Stage) {
                 )
             },
         );
-        check_objectives(rules, pack, &group.objectives, &gat);
+        check_objectives(rules, &group.objectives, &gat);
     }
 }
 
-fn check_objectives(rules: &mut Rules, pack: &Pack, objectives: &[Objective], parent: &str) {
+fn check_objectives(rules: &mut Rules, objectives: &[Objective], parent: &str) {
     for (oi, objective) in objectives.iter().enumerate() {
         let at = format!("{parent}.objectives[{oi}]");
         if objective.kind != ObjectiveKind::Check && objective.target.is_none() {
@@ -297,27 +289,6 @@ fn check_objectives(rules: &mut Rules, pack: &Pack, objectives: &[Objective], pa
                 Some("Counter and gauge steps need a target: how many to reach."),
                 at.clone(),
             );
-        }
-        check_costs(rules, pack, &objective.costs, &at);
-    }
-}
-
-fn check_costs(rules: &mut Rules, pack: &Pack, costs: &[Cost], parent: &str) {
-    for (ci, cost) in costs.iter().enumerate() {
-        let at = format!("{parent}.costs[{ci}]");
-        match (&cost.item, &cost.currency) {
-            (Some(_), Some(_)) => rules.report(
-                "A cost needs either an item or a currency, not both".into(),
-                None,
-                at,
-            ),
-            (None, None) => rules.report("A cost needs an item or a currency".into(), None, at),
-            (Some(item), None) if !pack.items.iter().any(|i| &i.id == item) => rules.report(
-                format!("Cost refers to item \"{item}\", which isn't in items"),
-                None,
-                format!("{at}.item"),
-            ),
-            _ => {}
         }
     }
 }
@@ -470,32 +441,6 @@ mod tests {
         assert_eq!(ink.costs[0].qty, 75);
         let animus = pack.stages.iter().find(|s| s.id == "animus").unwrap();
         assert_eq!(animus.groups.len(), 9);
-    }
-
-    #[test]
-    fn parses_item_source_note_and_cost() {
-        let pack = parse_pack(&zodiac_text()).unwrap();
-        let resin = pack.items.iter().find(|i| i.id == "allagan_resin").unwrap();
-        assert_eq!(
-            resin.source.as_deref(),
-            Some("Thanalan - Southern Thanalan - Forgotten Springs")
-        );
-        let cost = resin.cost.as_ref().expect("resin has a cost");
-        assert_eq!(cost.amount, 100000);
-        assert_eq!(cost.currency, "gil");
-        let lion = pack
-            .items
-            .iter()
-            .find(|i| i.id == "atma_of_the_lion")
-            .unwrap();
-        assert!(lion.note.is_some());
-        assert!(lion.cost.is_none());
-        let firewood = pack
-            .items
-            .iter()
-            .find(|i| i.id == "perfect_firewood")
-            .unwrap();
-        assert!(firewood.source.is_none());
     }
 
     #[test]
@@ -813,24 +758,16 @@ mod tests {
     }
 
     #[test]
-    fn duplicate_group_and_item_ids() {
+    fn duplicate_group_ids() {
         let text = format!(
-            "{}  groups:\n  - id: g\n    name: G\n  - id: g\n    name: H\nitems:\n- id: i\n  name: I\n- id: i\n  name: J\n",
+            "{}  groups:\n  - id: g\n    name: G\n  - id: g\n    name: H\n",
             minimal()
         );
-        let problems = parse_pack(&text).unwrap_err();
-        assert_eq!(problems.len(), 2, "{problems:?}");
         assert_problem(
-            &problems[0],
+            &only(&text),
             r#"Two groups in stage "s1" have the id "g""#,
             "stages[0].groups[1].id",
             18,
-        );
-        assert_problem(
-            &problems[1],
-            "Two items have the id \"i\"",
-            "items[1].id",
-            23,
         );
     }
 
@@ -851,55 +788,28 @@ mod tests {
     }
 
     #[test]
-    fn cost_unknown_item() {
+    fn cost_item_is_rejected() {
         let text = format!("{}    costs:\n    - item: nope\n      qty: 1\n", minimal());
         assert_problem(
             &only(&text),
-            r#"Cost refers to item "nope", which isn't in items"#,
+            r#"Unknown field "item""#,
             "stages[0].objectives[0].costs[0].item",
             16,
         );
     }
 
     #[test]
-    fn cost_item_and_currency() {
-        let text = format!(
-            "{}    costs:\n    - item: nope\n      currency: gil\n      qty: 1\n",
-            minimal()
-        );
-        let problems = parse_pack(&text).unwrap_err();
-        assert!(
-            problems.iter().any(|p| p.message
-                == "A cost needs either an item or a currency, not both"
-                && p.path == "stages[0].objectives[0].costs[0]"
-                && p.line == 16),
-            "{problems:?}"
-        );
+    fn cost_without_currency_is_rejected() {
+        let text = format!("{}  costs:\n  - qty: 3\n", minimal());
+        let p = only(&text);
+        assert_eq!(p.message, r#"Missing field "currency""#);
+        assert_eq!(p.path, "stages[0].costs[0]");
     }
 
     #[test]
-    fn cost_neither() {
-        let text = format!("{}    costs:\n    - qty: 1\n", minimal());
-        assert_problem(
-            &only(&text),
-            "A cost needs an item or a currency",
-            "stages[0].objectives[0].costs[0]",
-            16,
-        );
-    }
-
-    #[test]
-    fn costs_are_checked_on_stages_and_groups() {
-        let text = format!(
-            "{}  costs:\n  - qty: 1\n  groups:\n  - id: g\n    name: G\n    costs:\n    - qty: 2\n",
-            minimal()
-        );
-        let problems = parse_pack(&text).unwrap_err();
-        let paths: Vec<_> = problems.iter().map(|p| p.path.as_str()).collect();
-        assert_eq!(
-            paths,
-            ["stages[0].costs[0]", "stages[0].groups[0].costs[0]"]
-        );
+    fn items_key_is_rejected() {
+        let text = minimal().replace("stages:\n", "items:\n- id: i\n  name: I\nstages:\n");
+        assert_problem(&only(&text), r#"Unknown field "items""#, "items", 8);
     }
 
     #[test]

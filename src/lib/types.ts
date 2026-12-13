@@ -3,9 +3,6 @@ export type ObjectiveKind = "check" | "counter" | "gauge";
 export interface CostLine {
   label: string;
   qty: number;
-  /** Where to get it, as "Region - Zone - Aetheryte". */
-  source: string | null;
-  note: string | null;
 }
 
 /** Costs paid once for a whole stage (groupId null) or for one group of a stage. */

@@ -324,7 +324,6 @@ mod tests {
                 skip_stages: vec![],
                 attrs: HashMap::new(),
             }],
-            items: vec![],
             stages: vec![Stage {
                 id: "s".into(),
                 name: "S".into(),

@@ -25,7 +25,7 @@ function setup(objective: ObjectiveView) {
 }
 
 describe("StageDetailPanel materials", () => {
-  test("shows each material's source and note", () => {
+  test("shows each material's label and qty", () => {
     render(StageDetailPanel, {
       props: {
         stageLabel: "Atma",
@@ -35,15 +35,7 @@ describe("StageDetailPanel materials", () => {
           {
             groupId: null,
             groupLabel: null,
-            costs: [
-              {
-                label: "Atma of the Lion",
-                qty: 1,
-                source: "La Noscea - Outer La Noscea - Camp Overlook",
-                note: "Complete FATEs while equipped with a zenith relic",
-              },
-              { label: "poetics", qty: 100, source: null, note: null },
-            ],
+            costs: [{ label: "poetics", qty: 100 }],
           },
         ],
         onChange: vi.fn(),
@@ -52,8 +44,8 @@ describe("StageDetailPanel materials", () => {
     });
 
     expect(screen.getByText("Materials")).toBeInTheDocument();
-    expect(screen.getByText("La Noscea - Outer La Noscea - Camp Overlook")).toBeInTheDocument();
-    expect(screen.getByText("Complete FATEs while equipped with a zenith relic")).toBeInTheDocument();
+    expect(screen.getByText("poetics")).toBeInTheDocument();
+    expect(screen.getByText("×100")).toBeInTheDocument();
   });
 
   test("hides the materials section when there are none", () => {
@@ -118,7 +110,7 @@ describe("StageDetailPanel groups", () => {
           {
             groupId: "skyfire_i",
             groupLabel: "Skyfire I",
-            costs: [{ label: "poetics", qty: 100, source: null, note: null }],
+            costs: [{ label: "poetics", qty: 100 }],
           },
         ],
         onChange: vi.fn(),

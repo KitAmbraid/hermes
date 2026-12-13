@@ -235,7 +235,6 @@ mod tests {
                 skip_stages: vec![],
                 attrs: HashMap::new(),
             }],
-            items: vec![],
             stages,
         }
     }
@@ -359,8 +358,7 @@ mod tests {
         let mut new = old.clone();
         new.stages[0].objectives[0].note = Some("hint".into());
         new.stages[0].costs = vec![crate::pack::Cost {
-            item: None,
-            currency: Some("gil".into()),
+            currency: "gil".into(),
             qty: 5,
         }];
         let d = diff_packs(&old, &new);

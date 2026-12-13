@@ -12,8 +12,6 @@ pub struct Pack {
     pub source: Option<String>,
     pub slot_rule: SlotRule,
     pub variants: Vec<Variant>,
-    #[serde(default)]
-    pub items: Vec<Item>,
     pub stages: Vec<Stage>,
 }
 
@@ -38,25 +36,6 @@ impl Variant {
     pub fn skips(&self, stage_id: &str) -> bool {
         self.skip_stages.iter().any(|s| s == stage_id)
     }
-}
-
-#[derive(Debug, Deserialize, Clone, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct Item {
-    pub id: String,
-    pub name: String,
-    /// Where to go, as "Region - Zone - Aetheryte" (optionally "- NPC").
-    pub source: Option<String>,
-    /// Extra instructions, e.g. how the item is obtained there.
-    pub note: Option<String>,
-    pub cost: Option<ItemCost>,
-}
-
-#[derive(Debug, Deserialize, Clone, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ItemCost {
-    pub amount: u32,
-    pub currency: String,
 }
 
 #[derive(Debug, Deserialize, Clone, PartialEq)]
@@ -112,8 +91,7 @@ pub enum ObjectiveKind {
 #[derive(Debug, Deserialize, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Cost {
-    pub item: Option<String>,
-    pub currency: Option<String>,
+    pub currency: String,
     pub qty: u32,
 }
 

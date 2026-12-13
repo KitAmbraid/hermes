@@ -1,9 +1,8 @@
-use crate::pack::{Cost, Item, Objective, ObjectiveKind, Pack, Stage, Variant, resolve_template};
+use crate::pack::{Cost, Objective, ObjectiveKind, Pack, Stage, Variant, resolve_template};
 use serde::Serialize;
 use std::collections::HashMap;
 
 pub type ProgressMap = HashMap<(String, String, String, String), i64>;
-type ItemMap<'a> = HashMap<&'a str, &'a Item>;
 
 #[derive(Debug, Serialize, Clone)]
 pub struct Fraction {
@@ -16,8 +15,6 @@ pub struct Fraction {
 pub struct CostLine {
     pub label: String,
     pub qty: u32,
-    pub source: Option<String>,
-    pub note: Option<String>,
 }
 
 /// Costs paid once for a whole stage (no group) or for one group of a stage.
@@ -90,46 +87,30 @@ fn is_complete(objective: &ObjectiveView) -> bool {
     }
 }
 
-fn cost_line(cost: &Cost, items: &ItemMap) -> CostLine {
-    match cost.item.as_deref() {
-        Some(item_id) => {
-            let item = items.get(item_id);
-            CostLine {
-                label: item
-                    .map(|i| i.name.clone())
-                    .unwrap_or_else(|| item_id.to_string()),
-                qty: cost.qty,
-                source: item.and_then(|i| i.source.clone()),
-                note: item.and_then(|i| i.note.clone()),
-            }
-        }
-        None => CostLine {
-            label: cost.currency.clone().unwrap_or_default(),
-            qty: cost.qty,
-            source: None,
-            note: None,
-        },
-    }
+fn cost_lines(costs: &[Cost]) -> Vec<CostLine> {
+    costs
+        .iter()
+        .map(|c| CostLine {
+            label: c.currency.clone(),
+            qty: c.qty,
+        })
+        .collect()
 }
 
-fn cost_lines(costs: &[Cost], items: &ItemMap) -> Vec<CostLine> {
-    costs.iter().map(|c| cost_line(c, items)).collect()
-}
-
-fn build_materials(stage: &Stage, items: &ItemMap) -> Vec<MaterialGroup> {
+fn build_materials(stage: &Stage) -> Vec<MaterialGroup> {
     let mut out = Vec::new();
     if !stage.costs.is_empty() {
         out.push(MaterialGroup {
             group_id: None,
             group_label: None,
-            costs: cost_lines(&stage.costs, items),
+            costs: cost_lines(&stage.costs),
         });
     }
     for group in stage.groups.iter().filter(|g| !g.costs.is_empty()) {
         out.push(MaterialGroup {
             group_id: Some(group.id.clone()),
             group_label: Some(group.name.clone()),
-            costs: cost_lines(&group.costs, items),
+            costs: cost_lines(&group.costs),
         });
     }
     out
@@ -138,7 +119,6 @@ fn build_materials(stage: &Stage, items: &ItemMap) -> Vec<MaterialGroup> {
 #[allow(clippy::too_many_arguments)]
 fn build_objective_view(
     objective: &Objective,
-    items: &ItemMap,
     variant: &Variant,
     variant_id: &str,
     stage_id: &str,
@@ -172,7 +152,7 @@ fn build_objective_view(
         target,
         source: objective.source.clone(),
         note: objective.note.clone(),
-        costs: cost_lines(&objective.costs, items),
+        costs: cost_lines(&objective.costs),
         group_id: group_id.map(|g| g.to_string()),
         group_label: group_label.map(|g| g.to_string()),
     }
@@ -180,7 +160,6 @@ fn build_objective_view(
 
 fn flatten_objectives(
     stage: &Stage,
-    items: &ItemMap,
     variant: &Variant,
     variant_id: &str,
     progress: &ProgressMap,
@@ -188,18 +167,13 @@ fn flatten_objectives(
     let mut out: Vec<ObjectiveView> = stage
         .objectives
         .iter()
-        .map(|o| {
-            build_objective_view(
-                o, items, variant, variant_id, &stage.id, None, None, progress,
-            )
-        })
+        .map(|o| build_objective_view(o, variant, variant_id, &stage.id, None, None, progress))
         .collect();
 
     for group in &stage.groups {
         out.extend(group.objectives.iter().map(|o| {
             build_objective_view(
                 o,
-                items,
                 variant,
                 variant_id,
                 &stage.id,
@@ -225,7 +199,6 @@ pub fn build_tracker_view(
 ) -> TrackerView {
     let variant_by_id: HashMap<&str, &Variant> =
         pack.variants.iter().map(|v| (v.id.as_str(), v)).collect();
-    let items: ItemMap = pack.items.iter().map(|i| (i.id.as_str(), i)).collect();
 
     let variants = variant_ids
         .iter()
@@ -267,8 +240,7 @@ pub fn build_tracker_view(
                             objectives: vec![],
                         });
                     }
-                    let objectives =
-                        flatten_objectives(stage, &items, variant, variant_id, progress);
+                    let objectives = flatten_objectives(stage, variant, variant_id, progress);
                     let done = objectives.iter().filter(|o| is_complete(o)).count() as u32;
                     let total = objectives.len() as u32;
                     if !locked && done == total {
@@ -296,7 +268,7 @@ pub fn build_tracker_view(
                 label: stage.name.clone(),
                 locked,
                 per_variant,
-                materials: build_materials(stage, &items),
+                materials: build_materials(stage),
             })
         })
         .collect();
@@ -323,9 +295,7 @@ pub fn overall_progress(view: &TrackerView) -> Fraction {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::{
-        Cost, Item, ItemCost, Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant,
-    };
+    use crate::pack::{Cost, Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant};
     use std::collections::HashMap;
 
     fn two_stage_pack() -> Pack {
@@ -348,16 +318,6 @@ mod tests {
                     attrs: HashMap::new(),
                 },
             ],
-            items: vec![Item {
-                id: "widget".into(),
-                name: "Widget".into(),
-                source: Some("Region - Zone - Aetheryte".into()),
-                note: Some("Buy from the vendor".into()),
-                cost: Some(ItemCost {
-                    amount: 100,
-                    currency: "gil".into(),
-                }),
-            }],
             stages: vec![
                 Stage {
                     id: "stage_a".into(),
@@ -387,21 +347,18 @@ mod tests {
                         source: None,
                         note: None,
                         costs: vec![Cost {
-                            item: Some("widget".into()),
-                            currency: None,
+                            currency: "tomestones".into(),
                             qty: 3,
                         }],
                     }],
                     groups: vec![],
                     costs: vec![
                         Cost {
-                            item: Some("widget".into()),
-                            currency: None,
+                            currency: "gil".into(),
                             qty: 2,
                         },
                         Cost {
-                            item: None,
-                            currency: Some("poetics".into()),
+                            currency: "poetics".into(),
                             qty: 50,
                         },
                     ],
@@ -638,27 +595,27 @@ mod tests {
     }
 
     #[test]
-    fn cost_lines_carry_item_name_source_and_note() {
+    fn cost_lines_show_currency_and_qty() {
         let pack = two_stage_pack();
         let variant_ids = vec!["PLD".to_string()];
         let view = build_tracker_view("t1", &pack, &variant_ids, &HashMap::new());
 
         let objective_cost = &view.stages[1].per_variant[0].objectives[0].costs[0];
-        assert_eq!(objective_cost.label, "Widget");
         assert_eq!(
-            objective_cost.source.as_deref(),
-            Some("Region - Zone - Aetheryte")
+            (objective_cost.label.as_str(), objective_cost.qty),
+            ("tomestones", 3)
         );
-        assert_eq!(objective_cost.note.as_deref(), Some("Buy from the vendor"));
 
         assert!(view.stages[0].materials.is_empty());
         let materials = &view.stages[1].materials;
         assert_eq!(materials.len(), 1);
         assert!(materials[0].group_id.is_none());
-        assert_eq!(materials[0].costs[0].label, "Widget");
-        assert_eq!(materials[0].costs[0].qty, 2);
-        assert_eq!(materials[0].costs[1].label, "poetics");
-        assert!(materials[0].costs[1].source.is_none());
+        let lines: Vec<_> = materials[0]
+            .costs
+            .iter()
+            .map(|c| (c.label.as_str(), c.qty))
+            .collect();
+        assert_eq!(lines, [("gil", 2), ("poetics", 50)]);
     }
 
     #[test]

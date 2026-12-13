@@ -156,7 +156,6 @@
       <li class="material">
         <span class="text">
           <span class="label">{cost.label} <span class="qty">×{cost.qty}</span></span>
-          {@render whereTo(cost.source, cost.note)}
         </span>
       </li>
     {/each}
