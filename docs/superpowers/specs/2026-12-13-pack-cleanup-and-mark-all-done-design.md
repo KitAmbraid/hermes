@@ -11,8 +11,15 @@ Three small, independent changes.
   "refers to duty … which isn't in duties" check in `validate.rs`, and the tests and fixtures that use them.
   Packs that still contain `duties:` or `duty:` are then rejected as unknown fields, which is intended.
 - Remove the `items:` list from the zodiac pack. No cost references any of its items, and each one would be used only once.
-- **Non-goal:** changing `items` in the pack format. `items` and cost `item:` stay supported until a
-  future `data` field (which objectives can reference) replaces them. That is a separate design.
+- Remove `items` from the pack format too:
+  - `pack.rs`: drop `Pack.items`, `Item` and `ItemCost`. Drop `Cost.item`, which makes `Cost.currency` required.
+  - `validate.rs`: drop the duplicate-item-id check and the cost rules about item vs currency. A cost without a
+    `currency` is now a parse error from the missing field.
+  - `view.rs`: drop `ItemMap`. A cost line is just its currency label and qty. `CostLine.source` and `CostLine.note`
+    would always be empty, so remove them from the Rust view, `types.ts` and the cost rows in `StageDetailPanel`.
+    The panel still shows objectives' own `source` and `note`.
+  - Update the tests and fixtures that use items (`validate.rs`, `view.rs`, `diff.rs`, `commands.rs`, frontend tests).
+- **Non-goal:** the future `data` field that objectives can reference. That is a separate design.
 
 ## 2. Rename `slot_rule: one_variant_per_stage` → `slot_rule: variants`
 
