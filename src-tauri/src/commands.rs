@@ -304,7 +304,6 @@ mod tests {
             kind: ObjectiveKind::Check,
             name: id.into(),
             target: None,
-            duty: None,
             source: None,
             note: None,
             costs: vec![],
@@ -325,7 +324,6 @@ mod tests {
                 skip_stages: vec![],
                 attrs: HashMap::new(),
             }],
-            duties: HashMap::new(),
             items: vec![],
             stages: vec![Stage {
                 id: "s".into(),

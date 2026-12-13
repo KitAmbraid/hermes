@@ -298,18 +298,6 @@ fn check_objectives(rules: &mut Rules, pack: &Pack, objectives: &[Objective], pa
                 at.clone(),
             );
         }
-        if let Some(duty) = &objective.duty {
-            if !pack.duties.contains_key(duty) {
-                rules.report(
-                    format!(
-                        "Step \"{}\" refers to duty \"{duty}\", which isn't in duties",
-                        objective.id
-                    ),
-                    None,
-                    format!("{at}.duty"),
-                );
-            }
-        }
         check_costs(rules, pack, &objective.costs, &at);
     }
 }
@@ -915,14 +903,20 @@ mod tests {
     }
 
     #[test]
-    fn unknown_duty() {
+    fn duty_on_objective_is_rejected() {
         let text = minimal().replace("    name: Do it\n", "    name: Do it\n    duty: d9\n");
         assert_problem(
             &only(&text),
-            r#"Step "o1" refers to duty "d9", which isn't in duties"#,
+            r#"Unknown field "duty""#,
             "stages[0].objectives[0].duty",
             15,
         );
+    }
+
+    #[test]
+    fn duties_key_is_rejected() {
+        let text = minimal().replace("stages:\n", "duties:\n  d: D\nstages:\n");
+        assert_problem(&only(&text), r#"Unknown field "duties""#, "duties", 8);
     }
 
     #[test]
@@ -943,7 +937,10 @@ mod tests {
     fn reports_every_rule_problem() {
         let text = minimal()
             .replace("type: check", "type: counter")
-            .replace("    name: Do it\n", "    name: Do it\n    duty: d9\n")
+            .replace(
+                "  name: Stage one\n",
+                "  name: Stage one\n  requires: ghost\n",
+            )
             .replace("- id: A\n", "- id: A\n- id: A\n");
         let problems = parse_pack(&text).unwrap_err();
         assert_eq!(problems.len(), 3, "{problems:?}");

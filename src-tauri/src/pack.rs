@@ -13,8 +13,6 @@ pub struct Pack {
     pub slot_rule: SlotRule,
     pub variants: Vec<Variant>,
     #[serde(default)]
-    pub duties: HashMap<String, String>,
-    #[serde(default)]
     pub items: Vec<Item>,
     pub stages: Vec<Stage>,
 }
@@ -96,8 +94,7 @@ pub struct Objective {
     pub kind: ObjectiveKind,
     pub name: String,
     pub target: Option<u32>,
-    pub duty: Option<String>,
-    /// Where to go, as "Region - Zone - Aetheryte" (or "Dungeon - Name" for duties).
+    /// Where to go, as "Region - Zone - Aetheryte".
     pub source: Option<String>,
     pub note: Option<String>,
     #[serde(default)]

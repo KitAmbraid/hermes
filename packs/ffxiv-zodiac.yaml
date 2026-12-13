@@ -85,38 +85,6 @@ variants:
     - Sapsa Shelfspine
     - Sapsa Shelfclaw
     - Sapsa Shelftooth
-duties:
-  a_relic_reborn_the_chimera: 'A Relic Reborn: The Chimera'
-  a_relic_reborn_the_hydra: 'A Relic Reborn: The Hydra'
-  amdapor_keep: Amdapor Keep
-  brayfloxs_longstop: Brayflox's Longstop
-  brayfloxs_longstop_hard: Brayflox's Longstop (Hard)
-  copperbell_mines: Copperbell Mines
-  copperbell_mines_hard: Copperbell Mines (Hard)
-  cutters_cry: Cutter's Cry
-  dzemael_darkhold: Dzemael Darkhold
-  halatali: Halatali
-  halatali_hard: Halatali (Hard)
-  haukke_manor: Haukke Manor
-  haukke_manor_hard: Haukke Manor (Hard)
-  hullbreaker_isle: Hullbreaker Isle
-  pharos_sirius: Pharos Sirius
-  sastasha: Sastasha
-  sastasha_hard: Sastasha (Hard)
-  snowcloak: Snowcloak
-  the_aurum_vale: The Aurum Vale
-  the_bowl_of_embers_hard: The Bowl of Embers (Hard)
-  the_howling_eye_hard: The Howling Eye (Hard)
-  the_lost_city_of_amdapor: The Lost City of Amdapor
-  the_navel_hard: The Navel (Hard)
-  the_stone_vigil: The Stone Vigil
-  the_stone_vigil_hard: The Stone Vigil (Hard)
-  the_sunken_temple_of_qarn: The Sunken Temple of Qarn
-  the_sunken_temple_of_qarn_hard: The Sunken Temple of Qarn (Hard)
-  the_tam_tara_deepcroft: The Tam-Tara Deepcroft
-  the_tam_tara_deepcroft_hard: The Tam-Tara Deepcroft (Hard)
-  the_thousand_maws_of_toto_rak: The Thousand Maws of Toto-Rak
-  the_wanderers_palace: The Wanderer's Palace
 items:
 - id: atma_of_the_lion
   name: Atma of the Lion
@@ -281,11 +249,9 @@ stages:
   - id: chimera
     type: check
     name: Chimera trial
-    duty: a_relic_reborn_the_chimera
   - id: amdapor_glyph
     type: check
     name: Amdapor Glyph
-    duty: amdapor_keep
   - id: beast_1
     type: counter
     name: '{relic.beastmen[0]}'
@@ -301,19 +267,15 @@ stages:
   - id: hydra
     type: check
     name: Hydra trial
-    duty: a_relic_reborn_the_hydra
   - id: ifrit
     type: check
     name: White-Hot Ember
-    duty: the_bowl_of_embers_hard
   - id: garuda
     type: check
     name: Howling Gale
-    duty: the_howling_eye_hard
   - id: titan
     type: check
     name: Hyperfused Ore
-    duty: the_navel_hard
 - id: zenith
   name: Zenith
   objectives:
@@ -485,19 +447,16 @@ stages:
       name: Copperbell Mines
       source: Dungeon - Copperbell Mines
       note: Defeat Gyges the Great
-      duty: copperbell_mines
     - id: dungeon_dzemael_darkhold
       type: check
       name: Dzemael Darkhold
       source: Dungeon - Dzemael Darkhold
       note: Defeat Batraal
-      duty: dzemael_darkhold
     - id: dungeon_brayfloxs_longstop_hard
       type: check
       name: Brayflox's Longstop (Hard)
       source: Dungeon - Brayflox's Longstop (Hard)
       note: Defeat Gobmachine G-VI
-      duty: brayfloxs_longstop_hard
   - id: skyfall_ii
     name: Book of Skyfall II
     costs:
@@ -589,19 +548,16 @@ stages:
       name: The Thousand Maws of Toto-Rak
       source: Dungeon - The Thousand Maws of Toto-Rak
       note: Defeat Graffias
-      duty: the_thousand_maws_of_toto_rak
     - id: dungeon_amdapor_keep
       type: check
       name: Amdapor Keep
       source: Dungeon - Amdapor Keep
       note: Defeat Anantaboga
-      duty: amdapor_keep
     - id: dungeon_haukke_manor_hard
       type: check
       name: Haukke Manor (Hard)
       source: Dungeon - Haukke Manor (Hard)
       note: Defeat Halicarnassus
-      duty: haukke_manor_hard
   - id: netherfall_i
     name: Book of Netherfall I
     costs:
@@ -693,19 +649,16 @@ stages:
       name: Cutter's Cry
       source: Dungeon - Cutter's Cry
       note: Defeat Chimera
-      duty: cutters_cry
     - id: dungeon_pharos_sirius
       type: check
       name: Pharos Sirius
       source: Dungeon - Pharos Sirius
       note: Defeat Siren
-      duty: pharos_sirius
     - id: dungeon_the_lost_city_of_amdapor
       type: check
       name: The Lost City of Amdapor
       source: Dungeon - The Lost City of Amdapor
       note: Defeat Diabolos
-      duty: the_lost_city_of_amdapor
   - id: skywind_i
     name: Book of Skywind I
     costs:
@@ -797,19 +750,16 @@ stages:
       name: Sastasha
       source: Dungeon - Sastasha
       note: Defeat Denn the Orcatoothed
-      duty: sastasha
     - id: dungeon_the_aurum_vale
       type: check
       name: The Aurum Vale
       source: Dungeon - The Aurum Vale
       note: Defeat Miser's Mistress
-      duty: the_aurum_vale
     - id: dungeon_halatali_hard
       type: check
       name: Halatali (Hard)
       source: Dungeon - Halatali (Hard)
       note: Defeat Mumuepo the Beholden
-      duty: halatali_hard
   - id: skyfire_i
     name: Book of Skyfire I
     costs:
@@ -901,19 +851,16 @@ stages:
       name: The Tam-Tara Deepcroft
       source: Dungeon - The Tam-Tara Deepcroft
       note: Defeat Galvanth the Dominator
-      duty: the_tam_tara_deepcroft
     - id: dungeon_the_stone_vigil
       type: check
       name: The Stone Vigil
       source: Dungeon - The Stone Vigil
       note: Defeat Isgebind
-      duty: the_stone_vigil
     - id: dungeon_the_lost_city_of_amdapor
       type: check
       name: The Lost City of Amdapor
       source: Dungeon - The Lost City of Amdapor
       note: Defeat Diabolos
-      duty: the_lost_city_of_amdapor
   - id: skyfire_ii
     name: Book of Skyfire II
     costs:
@@ -1005,19 +952,16 @@ stages:
       name: Brayflox's Longstop
       source: Dungeon - Brayflox's Longstop
       note: Defeat Aiatar
-      duty: brayfloxs_longstop
     - id: dungeon_the_wanderers_palace
       type: check
       name: The Wanderer's Palace
       source: Dungeon - The Wanderer's Palace
       note: Defeat Tonberry King
-      duty: the_wanderers_palace
     - id: dungeon_copperbell_mines_hard
       type: check
       name: Copperbell Mines (Hard)
       source: Dungeon - Copperbell Mines (Hard)
       note: Defeat Ouranos
-      duty: copperbell_mines_hard
   - id: netherfire_i
     name: Book of Netherfire I
     costs:
@@ -1109,19 +1053,16 @@ stages:
       name: The Sunken Temple of Qarn
       source: Dungeon - The Sunken Temple of Qarn
       note: Defeat Adjudicator
-      duty: the_sunken_temple_of_qarn
     - id: dungeon_haukke_manor_hard
       type: check
       name: Haukke Manor (Hard)
       source: Dungeon - Haukke Manor (Hard)
       note: Defeat Halicarnassus
-      duty: haukke_manor_hard
     - id: dungeon_halatali_hard
       type: check
       name: Halatali (Hard)
       source: Dungeon - Halatali (Hard)
       note: Defeat Mumuepo the Beholden
-      duty: halatali_hard
   - id: skywind_ii
     name: Book of Skywind II
     costs:
@@ -1213,19 +1154,16 @@ stages:
       name: Haukke Manor
       source: Dungeon - Haukke Manor
       note: Defeat Lady Amandine
-      duty: haukke_manor
     - id: dungeon_copperbell_mines_hard
       type: check
       name: Copperbell Mines (Hard)
       source: Dungeon - Copperbell Mines (Hard)
       note: Defeat Ouranos
-      duty: copperbell_mines_hard
     - id: dungeon_brayfloxs_longstop_hard
       type: check
       name: Brayflox's Longstop (Hard)
       source: Dungeon - Brayflox's Longstop (Hard)
       note: Defeat Gobmachine G-VI
-      duty: brayfloxs_longstop_hard
   - id: skyearth_i
     name: Book of Skyearth I
     costs:
@@ -1317,19 +1255,16 @@ stages:
       name: Halatali
       source: Dungeon - Halatali
       note: Defeat Tangata
-      duty: halatali
     - id: dungeon_amdapor_keep
       type: check
       name: Amdapor Keep
       source: Dungeon - Amdapor Keep
       note: Defeat Anantaboga
-      duty: amdapor_keep
     - id: dungeon_pharos_sirius
       type: check
       name: Pharos Sirius
       source: Dungeon - Pharos Sirius
       note: Defeat Siren
-      duty: pharos_sirius
   requires: atma
 - id: novus
   name: Novus
@@ -1403,19 +1338,15 @@ stages:
     - id: horn_of_the_beast
       type: check
       name: Horn of the Beast (Dzemael Darkhold)
-      duty: dzemael_darkhold
     - id: gobmachine_bangplate
       type: check
       name: Gobmachine Bangplate (Brayflox's Longstop (Hard))
-      duty: brayfloxs_longstop_hard
     - id: narasimha_hide
       type: check
       name: Narasimha Hide (Halatali (Hard))
-      duty: halatali_hard
     - id: sickle_fang
       type: check
       name: Sickle Fang (Snowcloak)
-      duty: snowcloak
   - id: labor_of_love
     name: Labor of Love
     objectives:
@@ -1453,19 +1384,15 @@ stages:
     - id: vale_bubo
       type: check
       name: Vale Bubo (The Aurum Vale)
-      duty: the_aurum_vale
     - id: voidweave
       type: check
       name: Voidweave (Haukke Manor (Hard))
-      duty: haukke_manor_hard
     - id: amdapor_vellum
       type: check
       name: Amdapor Vellum (The Lost City of Amdapor)
-      duty: the_lost_city_of_amdapor
     - id: indigo_pearl
       type: check
       name: Indigo Pearl (Sastasha (Hard))
-      duty: sastasha_hard
   - id: a_treasured_mother
     name: A Treasured Mother
     objectives:
@@ -1504,19 +1431,15 @@ stages:
     - id: lost_treasure_of_amdapor
       type: check
       name: Lost Treasure of Amdapor (Amdapor Keep)
-      duty: amdapor_keep
     - id: lost_treasure_of_pharos_sirius
       type: check
       name: Lost Treasure of Pharos Sirius (Pharos Sirius)
-      duty: pharos_sirius
     - id: lost_treasure_of_tam_tara
       type: check
       name: Lost Treasure of Tam-Tara (The Tam-Tara Deepcroft (Hard))
-      duty: the_tam_tara_deepcroft_hard
     - id: lost_treasure_of_the_stone_vigil
       type: check
       name: Lost Treasure of the Stone Vigil (The Stone Vigil (Hard))
-      duty: the_stone_vigil_hard
   - id: method_in_his_malice
     name: Method in His Malice
     objectives:
@@ -1555,19 +1478,15 @@ stages:
     - id: tonberry_king_blood
       type: check
       name: Tonberry King Blood (The Wanderer's Palace)
-      duty: the_wanderers_palace
     - id: royal_gigant_blood
       type: check
       name: Royal Gigant Blood (Copperbell Mines (Hard))
-      duty: copperbell_mines_hard
     - id: kraken_blood
       type: check
       name: Kraken Blood (Hullbreaker Isle)
-      duty: hullbreaker_isle
     - id: vicegerent_blood
       type: check
       name: Vicegerent Blood (The Sunken Temple of Qarn (Hard))
-      duty: the_sunken_temple_of_qarn_hard
   requires: nexus
 - id: zeta
   name: Zeta

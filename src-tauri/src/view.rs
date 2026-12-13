@@ -348,7 +348,6 @@ mod tests {
                     attrs: HashMap::new(),
                 },
             ],
-            duties: HashMap::new(),
             items: vec![Item {
                 id: "widget".into(),
                 name: "Widget".into(),
@@ -368,7 +367,6 @@ mod tests {
                         kind: ObjectiveKind::Check,
                         name: "Do the thing".into(),
                         target: None,
-                        duty: None,
                         source: None,
                         note: None,
                         costs: vec![],
@@ -386,7 +384,6 @@ mod tests {
                         kind: ObjectiveKind::Counter,
                         name: "Count to 2".into(),
                         target: Some(2),
-                        duty: None,
                         source: None,
                         note: None,
                         costs: vec![Cost {

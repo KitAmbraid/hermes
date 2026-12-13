@@ -200,7 +200,6 @@ mod tests {
             kind,
             name: name.into(),
             target,
-            duty: None,
             source: None,
             note: None,
             costs: vec![],
@@ -236,7 +235,6 @@ mod tests {
                 skip_stages: vec![],
                 attrs: HashMap::new(),
             }],
-            duties: HashMap::new(),
             items: vec![],
             stages,
         }
