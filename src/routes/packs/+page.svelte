@@ -242,6 +242,9 @@
     color: var(--hm-on-accent);
     font-weight: 600;
   }
+  .btn.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--hm-accent) 85%, white);
+  }
   .notice {
     display: flex;
     align-items: center;
