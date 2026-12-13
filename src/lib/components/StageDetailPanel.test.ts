@@ -215,3 +215,89 @@ describe("StageDetailPanel counter checkbox", () => {
     expect(screen.getByRole("spinbutton", { name: "Priest" })).toHaveValue(3);
   });
 });
+
+describe("StageDetailPanel note", () => {
+  function setupNote(note = "", extra: Record<string, unknown> = {}) {
+    const onNoteChange = vi.fn();
+    const onClose = vi.fn();
+    const onChange = vi.fn();
+    render(StageDetailPanel, {
+      props: {
+        stageLabel: "Silver Pickaxe",
+        variantLabel: "",
+        objectives: [counter(1)],
+        note,
+        onNoteChange,
+        onChange,
+        onClose,
+        ...extra,
+      },
+    });
+    return { onNoteChange, onClose, onChange, box: screen.getByRole("textbox", { name: "Note" }) };
+  }
+
+  test("shows the note and reports edits on blur", async () => {
+    const { onNoteChange, box } = setupNote("chest 1");
+    expect(box).toHaveValue("chest 1");
+    await fireEvent.input(box, { target: { value: "chest 2" } });
+    await fireEvent.blur(box);
+    expect(onNoteChange).toHaveBeenCalledTimes(1);
+    expect(onNoteChange).toHaveBeenCalledWith("chest 2");
+  });
+
+  test("note_saves_on_close", async () => {
+    const { onNoteChange, onClose, box } = setupNote();
+    await fireEvent.input(box, { target: { value: "by the door" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onNoteChange).toHaveBeenCalledWith("by the door");
+    expect(onClose).toHaveBeenCalled();
+    expect(onNoteChange.mock.invocationCallOrder[0]).toBeLessThan(onClose.mock.invocationCallOrder[0]);
+  });
+
+  test("debounces while typing", async () => {
+    vi.useFakeTimers();
+    try {
+      const { onNoteChange, box } = setupNote();
+      await fireEvent.input(box, { target: { value: "c" } });
+      await fireEvent.input(box, { target: { value: "ch" } });
+      await fireEvent.input(box, { target: { value: "chest" } });
+      vi.advanceTimersByTime(499);
+      expect(onNoteChange).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(onNoteChange).toHaveBeenCalledTimes(1);
+      expect(onNoteChange).toHaveBeenCalledWith("chest");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("unchanged text is not saved again", async () => {
+    const { onNoteChange, box } = setupNote("chest 1");
+    await fireEvent.blur(box);
+    expect(onNoteChange).not.toHaveBeenCalled();
+  });
+
+  test("read-only disables steps but not the note", () => {
+    const { box } = setupNote("", { readOnly: true });
+    expect(screen.getByRole("checkbox", { name: "Complete Priest" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Increase Priest" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Decrease Priest" })).toBeDisabled();
+    expect(screen.getByRole("spinbutton")).toBeDisabled();
+    expect(box).not.toBeDisabled();
+  });
+
+  test("read-only disables mark all done", () => {
+    setupNote("", { readOnly: true, onCompleteAll: vi.fn(), progress: { done: 0, total: 1 } });
+    expect(screen.getByRole("button", { name: "Mark all done" })).toBeDisabled();
+  });
+
+  test("no note field without onNoteChange", () => {
+    setup(counter(0));
+    expect(screen.queryByRole("textbox", { name: "Note" })).not.toBeInTheDocument();
+  });
+
+  test("no variant shown when its label is empty", () => {
+    setupNote();
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^Silver Pickaxe$/);
+  });
+});

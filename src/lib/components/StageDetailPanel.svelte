@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy, untrack } from "svelte";
   import type { CostLine, Fraction, MaterialGroup, ObjectiveView } from "../types";
 
   let {
@@ -10,6 +11,9 @@
     onChange,
     onClose,
     onCompleteAll,
+    readOnly = false,
+    note = null,
+    onNoteChange,
   }: {
     stageLabel: string;
     variantLabel: string;
@@ -20,7 +24,52 @@
     onClose: () => void;
     /** Marks every step done. The button is shown only when this is given. */
     onCompleteAll?: () => void;
+    /** Steps can't be changed (a locked stage); the note still can. */
+    readOnly?: boolean;
+    note?: string | null;
+    /** Saves the note. The note field is shown only when this is given. */
+    onNoteChange?: (text: string) => void;
   } = $props();
+
+  const NOTE_DEBOUNCE_MS = 500;
+  let draft = $state(untrack(() => note ?? ""));
+  let lastSent = untrack(() => note ?? "");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The save callback from when the edit was made, so a pending edit
+  // never lands on a stage selected afterwards.
+  let saveTo: ((text: string) => void) | undefined;
+
+  // Take the server's note when it changes, unless an edit is waiting to be saved.
+  $effect(() => {
+    const incoming = note ?? "";
+    if (timer === undefined && incoming !== untrack(() => draft)) {
+      draft = incoming;
+      lastSent = incoming;
+    }
+  });
+
+  function noteInput(text: string) {
+    draft = text;
+    saveTo = onNoteChange;
+    clearTimeout(timer);
+    timer = setTimeout(flushNote, NOTE_DEBOUNCE_MS);
+  }
+
+  function flushNote() {
+    clearTimeout(timer);
+    timer = undefined;
+    if (saveTo && draft !== lastSent) {
+      lastSent = draft;
+      saveTo(draft);
+    }
+  }
+
+  function close() {
+    flushNote();
+    onClose();
+  }
+
+  onDestroy(flushNote);
 
   let complete = $derived(!progress || progress.done >= progress.total);
 
@@ -99,6 +148,7 @@
           class="box"
           type="checkbox"
           checked={objective.value >= 1}
+          disabled={readOnly}
           onchange={(e) => onChange(objective, e.currentTarget.checked ? 1 : 0)}
         />
         <span class="text">
@@ -120,6 +170,7 @@
           type="checkbox"
           aria-label="Complete {objective.label}"
           checked={objective.value >= target}
+          disabled={readOnly}
           onchange={(e) => onChange(objective, e.currentTarget.checked ? target : 0)}
         />
         <span class="text">
@@ -136,7 +187,7 @@
         <button
           type="button"
           aria-label="Decrease {objective.label}"
-          disabled={objective.value <= 0}
+          disabled={readOnly || objective.value <= 0}
           onclick={() => step(objective, -1)}
         >
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
@@ -149,13 +200,14 @@
           min="0"
           max={objective.target ?? undefined}
           value={objective.value}
+          disabled={readOnly}
           onchange={(e) => onChange(objective, Number(e.currentTarget.value))}
         />
         <span class="of">/ {objective.target}</span>
         <button
           type="button"
           aria-label="Increase {objective.label}"
-          disabled={objective.target != null && objective.value >= objective.target}
+          disabled={readOnly || (objective.target != null && objective.value >= objective.target)}
           onclick={() => step(objective, 1)}
         >
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
@@ -183,7 +235,9 @@
 <section class="stage-detail">
   <header>
     <div class="heading">
-      <h2>{stageLabel} <span class="sep">—</span> {variantLabel}</h2>
+      <h2>
+        {stageLabel}{#if variantLabel}<span class="sep"> — </span>{variantLabel}{/if}
+      </h2>
       {#if progress && progress.total > 0}
         <div class="progress">
           <div class="track" aria-hidden="true"><span style:width="{percent}%"></span></div>
@@ -193,14 +247,14 @@
     </div>
     <div class="actions">
       {#if onCompleteAll}
-        <button type="button" disabled={complete} onclick={onCompleteAll}>
+        <button type="button" disabled={complete || readOnly} onclick={onCompleteAll}>
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
             ><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
           >
           Mark all done
         </button>
       {/if}
-      <button type="button" onclick={onClose}>
+      <button type="button" onclick={close}>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
           ><path d="M6 6l12 12M18 6L6 18" /></svg
         >
@@ -208,6 +262,18 @@
       </button>
     </div>
   </header>
+  {#if onNoteChange}
+    <label class="note-field">
+      <span class="note-label">Note</span>
+      <textarea
+        rows="2"
+        placeholder="Where the materials are, what's left to do…"
+        value={draft}
+        oninput={(e) => noteInput(e.currentTarget.value)}
+        onblur={flushNote}
+      ></textarea>
+    </label>
+  {/if}
   {#each sections as section (section.id ?? "")}
     {#if section.id}
       <section class="group" aria-label={section.label ?? section.id}>
@@ -254,6 +320,32 @@
 </section>
 
 <style>
+  .note-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .note-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--hm-text-muted);
+  }
+  .note-field textarea {
+    font: inherit;
+    color: var(--hm-text);
+    background: var(--hm-bg);
+    border: 1px solid var(--hm-line);
+    border-radius: var(--hm-radius);
+    padding: 8px 10px;
+    resize: vertical;
+    min-height: 2.6em;
+  }
+  .note-field textarea:focus {
+    outline: none;
+    border-color: var(--hm-accent);
+  }
   .stage-detail {
     background: var(--hm-surface);
     border: 1px solid var(--hm-line);
