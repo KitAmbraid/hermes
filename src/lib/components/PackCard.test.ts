@@ -32,6 +32,11 @@ describe("PackCard", () => {
     expect(screen.getByRole("link", { name: "Used by 2 trackers" })).toHaveAttribute("href", "/");
   });
 
+  test("a pack without variants shows its stage count only", () => {
+    setup({ variantCount: 0 });
+    expect(screen.getByText("8 stages")).toBeInTheDocument();
+  });
+
   test("hides Used by when no tracker uses the pack", () => {
     setup({ trackerCount: 0 });
     expect(screen.queryByText(/Used by/)).not.toBeInTheDocument();

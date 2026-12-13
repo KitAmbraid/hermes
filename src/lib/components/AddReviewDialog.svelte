@@ -49,10 +49,12 @@
     <dd class="code">{pack.id}</dd>
     <dt>Stages</dt>
     <dd>{pack.stageNames.join(", ")}</dd>
-    <dt>Variants</dt>
-    <dd class="chips">
-      {#each pack.variantIds as v (v)}<span class="chip">{v}</span>{/each}
-    </dd>
+    {#if pack.variantIds.length > 0}
+      <dt>Variants</dt>
+      <dd class="chips">
+        {#each pack.variantIds as v (v)}<span class="chip">{v}</span>{/each}
+      </dd>
+    {/if}
   </dl>
 
   <ul class="checks">

@@ -6,6 +6,7 @@
   import { header } from "$lib/header.svelte";
   import { createTrackerStore } from "$lib/trackerStore.svelte";
   import TrackerGrid from "$lib/components/TrackerGrid.svelte";
+  import KanbanBoard from "$lib/components/KanbanBoard.svelte";
   import StageDetailPanel from "$lib/components/StageDetailPanel.svelte";
   import type { ObjectiveView } from "$lib/types";
 
@@ -42,6 +43,16 @@
 
   function onCellClick(stageId: string, variantId: string) {
     selected = { stageId, variantId };
+  }
+
+  // A kanban tracker has one internal variant; a card stands for that cell.
+  function onCardClick(stageId: string) {
+    const variantId = store.view?.stages.find((s) => s.id === stageId)?.perVariant[0]?.variantId;
+    if (variantId) selected = { stageId, variantId };
+  }
+
+  function onNoteChange(stageId: string) {
+    return (text: string) => store.setNote(stageId, text);
   }
 
   function closePanel() {
@@ -83,21 +94,41 @@
     </div>
   {/if}
 
-  {#if store.view}
+  {#if store.view?.packType === "kanban"}
+    <KanbanBoard view={store.view} selectedStageId={selected?.stageId ?? null} {onCardClick} />
+  {:else if store.view}
     <TrackerGrid view={store.view} {onCellClick} onReorder={store.reorder} {selected} />
   {/if}
 
-  {#if activeStage && activeCell && selected}
-    <StageDetailPanel
-      stageLabel={activeStage.label}
-      variantLabel={selected.variantId}
-      objectives={activeCell.objectives}
-      materials={activeStage.materials}
-      progress={activeCell.progress}
-      {onChange}
-      {onCompleteAll}
-      onClose={closePanel}
-    />
+  {#if activeStage && activeCell && selected && store.view}
+    {#if store.view.packType === "kanban"}
+      {#key activeStage.id}
+        <StageDetailPanel
+          stageLabel={activeStage.label}
+          variantLabel=""
+          objectives={activeCell.objectives}
+          materials={activeStage.materials}
+          progress={activeCell.progress}
+          readOnly={activeCell.locked}
+          note={store.view.notes[activeStage.id] ?? ""}
+          onNoteChange={onNoteChange(activeStage.id)}
+          {onChange}
+          {onCompleteAll}
+          onClose={closePanel}
+        />
+      {/key}
+    {:else}
+      <StageDetailPanel
+        stageLabel={activeStage.label}
+        variantLabel={selected.variantId}
+        objectives={activeCell.objectives}
+        materials={activeStage.materials}
+        progress={activeCell.progress}
+        {onChange}
+        {onCompleteAll}
+        onClose={closePanel}
+      />
+    {/if}
   {/if}
 </main>
 

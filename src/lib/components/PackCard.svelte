@@ -31,7 +31,7 @@
     </div>
     <div class="meta">
       <span>{entry.game}</span>
-      <span>{entry.variantCount} variants · {entry.stageCount} stages</span>
+      <span>{entry.variantCount > 0 ? `${entry.variantCount} variants · ` : ""}{entry.stageCount} stages</span>
       <span class="mono">{entry.id} · {entry.fileName}</span>
     </div>
   </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackerMeta } from "$lib/trackerMeta";
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { deleteTracker, listPackEntries, listPacks, listTrackers } from "$lib/api";
@@ -61,7 +62,7 @@
           >
             <span class="name">{tracker.name}</span>
             <span class="meta">
-              <span>{tracker.variantCount} variants · {tracker.percentDone ?? 0}% done</span>
+              <span>{trackerMeta(tracker)}</span>
               <span class="pack-id">{tracker.packId}</span>
             </span>
           </button>
@@ -73,7 +74,7 @@
           <a class="row" href={`/tracker/${tracker.id}`}>
             <span class="name">{tracker.name}</span>
             <span class="meta">
-              <span>{tracker.variantCount} variants · {tracker.percentDone ?? 0}% done</span>
+              <span>{trackerMeta(tracker)}</span>
             </span>
           </a>
         {/if}

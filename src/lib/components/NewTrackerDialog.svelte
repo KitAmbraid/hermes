@@ -12,6 +12,10 @@
 
   let packsLoaded = $state(false);
 
+  // A kanban pack has no variants to pick; its tracker gets the pack's one internal variant.
+  let isKanban = $derived(packs.find((p) => p.id === selectedPackId)?.packType === "kanban");
+  let canCreate = $derived(!!selectedPackId && (isKanban || selectedVariantIds.length > 0));
+
   // One group per game, in the order games first appear in the list.
   let groups = $derived.by(() => {
     const byGame = new Map<string, PackSummary[]>();
@@ -41,7 +45,7 @@
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
-    const trackerId = await createTracker(selectedPackId, name, selectedVariantIds);
+    const trackerId = await createTracker(selectedPackId, name, isKanban ? [] : selectedVariantIds);
     onCreated(trackerId);
   }
 </script>
@@ -67,7 +71,7 @@
   {#if packsLoaded && packs.length === 0}
     <p class="empty">No packs yet. Add one on the <a href="/packs">Packs page</a>.</p>
   {/if}
-  {#if variants.length > 0}
+  {#if !isKanban && variants.length > 0}
     <fieldset>
       <legend>Variants</legend>
       {#each variants as variant (variant.id)}
@@ -82,7 +86,7 @@
       {/each}
     </fieldset>
   {/if}
-  <button type="submit" disabled={!selectedPackId || selectedVariantIds.length === 0}>
+  <button type="submit" disabled={!canCreate}>
     Create tracker
   </button>
 </form>
