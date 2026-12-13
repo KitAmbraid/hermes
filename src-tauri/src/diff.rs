@@ -154,7 +154,7 @@ pub fn diff_packs(old: &Pack, new: &Pack) -> PackDiff {
         .iter()
         .filter(|n| {
             old.stages.iter().find(|o| o.id == n.id).is_some_and(|o| {
-                o.requires != n.requires
+                sorted(&o.requires) != sorted(&n.requires)
                     || o.ordered != n.ordered
                     || skipping_changed(old, new, &n.id)
             })
@@ -187,6 +187,12 @@ pub fn diff_packs(old: &Pack, new: &Pack) -> PackDiff {
     };
     diff.cosmetic_changed = !diff.affects_progress() && old != new;
     diff
+}
+
+fn sorted(ids: &[String]) -> Vec<&str> {
+    let mut v: Vec<&str> = ids.iter().map(String::as_str).collect();
+    v.sort_unstable();
+    v
 }
 
 #[cfg(test)]
@@ -332,6 +338,19 @@ mod tests {
             vec![step_ref("Stage s1", Some("Group g1"), "A")]
         );
         assert!(d.steps_changed.is_empty());
+    }
+
+    #[test]
+    fn requires_order_change_is_not_a_locking_change() {
+        let mut old = pack(vec![
+            stage("a", vec![]),
+            stage("b", vec![]),
+            stage("c", vec![]),
+        ]);
+        old.stages[2].requires = vec!["a".into(), "b".into()];
+        let mut new = old.clone();
+        new.stages[2].requires = vec!["b".into(), "a".into()];
+        assert!(diff_packs(&old, &new).locking_changed.is_empty());
     }
 
     #[test]

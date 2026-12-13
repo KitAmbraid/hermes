@@ -1,8 +1,13 @@
-use crate::pack::{Cost, Objective, ObjectiveKind, Pack, Stage, Variant, resolve_template};
+use crate::pack::{
+    Cost, Objective, ObjectiveKind, Pack, PackType, Stage, Variant, resolve_template,
+};
 use serde::Serialize;
 use std::collections::HashMap;
 
 pub type ProgressMap = HashMap<(String, String, String, String), i64>;
+
+/// A tracker's free-text notes, by stage id.
+pub type Notes = HashMap<String, String>;
 
 #[derive(Debug, Serialize, Clone)]
 pub struct Fraction {
@@ -45,8 +50,13 @@ pub struct ObjectiveView {
 #[serde(rename_all = "camelCase")]
 pub struct VariantStageProgress {
     pub variant_id: String,
-    /// Locked until this variant has completed the stage's `requires` stage.
+    /// Locked until this variant has completed every stage in `requires`.
     pub locked: bool,
+    /// Names of the required stages this variant hasn't completed, in
+    /// `requires` order. Empty when unlocked.
+    pub missing: Vec<String>,
+    /// Some objective has a value above zero.
+    pub started: bool,
     /// The variant skips this stage: no objectives, `0/0`, never locked.
     pub skipped: bool,
     pub progress: Fraction,
@@ -76,8 +86,11 @@ pub struct VariantSummary {
 pub struct TrackerView {
     pub id: String,
     pub pack_id: String,
+    pub pack_type: PackType,
     pub variants: Vec<VariantSummary>,
     pub stages: Vec<StageView>,
+    /// Notes for stages in the pack; notes for stages it no longer has are left out.
+    pub notes: Notes,
 }
 
 fn is_complete(objective: &ObjectiveView) -> bool {
@@ -202,7 +215,13 @@ pub fn build_tracker_view(
     pack: &Pack,
     variant_ids: &[String],
     progress: &ProgressMap,
+    notes: &Notes,
 ) -> TrackerView {
+    let stage_name: HashMap<&str, &str> = pack
+        .stages
+        .iter()
+        .map(|s| (s.id.as_str(), s.name.as_str()))
+        .collect();
     let variant_by_id: HashMap<&str, &Variant> =
         pack.variants.iter().map(|v| (v.id.as_str(), v)).collect();
 
@@ -227,10 +246,18 @@ pub fn build_tracker_view(
                 .filter_map(|variant_id| {
                     let variant = variant_by_id.get(variant_id.as_str())?;
                     let done_stages = completed.entry(variant.id.as_str()).or_default();
-                    let locked = stage
+                    let missing: Vec<String> = stage
                         .requires
                         .iter()
-                        .any(|req| !done_stages.contains(&req.as_str()));
+                        .filter(|req| !done_stages.contains(&req.as_str()))
+                        .map(|req| {
+                            stage_name
+                                .get(req.as_str())
+                                .unwrap_or(&req.as_str())
+                                .to_string()
+                        })
+                        .collect();
+                    let locked = !missing.is_empty();
                     // A skipped stage counts as done once its own requirement
                     // is, so the chain behaves as if the stage weren't there.
                     if variant.skips(&stage.id) {
@@ -240,6 +267,8 @@ pub fn build_tracker_view(
                         return Some(VariantStageProgress {
                             variant_id: variant_id.clone(),
                             locked: false,
+                            missing: vec![],
+                            started: false,
                             skipped: true,
                             progress: Fraction { done: 0, total: 0 },
                             objectives: vec![],
@@ -251,9 +280,12 @@ pub fn build_tracker_view(
                     if !locked && done == total {
                         done_stages.push(stage.id.as_str());
                     }
+                    let started = objectives.iter().any(|o| o.value > 0);
                     Some(VariantStageProgress {
                         variant_id: variant_id.clone(),
                         locked,
+                        missing,
+                        started,
                         skipped: false,
                         progress: Fraction { done, total },
                         objectives,
@@ -281,8 +313,14 @@ pub fn build_tracker_view(
     TrackerView {
         id: tracker_id.to_string(),
         pack_id: pack.pack.clone(),
+        pack_type: pack.pack_type,
         variants,
         stages,
+        notes: notes
+            .iter()
+            .filter(|(id, _)| stage_name.contains_key(id.as_str()))
+            .map(|(id, text)| (id.clone(), text.clone()))
+            .collect(),
     }
 }
 
@@ -380,7 +418,7 @@ mod tests {
         let variant_ids = vec!["PLD".to_string(), "WAR".to_string()];
         let empty = HashMap::new();
 
-        let view = build_tracker_view("t1", &pack, &variant_ids, &empty);
+        let view = build_tracker_view("t1", &pack, &variant_ids, &empty, &Notes::new());
         assert!(!view.stages[0].locked);
         assert!(view.stages[1].locked);
 
@@ -404,7 +442,7 @@ mod tests {
             1,
         );
 
-        let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
+        let view = build_tracker_view("t1", &pack, &variant_ids, &progress, &Notes::new());
         assert!(!view.stages[1].locked);
     }
 
@@ -423,7 +461,7 @@ mod tests {
             1,
         );
 
-        let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
+        let view = build_tracker_view("t1", &pack, &variant_ids, &progress, &Notes::new());
         let stage_b = &view.stages[1];
         let pld = stage_b
             .per_variant
@@ -478,7 +516,7 @@ mod tests {
     fn skipped_cell_is_empty_and_unlocks_the_next() {
         let mut pack = two_stage_pack();
         pack.variants[1].skip_stages = vec!["stage_a".into()];
-        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new(), &Notes::new());
 
         let war_a = cell(&view, "stage_a", "WAR");
         assert!(war_a.skipped);
@@ -496,13 +534,13 @@ mod tests {
         pack.variants[1].skip_stages = vec!["stage_a".into()];
         let progress = HashMap::from([done("WAR", "stage_a", "obj_a")]);
 
-        let view = build_tracker_view("t1", &pack, &both(), &progress);
+        let view = build_tracker_view("t1", &pack, &both(), &progress, &Notes::new());
         let war_a = cell(&view, "stage_a", "WAR");
         assert!(war_a.skipped);
         assert_eq!((war_a.progress.done, war_a.progress.total), (0, 0));
 
         pack.variants[1].skip_stages.clear();
-        let view = build_tracker_view("t1", &pack, &both(), &progress);
+        let view = build_tracker_view("t1", &pack, &both(), &progress, &Notes::new());
         let war_a = cell(&view, "stage_a", "WAR");
         assert!(!war_a.skipped);
         assert_eq!((war_a.progress.done, war_a.progress.total), (1, 1));
@@ -512,7 +550,7 @@ mod tests {
     fn chain_of_skipped_stages_unlocks_the_next() {
         let mut pack = three_stage_pack();
         pack.variants[1].skip_stages = vec!["stage_a".into(), "stage_b".into()];
-        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new(), &Notes::new());
         assert!(!cell(&view, "stage_c", "WAR").locked);
     }
 
@@ -521,11 +559,11 @@ mod tests {
         let mut pack = three_stage_pack();
         pack.variants[1].skip_stages = vec!["stage_b".into()];
 
-        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new(), &Notes::new());
         assert!(cell(&view, "stage_c", "WAR").locked);
 
         let progress = HashMap::from([done("WAR", "stage_a", "obj_a")]);
-        let view = build_tracker_view("t1", &pack, &both(), &progress);
+        let view = build_tracker_view("t1", &pack, &both(), &progress, &Notes::new());
         assert!(!cell(&view, "stage_c", "WAR").locked);
     }
 
@@ -533,7 +571,7 @@ mod tests {
     fn row_locked_ignores_skipped_variants() {
         let mut pack = two_stage_pack();
         pack.variants[1].skip_stages = vec!["stage_b".into()];
-        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new(), &Notes::new());
         assert!(cell(&view, "stage_b", "PLD").locked);
         assert!(cell(&view, "stage_b", "WAR").skipped);
         assert!(view.stages[1].locked);
@@ -543,11 +581,11 @@ mod tests {
     fn stage_skipped_by_every_variant_is_hidden() {
         let mut pack = two_stage_pack();
         pack.variants[1].skip_stages = vec!["stage_a".into()];
-        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new(), &Notes::new());
         assert_eq!(view.stages.len(), 2);
 
         pack.variants[0].skip_stages = vec!["stage_a".into()];
-        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new(), &Notes::new());
         assert_eq!(view.stages.len(), 1);
         assert_eq!(view.stages[0].id, "stage_b");
         assert!(!view.stages[0].locked);
@@ -559,7 +597,7 @@ mod tests {
     fn skipped_cells_add_nothing_to_overall_progress() {
         let mut pack = two_stage_pack();
         pack.variants[1].skip_stages = vec!["stage_a".into()];
-        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new(), &Notes::new());
         let overall = overall_progress(&view);
         assert_eq!((overall.done, overall.total), (0, 3));
     }
@@ -579,7 +617,7 @@ mod tests {
             1,
         );
 
-        let view = build_tracker_view("t1", &pack, &variant_ids, &progress);
+        let view = build_tracker_view("t1", &pack, &variant_ids, &progress, &Notes::new());
         let stage_b = &view.stages[1];
 
         let pld = stage_b
@@ -603,7 +641,7 @@ mod tests {
     fn cost_lines_show_currency_and_qty() {
         let pack = two_stage_pack();
         let variant_ids = vec!["PLD".to_string()];
-        let view = build_tracker_view("t1", &pack, &variant_ids, &HashMap::new());
+        let view = build_tracker_view("t1", &pack, &variant_ids, &HashMap::new(), &Notes::new());
 
         let objective_cost = &view.stages[1].per_variant[0].objectives[0].costs[0];
         assert_eq!(
@@ -633,7 +671,7 @@ mod tests {
         pack.stages[0].objectives[0].source = Some("{quests.c1.source}".into());
         pack.stages[0].objectives[0].note = Some("{quests.c1.note}".into());
         let ids = vec!["PLD".to_string(), "WAR".to_string()];
-        let view = build_tracker_view("t1", &pack, &ids, &HashMap::new());
+        let view = build_tracker_view("t1", &pack, &ids, &HashMap::new(), &Notes::new());
 
         let pld = &view.stages[0].per_variant[0].objectives[0];
         assert_eq!(pld.source.as_deref(), Some("Ul'dah - Mylla"));
@@ -660,7 +698,7 @@ mod tests {
             ),
             5,
         );
-        let view = build_tracker_view("t1", &pack, &ids, &progress);
+        let view = build_tracker_view("t1", &pack, &ids, &progress, &Notes::new());
         let cell = &view.stages[1].per_variant[0];
         assert_eq!(cell.objectives[0].value, 2);
         assert_eq!(cell.progress.done, 1);
@@ -680,7 +718,7 @@ mod tests {
             ),
             3,
         );
-        let view = build_tracker_view("t1", &pack, &ids, &progress);
+        let view = build_tracker_view("t1", &pack, &ids, &progress, &Notes::new());
         assert_eq!(view.stages[0].per_variant[0].objectives[0].value, 1);
     }
 
@@ -698,9 +736,95 @@ mod tests {
             ),
             1,
         );
-        let view = build_tracker_view("t1", &pack, &ids, &progress);
+        let view = build_tracker_view("t1", &pack, &ids, &progress, &Notes::new());
         let overall = overall_progress(&view);
         assert_eq!(overall.done, 1);
         assert_eq!(overall.total, 4);
+    }
+
+    /// `two_stage_pack` plus `stage_c`, which requires both `stage_a` and `stage_b`.
+    fn joined_pack() -> Pack {
+        let mut pack = three_stage_pack();
+        pack.stages[2].requires = vec!["stage_a".into(), "stage_b".into()];
+        pack
+    }
+
+    #[test]
+    fn stage_with_two_requirements_waits_for_both() {
+        let mut pack = joined_pack();
+        // stage_b needs nothing, so only the join is tested.
+        pack.stages[1].requires = vec![];
+        let ids = vec!["PLD".to_string()];
+        let only_a = HashMap::from([done("PLD", "stage_a", "obj_a")]);
+        let view = build_tracker_view("t1", &pack, &ids, &only_a, &Notes::new());
+        let c = cell(&view, "stage_c", "PLD");
+        assert!(c.locked);
+        assert_eq!(c.missing, vec!["Stage B".to_string()]);
+
+        let both_done = HashMap::from([
+            done("PLD", "stage_a", "obj_a"),
+            (
+                ("PLD".into(), "stage_b".into(), "".into(), "obj_b".into()),
+                2,
+            ),
+        ]);
+        let view = build_tracker_view("t1", &pack, &ids, &both_done, &Notes::new());
+        let c = cell(&view, "stage_c", "PLD");
+        assert!(!c.locked);
+        assert!(c.missing.is_empty());
+    }
+
+    #[test]
+    fn locks_cascade_through_finished_stages() {
+        let pack = three_stage_pack();
+        let ids = vec!["PLD".to_string()];
+        // stage_b's counter is full, but stage_a isn't done, so b is locked.
+        let progress = HashMap::from([(
+            ("PLD".into(), "stage_b".into(), "".into(), "obj_b".into()),
+            2,
+        )]);
+        let view = build_tracker_view("t1", &pack, &ids, &progress, &Notes::new());
+        assert!(cell(&view, "stage_b", "PLD").locked);
+        let c = cell(&view, "stage_c", "PLD");
+        assert!(c.locked);
+        assert_eq!(c.missing, vec!["Stage B".to_string()]);
+    }
+
+    #[test]
+    fn started_is_true_for_any_value_above_zero() {
+        let mut pack = two_stage_pack();
+        pack.stages[1].requires = vec![];
+        let ids = vec!["PLD".to_string()];
+        let view = build_tracker_view("t1", &pack, &ids, &HashMap::new(), &Notes::new());
+        assert!(!cell(&view, "stage_a", "PLD").started);
+        assert!(!cell(&view, "stage_b", "PLD").started);
+
+        let progress = HashMap::from([
+            done("PLD", "stage_a", "obj_a"),
+            (
+                ("PLD".into(), "stage_b".into(), "".into(), "obj_b".into()),
+                1,
+            ),
+        ]);
+        let view = build_tracker_view("t1", &pack, &ids, &progress, &Notes::new());
+        assert!(cell(&view, "stage_a", "PLD").started);
+        let b = cell(&view, "stage_b", "PLD");
+        assert!(b.started);
+        assert_eq!(b.progress.done, 0);
+    }
+
+    #[test]
+    fn view_carries_pack_type_and_known_notes() {
+        let pack = two_stage_pack();
+        let notes = Notes::from([
+            ("stage_a".to_string(), "chest 2".to_string()),
+            ("gone".to_string(), "x".to_string()),
+        ]);
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new(), &notes);
+        assert_eq!(view.pack_type, PackType::Variants);
+        assert_eq!(
+            view.notes,
+            Notes::from([("stage_a".to_string(), "chest 2".to_string())])
+        );
     }
 }

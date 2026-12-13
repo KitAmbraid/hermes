@@ -125,7 +125,8 @@ fn summarize(
     let (variant_count, percent_done) = match pack {
         None => (variant_ids.len(), None),
         Some(pack) => {
-            let view = view::build_tracker_view(&row.id, pack, variant_ids, progress);
+            let view =
+                view::build_tracker_view(&row.id, pack, variant_ids, progress, &view::Notes::new());
             let overall = view::overall_progress(&view);
             let percent = if overall.total == 0 {
                 0
@@ -194,6 +195,7 @@ pub async fn get_tracker_view(
         &pack,
         &variant_ids,
         &progress,
+        &view::Notes::new(),
     ))
 }
 
@@ -257,6 +259,7 @@ pub async fn set_objective(
         &pack,
         &variant_ids,
         &progress,
+        &view::Notes::new(),
     ))
 }
 
@@ -293,7 +296,7 @@ fn plan_completion(
         return Err(format!("{variant_id} skips stage {stage_id}"));
     }
     // The view owns the unlock rules, so ask it rather than repeat them.
-    let view = view::build_tracker_view("", pack, variant_ids, progress);
+    let view = view::build_tracker_view("", pack, variant_ids, progress, &view::Notes::new());
     let locked = view
         .stages
         .iter()
@@ -347,6 +350,7 @@ pub async fn complete_stage(
         &pack,
         &variant_ids,
         &progress,
+        &view::Notes::new(),
     ))
 }
 
@@ -376,6 +380,7 @@ pub async fn reorder_variants(
         &pack,
         &variant_ids,
         &progress,
+        &view::Notes::new(),
     ))
 }
 
