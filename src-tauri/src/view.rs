@@ -335,7 +335,7 @@ mod tests {
             name: "Test".into(),
             game: "Test".into(),
             source: None,
-            slot_rule: SlotRule::OneVariantPerStage,
+            slot_rule: SlotRule::Variants,
             variants: vec![
                 Variant {
                     id: "PLD".into(),

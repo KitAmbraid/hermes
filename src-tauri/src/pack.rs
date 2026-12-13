@@ -22,7 +22,7 @@ pub struct Pack {
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum SlotRule {
-    OneVariantPerStage,
+    Variants,
 }
 
 #[derive(Debug, Deserialize, Clone, PartialEq)]

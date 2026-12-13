@@ -411,7 +411,7 @@ fn shape_problem(err: &marked_yaml::FromNodeError) -> Problem {
 }
 
 const NAME_GAME_HINT: &str = "Packs now need a display name and the game it's for, e.g. name: Zodiac Weapons and game: Final Fantasy XIV.";
-const SLOT_RULES: &[&str] = &["one_variant_per_stage"];
+const SLOT_RULES: &[&str] = &["variants"];
 const STEP_TYPES: &[&str] = &["check", "counter", "gauge"];
 
 /// The text between `prefix` and the next backtick, e.g. the name in "missing field `x`".
@@ -440,7 +440,7 @@ mod tests {
     }
 
     fn minimal() -> String {
-        "pack: mini\nversion: 1\nname: Mini\ngame: Test Game\nslot_rule: one_variant_per_stage\nvariants:\n- id: A\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n".to_string()
+        "pack: mini\nversion: 1\nname: Mini\ngame: Test Game\nslot_rule: variants\nvariants:\n- id: A\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n".to_string()
     }
 
     fn line_of(text: &str, needle: &str) -> usize {
@@ -460,7 +460,7 @@ mod tests {
     fn zodiac_details_survive_parsing() {
         let pack = parse_pack(&zodiac_text()).unwrap();
         assert_eq!(pack.pack, "ffxiv-zodiac");
-        assert_eq!(pack.slot_rule, SlotRule::OneVariantPerStage);
+        assert_eq!(pack.slot_rule, SlotRule::Variants);
         assert_eq!(pack.stages[0].id, "relic");
         assert!(pack.stages[0].requires.is_none());
 
@@ -523,16 +523,27 @@ mod tests {
 
     #[test]
     fn unknown_slot_rule_explains_itself() {
-        let p = &parse_pack(&minimal().replace("one_variant_per_stage", "per_character"))
+        let p = &parse_pack(&minimal().replace("slot_rule: variants", "slot_rule: per_character"))
             .unwrap_err()[0];
         assert_eq!(p.message, r#"Unknown slot rule "per_character""#);
         assert_eq!(
             p.hint.as_deref(),
-            Some(
-                "This version of Hermes only knows one_variant_per_stage. The pack may need a newer Hermes."
-            )
+            Some("This version of Hermes only knows variants. The pack may need a newer Hermes.")
         );
         assert_eq!((p.line, p.path.as_str()), (5, "slot_rule"));
+    }
+
+    #[test]
+    fn old_slot_rule_name_is_rejected() {
+        let problems = parse_pack(
+            &minimal().replace("slot_rule: variants", "slot_rule: one_variant_per_stage"),
+        )
+        .unwrap_err();
+        assert_eq!(problems.len(), 1);
+        assert_eq!(
+            (problems[0].line, problems[0].path.as_str()),
+            (5, "slot_rule")
+        );
     }
 
     #[test]
@@ -633,7 +644,7 @@ mod tests {
             "\u{feff}{}",
             minimal()
                 .replace('\n', "\r\n")
-                .replace("one_variant_per_stage", "nope")
+                .replace("slot_rule: variants", "slot_rule: nope")
         );
         let p = &parse_pack(&text).unwrap_err()[0];
         assert_eq!(p.line, 5);
@@ -916,7 +927,7 @@ mod tests {
 
     #[test]
     fn no_variants_or_stages() {
-        let text = "pack: mini\nversion: 1\nname: Mini\ngame: G\nslot_rule: one_variant_per_stage\nvariants: []\nstages: []\n";
+        let text = "pack: mini\nversion: 1\nname: Mini\ngame: G\nslot_rule: variants\nvariants: []\nstages: []\n";
         let problems = parse_pack(text).unwrap_err();
         assert_eq!(problems.len(), 2);
         assert_problem(

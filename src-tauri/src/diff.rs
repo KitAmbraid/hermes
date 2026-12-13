@@ -230,7 +230,7 @@ mod tests {
             name: "P".into(),
             game: "G".into(),
             source: None,
-            slot_rule: SlotRule::OneVariantPerStage,
+            slot_rule: SlotRule::Variants,
             variants: vec![Variant {
                 id: "v1".into(),
                 skip_stages: vec![],
