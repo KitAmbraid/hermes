@@ -217,6 +217,14 @@ pub async fn set_objective(
         .iter()
         .find(|s| s.id == stage_id)
         .ok_or_else(|| "stage not found".to_string())?;
+    if pack
+        .variants
+        .iter()
+        .find(|v| v.id == variant_id)
+        .is_some_and(|v| v.skips(&stage_id))
+    {
+        return Err(format!("{variant_id} skips stage {stage_id}"));
+    }
     let objective = find_objective(stage, group_id.as_deref(), &objective_id)
         .ok_or_else(|| "objective not found".to_string())?;
 

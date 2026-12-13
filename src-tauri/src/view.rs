@@ -50,6 +50,8 @@ pub struct VariantStageProgress {
     pub variant_id: String,
     /// Locked until this variant has completed the stage's `requires` stage.
     pub locked: bool,
+    /// The variant skips this stage: no objectives, `0/0`, never locked.
+    pub skipped: bool,
     pub progress: Fraction,
     pub objectives: Vec<ObjectiveView>,
 }
@@ -59,7 +61,7 @@ pub struct VariantStageProgress {
 pub struct StageView {
     pub id: String,
     pub label: String,
-    /// True when the stage is locked for every variant.
+    /// True when the stage is locked for every variant that doesn't skip it.
     pub locked: bool,
     pub per_variant: Vec<VariantStageProgress>,
     pub materials: Vec<MaterialGroup>,
@@ -240,7 +242,7 @@ pub fn build_tracker_view(
     let stages = pack
         .stages
         .iter()
-        .map(|stage| {
+        .filter_map(|stage| {
             let per_variant: Vec<VariantStageProgress> = variant_ids
                 .iter()
                 .filter_map(|variant_id| {
@@ -251,6 +253,20 @@ pub fn build_tracker_view(
                         .as_deref()
                         .map(|req| !done_stages.contains(&req))
                         .unwrap_or(false);
+                    // A skipped stage counts as done once its own requirement
+                    // is, so the chain behaves as if the stage weren't there.
+                    if variant.skips(&stage.id) {
+                        if !locked {
+                            done_stages.push(stage.id.as_str());
+                        }
+                        return Some(VariantStageProgress {
+                            variant_id: variant_id.clone(),
+                            locked: false,
+                            skipped: true,
+                            progress: Fraction { done: 0, total: 0 },
+                            objectives: vec![],
+                        });
+                    }
                     let objectives =
                         flatten_objectives(stage, &items, variant, variant_id, progress);
                     let done = objectives.iter().filter(|o| is_complete(o)).count() as u32;
@@ -261,21 +277,27 @@ pub fn build_tracker_view(
                     Some(VariantStageProgress {
                         variant_id: variant_id.clone(),
                         locked,
+                        skipped: false,
                         progress: Fraction { done, total },
                         objectives,
                     })
                 })
                 .collect();
 
-            let locked = !per_variant.is_empty() && per_variant.iter().all(|p| p.locked);
+            // Hidden when every selected variant skips it.
+            if !per_variant.is_empty() && per_variant.iter().all(|p| p.skipped) {
+                return None;
+            }
+            let mut playing = per_variant.iter().filter(|p| !p.skipped).peekable();
+            let locked = playing.peek().is_some() && playing.all(|p| p.locked);
 
-            StageView {
+            Some(StageView {
                 id: stage.id.clone(),
                 label: stage.name.clone(),
                 locked,
                 per_variant,
                 materials: build_materials(stage, &items),
-            }
+            })
         })
         .collect();
 
@@ -460,6 +482,127 @@ mod tests {
             !stage_b.locked,
             "stage row is only locked when every variant is"
         );
+    }
+
+    fn both() -> Vec<String> {
+        vec!["PLD".to_string(), "WAR".to_string()]
+    }
+
+    fn done(variant: &str, stage: &str, obj: &str) -> ((String, String, String, String), i64) {
+        ((variant.into(), stage.into(), "".into(), obj.into()), 1)
+    }
+
+    fn cell<'a>(view: &'a TrackerView, stage: &str, variant: &str) -> &'a VariantStageProgress {
+        view.stages
+            .iter()
+            .find(|s| s.id == stage)
+            .unwrap()
+            .per_variant
+            .iter()
+            .find(|p| p.variant_id == variant)
+            .unwrap()
+    }
+
+    /// `two_stage_pack` plus `stage_c`, which requires `stage_b`.
+    fn three_stage_pack() -> Pack {
+        let mut pack = two_stage_pack();
+        let mut c = pack.stages[0].clone();
+        c.id = "stage_c".into();
+        c.name = "Stage C".into();
+        c.objectives[0].id = "obj_c".into();
+        c.requires = Some("stage_b".into());
+        pack.stages.push(c);
+        pack
+    }
+
+    #[test]
+    fn skipped_cell_is_empty_and_unlocks_the_next() {
+        let mut pack = two_stage_pack();
+        pack.variants[1].skip_stages = vec!["stage_a".into()];
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+
+        let war_a = cell(&view, "stage_a", "WAR");
+        assert!(war_a.skipped);
+        assert!(!war_a.locked);
+        assert_eq!((war_a.progress.done, war_a.progress.total), (0, 0));
+        assert!(war_a.objectives.is_empty());
+        assert!(!cell(&view, "stage_b", "WAR").locked);
+        assert!(cell(&view, "stage_b", "PLD").locked);
+        assert!(!cell(&view, "stage_a", "PLD").skipped);
+    }
+
+    #[test]
+    fn skipped_cell_ignores_saved_progress() {
+        let mut pack = two_stage_pack();
+        pack.variants[1].skip_stages = vec!["stage_a".into()];
+        let progress = HashMap::from([done("WAR", "stage_a", "obj_a")]);
+
+        let view = build_tracker_view("t1", &pack, &both(), &progress);
+        let war_a = cell(&view, "stage_a", "WAR");
+        assert!(war_a.skipped);
+        assert_eq!((war_a.progress.done, war_a.progress.total), (0, 0));
+
+        pack.variants[1].skip_stages.clear();
+        let view = build_tracker_view("t1", &pack, &both(), &progress);
+        let war_a = cell(&view, "stage_a", "WAR");
+        assert!(!war_a.skipped);
+        assert_eq!((war_a.progress.done, war_a.progress.total), (1, 1));
+    }
+
+    #[test]
+    fn chain_of_skipped_stages_unlocks_the_next() {
+        let mut pack = three_stage_pack();
+        pack.variants[1].skip_stages = vec!["stage_a".into(), "stage_b".into()];
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        assert!(!cell(&view, "stage_c", "WAR").locked);
+    }
+
+    #[test]
+    fn skipped_middle_stage_waits_for_the_one_before() {
+        let mut pack = three_stage_pack();
+        pack.variants[1].skip_stages = vec!["stage_b".into()];
+
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        assert!(cell(&view, "stage_c", "WAR").locked);
+
+        let progress = HashMap::from([done("WAR", "stage_a", "obj_a")]);
+        let view = build_tracker_view("t1", &pack, &both(), &progress);
+        assert!(!cell(&view, "stage_c", "WAR").locked);
+    }
+
+    #[test]
+    fn row_locked_ignores_skipped_variants() {
+        let mut pack = two_stage_pack();
+        pack.variants[1].skip_stages = vec!["stage_b".into()];
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        assert!(cell(&view, "stage_b", "PLD").locked);
+        assert!(cell(&view, "stage_b", "WAR").skipped);
+        assert!(view.stages[1].locked);
+    }
+
+    #[test]
+    fn stage_skipped_by_every_variant_is_hidden() {
+        let mut pack = two_stage_pack();
+        pack.variants[1].skip_stages = vec!["stage_a".into()];
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        assert_eq!(view.stages.len(), 2);
+
+        pack.variants[0].skip_stages = vec!["stage_a".into()];
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        assert_eq!(view.stages.len(), 1);
+        assert_eq!(view.stages[0].id, "stage_b");
+        assert!(!view.stages[0].locked);
+        assert!(!cell(&view, "stage_b", "PLD").locked);
+        assert!(!cell(&view, "stage_b", "WAR").locked);
+    }
+
+    #[test]
+    fn skipped_cells_add_nothing_to_overall_progress() {
+        let mut pack = two_stage_pack();
+        pack.variants[1].skip_stages = vec!["stage_a".into()];
+        let view = build_tracker_view("t1", &pack, &both(), &HashMap::new());
+        let overall = overall_progress(&view);
+        assert_eq!((overall.done, overall.total), (0, 3));
     }
 
     #[test]
