@@ -191,6 +191,35 @@ pub async fn set_progress(
 }
 
 /// Deletes one tracker with its variants and progress, all or nothing.
+/// Writes several objectives of one stage in a single transaction.
+/// Each write is `(group_id, objective_id, value)`, with `""` for ungrouped objectives.
+pub async fn set_progress_many(
+    pool: &SqlitePool,
+    tracker_id: &str,
+    variant_id: &str,
+    stage_id: &str,
+    writes: &[(String, String, i64)],
+) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    for (group_id, objective_id, value) in writes {
+        sqlx::query(
+            "INSERT INTO objective_progress (tracker_id, variant_id, stage_id, group_id, objective_id, value)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT (tracker_id, variant_id, stage_id, group_id, objective_id)
+             DO UPDATE SET value = excluded.value",
+        )
+        .bind(tracker_id)
+        .bind(variant_id)
+        .bind(stage_id)
+        .bind(group_id)
+        .bind(objective_id)
+        .bind(value)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await
+}
+
 pub async fn delete_tracker(pool: &SqlitePool, tracker_id: &str) -> Result<(), sqlx::Error> {
     let mut tx = pool.begin().await?;
     delete_tracker_rows(&mut tx, tracker_id).await?;
@@ -384,6 +413,47 @@ mod tests {
             get_tracker_variant_ids(&pool, "t1").await.unwrap(),
             vec!["MNK".to_string(), "PLD".to_string(), "WAR".to_string()]
         );
+    }
+
+    #[tokio::test]
+    async fn set_progress_many_writes_all() {
+        let pool = test_pool().await;
+        let id = create_tracker(&pool, "p", "T", &["PLD".into()])
+            .await
+            .unwrap();
+        let writes = vec![
+            ("g".to_string(), "x".to_string(), 3),
+            ("".to_string(), "a".to_string(), 1),
+        ];
+        set_progress_many(&pool, &id, "PLD", "s", &writes)
+            .await
+            .unwrap();
+
+        let progress = get_progress_map(&pool, &id).await.unwrap();
+        let key = |g: &str, o: &str| {
+            (
+                "PLD".to_string(),
+                "s".to_string(),
+                g.to_string(),
+                o.to_string(),
+            )
+        };
+        assert_eq!(progress.get(&key("g", "x")), Some(&3));
+        assert_eq!(progress.get(&key("", "a")), Some(&1));
+        assert_eq!(progress.len(), 2);
+
+        set_progress_many(
+            &pool,
+            &id,
+            "PLD",
+            "s",
+            &[("".to_string(), "a".to_string(), 0)],
+        )
+        .await
+        .unwrap();
+        let progress = get_progress_map(&pool, &id).await.unwrap();
+        assert_eq!(progress.get(&key("", "a")), Some(&0));
+        assert_eq!(progress.len(), 2);
     }
 
     #[tokio::test]

@@ -228,10 +228,7 @@ pub async fn set_objective(
     let objective = find_objective(stage, group_id.as_deref(), &objective_id)
         .ok_or_else(|| "objective not found".to_string())?;
 
-    let max = match objective.kind {
-        ObjectiveKind::Check => 1,
-        ObjectiveKind::Counter | ObjectiveKind::Gauge => objective.target.unwrap_or(0),
-    };
+    let max = objective_max(objective);
     if value > max {
         return Err(format!("value {value} exceeds target {max}"));
     }
@@ -255,6 +252,96 @@ pub async fn set_objective(
         .await
         .map_err(|e| e.to_string())?;
     // Return the whole view: finishing one stage can unlock later stages.
+    Ok(view::build_tracker_view(
+        &tracker_id,
+        &pack,
+        &variant_ids,
+        &progress,
+    ))
+}
+
+fn objective_max(objective: &pack::Objective) -> u32 {
+    match objective.kind {
+        ObjectiveKind::Check => 1,
+        ObjectiveKind::Counter | ObjectiveKind::Gauge => objective.target.unwrap_or(0),
+    }
+}
+
+/// The writes that mark every objective of a stage done for one variant, as
+/// `(group_id, objective_id, value)`. Refuses skipped and locked cells.
+fn plan_completion(
+    pack: &pack::Pack,
+    variant_ids: &[String],
+    progress: &ProgressMap,
+    variant_id: &str,
+    stage_id: &str,
+) -> Result<Vec<(String, String, i64)>, String> {
+    let stage = pack
+        .stages
+        .iter()
+        .find(|s| s.id == stage_id)
+        .ok_or_else(|| "stage not found".to_string())?;
+    if !variant_ids.iter().any(|v| v == variant_id) {
+        return Err("variant not in tracker".to_string());
+    }
+    if pack
+        .variants
+        .iter()
+        .find(|v| v.id == variant_id)
+        .is_some_and(|v| v.skips(stage_id))
+    {
+        return Err(format!("{variant_id} skips stage {stage_id}"));
+    }
+    // The view owns the unlock rules, so ask it rather than repeat them.
+    let view = view::build_tracker_view("", pack, variant_ids, progress);
+    let locked = view
+        .stages
+        .iter()
+        .find(|s| s.id == stage_id)
+        .and_then(|s| s.per_variant.iter().find(|c| c.variant_id == variant_id))
+        .is_none_or(|c| c.locked);
+    if locked {
+        return Err(format!("stage {stage_id} is locked for {variant_id}"));
+    }
+
+    let ungrouped = stage.objectives.iter().map(|o| ("", o));
+    let grouped = stage
+        .groups
+        .iter()
+        .flat_map(|g| g.objectives.iter().map(move |o| (g.id.as_str(), o)));
+    Ok(ungrouped
+        .chain(grouped)
+        .map(|(g, o)| (g.to_string(), o.id.clone(), objective_max(o) as i64))
+        .collect())
+}
+
+#[tauri::command]
+pub async fn complete_stage(
+    state: State<'_, AppState>,
+    tracker_id: String,
+    variant_id: String,
+    stage_id: String,
+) -> Result<TrackerView, String> {
+    let tracker = db::get_tracker(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "tracker not found".to_string())?;
+    let pack = find_pack(&state, &tracker.pack_id)?;
+    let variant_ids = db::get_tracker_variant_ids(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let progress = db::get_progress_map(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let writes = plan_completion(&pack, &variant_ids, &progress, &variant_id, &stage_id)?;
+    db::set_progress_many(&state.pool, &tracker_id, &variant_id, &stage_id, &writes)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let progress = db::get_progress_map(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(view::build_tracker_view(
         &tracker_id,
         &pack,
@@ -295,7 +382,7 @@ pub async fn reorder_variants(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::{Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant};
+    use crate::pack::{Group, Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant};
     use std::collections::HashMap;
 
     fn check(id: &str) -> Objective {
@@ -374,5 +461,127 @@ mod tests {
         assert_eq!(s.percent_done, Some(0));
         assert_eq!(s.variant_count, 0);
         assert!(!s.pack_missing);
+    }
+
+    fn counter(id: &str, target: Option<u32>) -> Objective {
+        Objective {
+            kind: ObjectiveKind::Counter,
+            target,
+            ..check(id)
+        }
+    }
+
+    /// `pack()` plus a WAR that skips `s`, and a stage `s2` that requires `s`,
+    /// with an untargeted counter `u` and a group `g` holding counter `x` (target 3).
+    fn completion_pack() -> Pack {
+        let mut p = pack();
+        p.variants.push(Variant {
+            id: "WAR".into(),
+            skip_stages: vec!["s".into()],
+            attrs: HashMap::new(),
+        });
+        p.stages.push(Stage {
+            id: "s2".into(),
+            name: "S2".into(),
+            objectives: vec![counter("u", None)],
+            groups: vec![Group {
+                id: "g".into(),
+                name: "G".into(),
+                objectives: vec![counter("x", Some(3))],
+                costs: vec![],
+            }],
+            costs: vec![],
+            requires: Some("s".into()),
+            ordered: false,
+        });
+        p
+    }
+
+    fn w(g: &str, o: &str, v: i64) -> (String, String, i64) {
+        (g.to_string(), o.to_string(), v)
+    }
+
+    /// Progress where PLD has finished stage `s`, so `s2` is unlocked.
+    fn s_done() -> ProgressMap {
+        let mut progress = ProgressMap::new();
+        for o in ["a", "b", "c"] {
+            progress.insert(("PLD".into(), "s".into(), "".into(), o.into()), 1);
+        }
+        progress
+    }
+
+    #[test]
+    fn plan_completion_sets_every_objective_to_max() {
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD"]),
+            &ProgressMap::new(),
+            "PLD",
+            "s",
+        );
+        assert_eq!(plan, Ok(vec![w("", "a", 1), w("", "b", 1), w("", "c", 1)]));
+    }
+
+    #[test]
+    fn plan_completion_includes_groups() {
+        let plan =
+            plan_completion(&completion_pack(), &ids(&["PLD"]), &s_done(), "PLD", "s2").unwrap();
+        assert!(plan.contains(&w("g", "x", 3)), "{plan:?}");
+    }
+
+    #[test]
+    fn plan_completion_untargeted_counter_is_zero() {
+        let plan =
+            plan_completion(&completion_pack(), &ids(&["PLD"]), &s_done(), "PLD", "s2").unwrap();
+        assert!(plan.contains(&w("", "u", 0)), "{plan:?}");
+        assert_eq!(plan.len(), 2);
+    }
+
+    #[test]
+    fn plan_completion_rejects_skipped() {
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD", "WAR"]),
+            &ProgressMap::new(),
+            "WAR",
+            "s",
+        );
+        assert_eq!(plan, Err("WAR skips stage s".to_string()));
+    }
+
+    #[test]
+    fn plan_completion_rejects_locked() {
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD"]),
+            &ProgressMap::new(),
+            "PLD",
+            "s2",
+        );
+        assert_eq!(plan, Err("stage s2 is locked for PLD".to_string()));
+    }
+
+    #[test]
+    fn plan_completion_rejects_variant_not_in_tracker() {
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD"]),
+            &ProgressMap::new(),
+            "WAR",
+            "s2",
+        );
+        assert_eq!(plan, Err("variant not in tracker".to_string()));
+    }
+
+    #[test]
+    fn plan_completion_rejects_unknown_stage() {
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD"]),
+            &ProgressMap::new(),
+            "PLD",
+            "nope",
+        );
+        assert_eq!(plan, Err("stage not found".to_string()));
     }
 }
