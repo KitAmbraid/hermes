@@ -150,8 +150,14 @@ fn build_objective_view(
         kind: objective.kind,
         value,
         target,
-        source: objective.source.clone(),
-        note: objective.note.clone(),
+        source: objective
+            .source
+            .as_deref()
+            .map(|s| resolve_template(s, &variant.attrs)),
+        note: objective
+            .note
+            .as_deref()
+            .map(|s| resolve_template(s, &variant.attrs)),
         costs: cost_lines(&objective.costs),
         group_id: group_id.map(|g| g.to_string()),
         group_label: group_label.map(|g| g.to_string()),
@@ -616,6 +622,29 @@ mod tests {
             .map(|c| (c.label.as_str(), c.qty))
             .collect();
         assert_eq!(lines, [("gil", 2), ("poetics", 50)]);
+    }
+
+    #[test]
+    fn source_and_note_resolve_per_variant() {
+        let mut pack = two_stage_pack();
+        pack.variants[0].attrs.insert(
+            "quests".into(),
+            serde_json::json!({"c1": {"source": "Ul'dah - Mylla", "note": "Mylla (9.4, 12.0)"}}),
+        );
+        pack.stages[0].objectives[0].source = Some("{quests.c1.source}".into());
+        pack.stages[0].objectives[0].note = Some("{quests.c1.note}".into());
+        let ids = vec!["PLD".to_string(), "WAR".to_string()];
+        let view = build_tracker_view("t1", &pack, &ids, &HashMap::new());
+
+        let pld = &view.stages[0].per_variant[0].objectives[0];
+        assert_eq!(pld.source.as_deref(), Some("Ul'dah - Mylla"));
+        assert_eq!(pld.note.as_deref(), Some("Mylla (9.4, 12.0)"));
+        let war = &view.stages[0].per_variant[1].objectives[0];
+        assert_eq!(war.source.as_deref(), Some("{quests.c1.source}"));
+        assert_eq!(war.note.as_deref(), Some("{quests.c1.note}"));
+        let none = &view.stages[1].per_variant[0].objectives[0];
+        assert_eq!(none.source, None);
+        assert_eq!(none.note, None);
     }
 
     #[test]
