@@ -126,6 +126,32 @@ describe("createTrackerStore", () => {
     expect(store.error).toContain("exceeds target");
   });
 
+  test("completeStage() replaces the view with the server response", async () => {
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(baseView);
+    const updatedView: TrackerView = { ...baseView, stages: [...baseView.stages].reverse() };
+    const complete = vi.spyOn(api, "completeStage").mockResolvedValue(updatedView);
+
+    const store = createTrackerStore("t1");
+    await store.load();
+    await store.completeStage("PLD", "relic");
+
+    expect(complete).toHaveBeenCalledWith("t1", "PLD", "relic");
+    expect(store.view).toEqual(updatedView);
+    expect(store.error).toBeNull();
+  });
+
+  test("completeStage() keeps the view and shows the error when it fails", async () => {
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(baseView);
+    vi.spyOn(api, "completeStage").mockRejectedValue("boom");
+
+    const store = createTrackerStore("t1");
+    await store.load();
+    await store.completeStage("PLD", "relic");
+
+    expect(store.view).toEqual(baseView);
+    expect(store.error).toContain("boom");
+  });
+
   test("reorder() shows the new order at once and keeps the server's view", async () => {
     const twoVariants: TrackerView = {
       ...baseView,

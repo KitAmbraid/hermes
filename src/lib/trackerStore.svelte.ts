@@ -1,4 +1,4 @@
-import { getTrackerView, reorderVariants, setObjective } from "./api";
+import { completeStage as completeStageApi, getTrackerView, reorderVariants, setObjective } from "./api";
 import type { TrackerView } from "./types";
 import { withVariantOrder } from "./variantOrder";
 
@@ -33,6 +33,17 @@ export function createTrackerStore(trackerId: string) {
     }
   }
 
+  async function completeStage(variantId: string, stageId: string) {
+    if (!view) return;
+
+    error = null;
+    try {
+      view = await completeStageApi(trackerId, variantId, stageId);
+    } catch (e) {
+      error = String(e);
+    }
+  }
+
   async function reorder(variantIds: string[]) {
     if (!view) return;
 
@@ -57,6 +68,7 @@ export function createTrackerStore(trackerId: string) {
     },
     load,
     update,
+    completeStage,
     reorder,
   };
 }

@@ -9,6 +9,7 @@
     progress = null,
     onChange,
     onClose,
+    onCompleteAll,
   }: {
     stageLabel: string;
     variantLabel: string;
@@ -17,7 +18,11 @@
     progress?: Fraction | null;
     onChange: (objective: ObjectiveView, value: number) => void;
     onClose: () => void;
+    /** Marks every step done. The button is shown only when this is given. */
+    onCompleteAll?: () => void;
   } = $props();
+
+  let complete = $derived(!progress || progress.done >= progress.total);
 
   function isComplete(objective: ObjectiveView): boolean {
     if (objective.kind === "check") return objective.value >= 1;
@@ -174,12 +179,22 @@
         </div>
       {/if}
     </div>
-    <button type="button" onclick={onClose}>
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-        ><path d="M6 6l12 12M18 6L6 18" /></svg
-      >
-      Close
-    </button>
+    <div class="actions">
+      {#if onCompleteAll}
+        <button type="button" disabled={complete} onclick={onCompleteAll}>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+            ><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+          >
+          Mark all done
+        </button>
+      {/if}
+      <button type="button" onclick={onClose}>
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+          ><path d="M6 6l12 12M18 6L6 18" /></svg
+        >
+        Close
+      </button>
+    </div>
   </header>
   {#each sections as section (section.id ?? "")}
     {#if section.id}
@@ -243,6 +258,10 @@
     justify-content: space-between;
     align-items: flex-start;
     gap: 16px;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
   }
   .heading {
     flex: 1;

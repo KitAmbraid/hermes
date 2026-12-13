@@ -53,6 +53,11 @@
     store.update(selected.variantId, selected.stageId, objective.groupId, objective.id, value);
   }
 
+  function onCompleteAll() {
+    if (!selected) return;
+    store.completeStage(selected.variantId, selected.stageId);
+  }
+
   let activeStage = $derived.by(() => {
     if (!selected || !store.view) return null;
     const sel = selected;
@@ -90,6 +95,7 @@
       materials={activeStage.materials}
       progress={activeCell.progress}
       {onChange}
+      {onCompleteAll}
       onClose={closePanel}
     />
   {/if}

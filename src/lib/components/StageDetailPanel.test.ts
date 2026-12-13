@@ -149,3 +149,41 @@ describe("StageDetailPanel counter stepper", () => {
     expect(screen.getByRole("button", { name: "Decrease Priest" })).not.toBeDisabled();
   });
 });
+
+describe("StageDetailPanel mark all done", () => {
+  function renderPanel(progress: { done: number; total: number } | null, onCompleteAll?: () => void) {
+    render(StageDetailPanel, {
+      props: {
+        stageLabel: "Relic",
+        variantLabel: "BLM",
+        objectives: [counter(0)],
+        progress,
+        onChange: vi.fn(),
+        onClose: vi.fn(),
+        onCompleteAll,
+      },
+    });
+  }
+
+  test("calls onCompleteAll when clicked", async () => {
+    const onCompleteAll = vi.fn();
+    renderPanel({ done: 0, total: 1 }, onCompleteAll);
+    await fireEvent.click(screen.getByRole("button", { name: "Mark all done" }));
+    expect(onCompleteAll).toHaveBeenCalledTimes(1);
+  });
+
+  test("is disabled when the cell is complete", () => {
+    renderPanel({ done: 1, total: 1 }, vi.fn());
+    expect(screen.getByRole("button", { name: "Mark all done" })).toBeDisabled();
+  });
+
+  test("is disabled without progress", () => {
+    renderPanel(null, vi.fn());
+    expect(screen.getByRole("button", { name: "Mark all done" })).toBeDisabled();
+  });
+
+  test("is not shown without the callback", () => {
+    renderPanel({ done: 0, total: 1 });
+    expect(screen.queryByRole("button", { name: "Mark all done" })).toBeNull();
+  });
+});
