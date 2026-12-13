@@ -16,6 +16,7 @@ const baseView: TrackerView = {
         {
           variantId: "PLD",
           locked: false,
+          skipped: false,
           progress: { done: 0, total: 1 },
           objectives: [
             {
@@ -43,6 +44,7 @@ const baseView: TrackerView = {
         {
           variantId: "PLD",
           locked: true,
+          skipped: false,
           progress: { done: 0, total: 1 },
           objectives: [
             {
@@ -88,6 +90,7 @@ describe("createTrackerStore", () => {
         {
           variantId: "PLD",
           locked: false,
+          skipped: false,
           progress: { done: 1, total: 1 },
           objectives: [{ ...baseView.stages[0].perVariant[0].objectives[0], value: 1 }],
         },

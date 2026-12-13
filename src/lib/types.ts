@@ -37,6 +37,8 @@ export interface VariantStageProgress {
   variantId: string;
   /** Locked until this variant completes the stage it requires. */
   locked: boolean;
+  /** The variant skips this stage: no steps, and nothing to show. */
+  skipped: boolean;
   progress: Fraction;
   objectives: ObjectiveView[];
 }

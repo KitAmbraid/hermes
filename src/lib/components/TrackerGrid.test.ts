@@ -16,8 +16,8 @@ const view: TrackerView = {
       label: "Relic",
       locked: false,
       perVariant: [
-        { variantId: "PLD", locked: false, progress: { done: 5, total: 12 }, objectives: [] },
-        { variantId: "WAR", locked: false, progress: { done: 3, total: 12 }, objectives: [] },
+        { variantId: "PLD", locked: false, skipped: false, progress: { done: 5, total: 12 }, objectives: [] },
+        { variantId: "WAR", locked: false, skipped: false, progress: { done: 3, total: 12 }, objectives: [] },
       ],
       materials: [],
     },
@@ -26,8 +26,8 @@ const view: TrackerView = {
       label: "Zenith",
       locked: true,
       perVariant: [
-        { variantId: "PLD", locked: true, progress: { done: 0, total: 3 }, objectives: [] },
-        { variantId: "WAR", locked: true, progress: { done: 0, total: 3 }, objectives: [] },
+        { variantId: "PLD", locked: true, skipped: false, progress: { done: 0, total: 3 }, objectives: [] },
+        { variantId: "WAR", locked: true, skipped: false, progress: { done: 0, total: 3 }, objectives: [] },
       ],
       materials: [],
     },
@@ -63,8 +63,8 @@ describe("TrackerGrid", () => {
           ...view.stages[1],
           locked: false,
           perVariant: [
-            { variantId: "PLD", locked: false, progress: { done: 1, total: 3 }, objectives: [] },
-            { variantId: "WAR", locked: true, progress: { done: 0, total: 3 }, objectives: [] },
+            { variantId: "PLD", locked: false, skipped: false, progress: { done: 1, total: 3 }, objectives: [] },
+            { variantId: "WAR", locked: true, skipped: false, progress: { done: 0, total: 3 }, objectives: [] },
           ],
         },
       ],
@@ -73,6 +73,31 @@ describe("TrackerGrid", () => {
 
     expect(screen.getByText("1/3", { selector: "button" })).not.toBeDisabled();
     expect(screen.getByText("0/3", { selector: "button" })).toBeDisabled();
+  });
+
+  test("a skipped cell is empty and not clickable", () => {
+    const skipping: TrackerView = {
+      ...view,
+      stages: [
+        {
+          id: "arr-1-30",
+          label: "1–30",
+          locked: false,
+          perVariant: [
+            { variantId: "PLD", locked: false, skipped: false, progress: { done: 2, total: 5 }, objectives: [] },
+            { variantId: "WAR", locked: false, skipped: true, progress: { done: 0, total: 0 }, objectives: [] },
+          ],
+          materials: [],
+        },
+      ],
+    };
+    const { container } = render(TrackerGrid, { props: { view: skipping, onCellClick: vi.fn() } });
+
+    expect(screen.getAllByRole("button", { name: /\d+\/\d+/ })).toHaveLength(1);
+    expect(screen.queryByText("0/0")).toBeNull();
+    const warCell = container.querySelectorAll("tbody td")[1];
+    expect(warCell).toHaveClass("skipped");
+    expect(warCell.querySelector("button")).toBeNull();
   });
 });
 
@@ -98,7 +123,7 @@ describe("TrackerGrid variant reordering", () => {
       ...s,
       perVariant: [
         ...s.perVariant,
-        { variantId: "MNK", locked: s.locked, progress: { done: 1, total: 12 }, objectives: [] },
+        { variantId: "MNK", locked: s.locked, skipped: false, progress: { done: 1, total: 12 }, objectives: [] },
       ],
     })),
   };

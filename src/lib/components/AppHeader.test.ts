@@ -25,8 +25,8 @@ const view: TrackerView = {
       label: "Relic",
       locked: false,
       perVariant: [
-        { variantId: "PLD", locked: false, progress: { done: 5, total: 12 }, objectives: [] },
-        { variantId: "WAR", locked: false, progress: { done: 3, total: 12 }, objectives: [] },
+        { variantId: "PLD", locked: false, skipped: false, progress: { done: 5, total: 12 }, objectives: [] },
+        { variantId: "WAR", locked: false, skipped: false, progress: { done: 3, total: 12 }, objectives: [] },
       ],
       materials: [],
     },
@@ -35,8 +35,8 @@ const view: TrackerView = {
       label: "Zenith",
       locked: true,
       perVariant: [
-        { variantId: "PLD", locked: true, progress: { done: 0, total: 3 }, objectives: [] },
-        { variantId: "WAR", locked: true, progress: { done: 0, total: 3 }, objectives: [] },
+        { variantId: "PLD", locked: true, skipped: false, progress: { done: 0, total: 3 }, objectives: [] },
+        { variantId: "WAR", locked: true, skipped: false, progress: { done: 0, total: 3 }, objectives: [] },
       ],
       materials: [],
     },

@@ -162,8 +162,12 @@
           {#each stage.perVariant as cell (cell.variantId)}
             {@const isSelected =
               selected?.stageId === stage.id && selected?.variantId === cell.variantId}
-            <td class:dragging={draggingId === cell.variantId} animate:flip={{ duration: 160 }}>
-              <button
+            <td
+              class:dragging={draggingId === cell.variantId}
+              class:skipped={cell.skipped}
+              animate:flip={{ duration: 160 }}
+            >
+              {#if !cell.skipped}<button
                 type="button"
                 class="chip {cell.locked ? 'locked' : cellState(cell.progress)}"
                 class:selected={isSelected}
@@ -173,7 +177,7 @@
                 >{cell.progress.done}/{cell.progress.total}<span class="bar" aria-hidden="true"
                   ><span style:width="{percent(cell.progress)}%"></span></span
                 ></button
-              >
+              >{/if}
             </td>
           {/each}
         </tr>
