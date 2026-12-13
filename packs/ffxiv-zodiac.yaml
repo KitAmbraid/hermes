@@ -3,7 +3,7 @@ version: 1
 name: Zodiac Weapons
 game: Final Fantasy XIV
 source: consolegameswiki.com, checked 2026-12-05
-slot_rule: variants
+type: variants
 variants:
 - id: PLD
   relic:

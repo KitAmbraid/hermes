@@ -382,7 +382,7 @@ pub async fn reorder_variants(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::{Group, Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant};
+    use crate::pack::{Group, Objective, ObjectiveKind, Pack, PackType, Stage, Variant};
     use std::collections::HashMap;
 
     fn check(id: &str) -> Objective {
@@ -405,7 +405,7 @@ mod tests {
             name: "P".into(),
             game: "G".into(),
             source: None,
-            slot_rule: SlotRule::Variants,
+            pack_type: PackType::Variants,
             variants: vec![Variant {
                 id: "PLD".into(),
                 skip_stages: vec![],
@@ -417,7 +417,7 @@ mod tests {
                 objectives: vec![check("a"), check("b"), check("c")],
                 groups: vec![],
                 costs: vec![],
-                requires: None,
+                requires: vec![],
                 ordered: false,
             }],
         }
@@ -491,7 +491,7 @@ mod tests {
                 costs: vec![],
             }],
             costs: vec![],
-            requires: Some("s".into()),
+            requires: vec!["s".into()],
             ordered: false,
         });
         p

@@ -10,15 +10,41 @@ pub struct Pack {
     pub name: String,
     pub game: String,
     pub source: Option<String>,
-    pub slot_rule: SlotRule,
+    #[serde(rename = "type")]
+    pub pack_type: PackType,
+    #[serde(default)]
     pub variants: Vec<Variant>,
     pub stages: Vec<Stage>,
 }
 
-#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum SlotRule {
+pub enum PackType {
     Variants,
+    Kanban,
+}
+
+impl PackType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PackType::Variants => "variants",
+            PackType::Kanban => "kanban",
+        }
+    }
+}
+
+/// The one variant a kanban pack's trackers use. Kanban packs list no
+/// variants; this is added after parsing so the engine can treat them alike.
+pub const KANBAN_VARIANT: &str = "_";
+
+impl Variant {
+    pub fn kanban() -> Self {
+        Variant {
+            id: KANBAN_VARIANT.to_string(),
+            skip_stages: Vec::new(),
+            attrs: HashMap::new(),
+        }
+    }
 }
 
 #[derive(Debug, Deserialize, Clone, PartialEq)]
@@ -49,7 +75,8 @@ pub struct Stage {
     pub groups: Vec<Group>,
     #[serde(default)]
     pub costs: Vec<Cost>,
-    pub requires: Option<String>,
+    #[serde(default, deserialize_with = "one_or_many")]
+    pub requires: Vec<String>,
     #[serde(default)]
     pub ordered: bool,
 }
@@ -92,6 +119,21 @@ pub enum ObjectiveKind {
 pub struct Cost {
     pub currency: String,
     pub qty: u32,
+}
+
+/// A string or a list of strings, read as a list.
+fn one_or_many<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrMany {
+        One(String),
+        Many(Vec<String>),
+    }
+    Ok(match Option::<OneOrMany>::deserialize(d)? {
+        None => Vec::new(),
+        Some(OneOrMany::One(s)) => vec![s],
+        Some(OneOrMany::Many(v)) => v,
+    })
 }
 
 #[cfg(test)]

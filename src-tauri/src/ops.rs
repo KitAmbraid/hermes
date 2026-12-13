@@ -872,7 +872,7 @@ mod tests {
         assert!(diff_packs(&installed, &parse_pack(&without_a_step()).unwrap()).is_empty());
     }
 
-    const MINI: &str = "pack: mini\nversion: 1\nname: Mini\ngame: Test Game\nslot_rule: variants\nvariants:\n- id: A\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n";
+    const MINI: &str = "pack: mini\nversion: 1\nname: Mini\ngame: Test Game\ntype: variants\nvariants:\n- id: A\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n";
 
     #[test]
     fn add_does_not_apply_unreloaded_edits_to_other_packs() {

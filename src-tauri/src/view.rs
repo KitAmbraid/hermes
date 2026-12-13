@@ -229,9 +229,8 @@ pub fn build_tracker_view(
                     let done_stages = completed.entry(variant.id.as_str()).or_default();
                     let locked = stage
                         .requires
-                        .as_deref()
-                        .map(|req| !done_stages.contains(&req))
-                        .unwrap_or(false);
+                        .iter()
+                        .any(|req| !done_stages.contains(&req.as_str()));
                     // A skipped stage counts as done once its own requirement
                     // is, so the chain behaves as if the stage weren't there.
                     if variant.skips(&stage.id) {
@@ -301,7 +300,7 @@ pub fn overall_progress(view: &TrackerView) -> Fraction {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::{Cost, Objective, ObjectiveKind, Pack, SlotRule, Stage, Variant};
+    use crate::pack::{Cost, Objective, ObjectiveKind, Pack, PackType, Stage, Variant};
     use std::collections::HashMap;
 
     fn two_stage_pack() -> Pack {
@@ -311,7 +310,7 @@ mod tests {
             name: "Test".into(),
             game: "Test".into(),
             source: None,
-            slot_rule: SlotRule::Variants,
+            pack_type: PackType::Variants,
             variants: vec![
                 Variant {
                     id: "PLD".into(),
@@ -339,7 +338,7 @@ mod tests {
                     }],
                     groups: vec![],
                     costs: vec![],
-                    requires: None,
+                    requires: vec![],
                     ordered: false,
                 },
                 Stage {
@@ -368,7 +367,7 @@ mod tests {
                             qty: 50,
                         },
                     ],
-                    requires: Some("stage_a".into()),
+                    requires: vec!["stage_a".into()],
                     ordered: false,
                 },
             ],
@@ -470,7 +469,7 @@ mod tests {
         c.id = "stage_c".into();
         c.name = "Stage C".into();
         c.objectives[0].id = "obj_c".into();
-        c.requires = Some("stage_b".into());
+        c.requires = vec!["stage_b".into()];
         pack.stages.push(c);
         pack
     }

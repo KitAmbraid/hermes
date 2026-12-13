@@ -192,7 +192,7 @@ pub fn diff_packs(old: &Pack, new: &Pack) -> PackDiff {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::{Group, SlotRule, Stage, Variant};
+    use crate::pack::{Group, PackType, Stage, Variant};
 
     fn obj(id: &str, kind: ObjectiveKind, name: &str, target: Option<u32>) -> Objective {
         Objective {
@@ -217,7 +217,7 @@ mod tests {
             objectives,
             groups: vec![],
             costs: vec![],
-            requires: None,
+            requires: vec![],
             ordered: false,
         }
     }
@@ -229,7 +229,7 @@ mod tests {
             name: "P".into(),
             game: "G".into(),
             source: None,
-            slot_rule: SlotRule::Variants,
+            pack_type: PackType::Variants,
             variants: vec![Variant {
                 id: "v1".into(),
                 skip_stages: vec![],
@@ -342,7 +342,7 @@ mod tests {
             stage("s3", vec![]),
         ]);
         let mut new = old.clone();
-        new.stages[1].requires = Some("s1".into());
+        new.stages[1].requires = vec!["s1".into()];
         new.stages[2].ordered = true;
         let d = diff_packs(&old, &new);
         assert_eq!(

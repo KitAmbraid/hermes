@@ -1,4 +1,4 @@
-use crate::pack::{Objective, ObjectiveKind, Pack, Stage, Variant};
+use crate::pack::{Objective, ObjectiveKind, Pack, PackType, Stage, Variant};
 use marked_yaml::{LoadError, LoaderOptions, Marker, Node, parse_yaml, parse_yaml_with_options};
 use serde::Serialize;
 use std::collections::HashSet;
@@ -52,8 +52,12 @@ pub fn parse_pack(text: &str) -> Result<Pack, Vec<Problem>> {
     }
     let node = parse_node(text).map_err(|p| vec![p])?;
     let pack = marked_yaml::from_node::<Pack>(&node).map_err(|e| vec![shape_problem(&e)])?;
+    let mut pack = pack;
     let problems = check_rules(&pack, &node);
     if problems.is_empty() {
+        if pack.pack_type == PackType::Kanban {
+            pack.variants = vec![Variant::kanban()];
+        }
         Ok(pack)
     } else {
         Err(problems)
@@ -141,12 +145,18 @@ fn check_rules(pack: &Pack, node: &Node) -> Vec<Problem> {
             "pack".into(),
         );
     }
-    if pack.variants.is_empty() {
-        rules.report(
+    match pack.pack_type {
+        PackType::Variants if pack.variants.is_empty() => rules.report(
             "A pack needs at least one variant".into(),
             None,
             "variants".into(),
-        );
+        ),
+        PackType::Kanban if !pack.variants.is_empty() => rules.report(
+            "A kanban pack has no variants".into(),
+            Some("Remove the variants list, or use type: variants."),
+            "variants".into(),
+        ),
+        _ => {}
     }
     if pack.stages.is_empty() {
         rules.report(
@@ -228,8 +238,9 @@ fn check_skip_stages(rules: &mut Rules, pack: &Pack, vi: usize, variant: &Varian
 
 fn check_stage(rules: &mut Rules, pack: &Pack, si: usize, stage: &Stage) {
     let at = format!("stages[{si}]");
-    if let Some(required) = &stage.requires {
-        let path = format!("{at}.requires");
+    let mut seen = HashSet::new();
+    for (j, required) in stage.requires.iter().enumerate() {
+        let path = format!("{at}.requires[{j}]");
         match pack.stages.iter().position(|s| &s.id == required) {
             None => rules.report(
                 format!(
@@ -245,6 +256,11 @@ fn check_stage(rules: &mut Rules, pack: &Pack, si: usize, stage: &Stage) {
                     stage.id
                 ),
                 Some("A stage can only require a stage listed before it."),
+                path,
+            ),
+            Some(_) if !seen.insert(required.as_str()) => rules.report(
+                format!("Stage \"{}\" requires \"{required}\" twice", stage.id),
+                None,
                 path,
             ),
             Some(_) => {}
@@ -328,26 +344,28 @@ fn shape_problem(err: &marked_yaml::FromNodeError) -> Problem {
     let path = err.path().unwrap_or("");
     let mark = err.start_mark();
     match &**err {
-        Error::UnknownFieldError(name, expected, _) => Problem::at(
-            format!("Unknown field \"{name}\""),
-            Some(format!("Expected one of: {}.", expected.join(", "))),
-            mark,
-            path,
-        ),
+        Error::UnknownFieldError(name, expected, _) => {
+            let hint = if path == "slot_rule" {
+                "Rename slot_rule: to type:.".to_string()
+            } else {
+                format!("Expected one of: {}.", expected.join(", "))
+            };
+            Problem::at(format!("Unknown field \"{name}\""), Some(hint), mark, path)
+        }
         Error::Other(msg, _) => {
             if let Some(value) = quoted_after(msg, "unknown variant `") {
-                if path.ends_with("slot_rule") {
+                if path == "type" {
                     return Problem::at(
-                        format!("Unknown slot rule \"{value}\""),
+                        format!("Unknown pack type \"{value}\""),
                         Some(format!(
                             "This version of Hermes only knows {}. The pack may need a newer Hermes.",
-                            SLOT_RULES.join(", ")
+                            PACK_TYPES.join(", ")
                         )),
                         mark,
                         path,
                     );
                 }
-                if path.ends_with(".type") || path == "type" {
+                if path.ends_with(".type") {
                     return Problem::at(
                         format!("Unknown step type \"{value}\""),
                         Some(format!("Known types: {}.", STEP_TYPES.join(", "))),
@@ -370,7 +388,7 @@ fn shape_problem(err: &marked_yaml::FromNodeError) -> Problem {
 }
 
 const NAME_GAME_HINT: &str = "Packs now need a display name and the game it's for, e.g. name: Zodiac Weapons and game: Final Fantasy XIV.";
-const SLOT_RULES: &[&str] = &["variants"];
+const PACK_TYPES: &[&str] = &["variants", "kanban"];
 const STEP_TYPES: &[&str] = &["check", "counter"];
 
 /// The text between `prefix` and the next backtick, e.g. the name in "missing field `x`".
@@ -390,7 +408,7 @@ pub fn declared_pack_id(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::{ObjectiveKind, SlotRule};
+    use crate::pack::{KANBAN_VARIANT, ObjectiveKind, PackType};
     use std::path::PathBuf;
 
     fn zodiac_text() -> String {
@@ -399,7 +417,7 @@ mod tests {
     }
 
     fn minimal() -> String {
-        "pack: mini\nversion: 1\nname: Mini\ngame: Test Game\nslot_rule: variants\nvariants:\n- id: A\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n".to_string()
+        "pack: mini\nversion: 1\nname: Mini\ngame: Test Game\ntype: variants\nvariants:\n- id: A\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n".to_string()
     }
 
     fn line_of(text: &str, needle: &str) -> usize {
@@ -419,12 +437,12 @@ mod tests {
     fn zodiac_details_survive_parsing() {
         let pack = parse_pack(&zodiac_text()).unwrap();
         assert_eq!(pack.pack, "ffxiv-zodiac");
-        assert_eq!(pack.slot_rule, SlotRule::Variants);
+        assert_eq!(pack.pack_type, PackType::Variants);
         assert_eq!(pack.stages[0].id, "relic");
-        assert!(pack.stages[0].requires.is_none());
+        assert!(pack.stages[0].requires.is_empty());
 
         let zenith = pack.stages.iter().find(|s| s.id == "zenith").unwrap();
-        assert_eq!(zenith.requires.as_deref(), Some("relic"));
+        assert_eq!(zenith.requires, vec!["relic".to_string()]);
         assert_eq!(zenith.objectives[0].kind, ObjectiveKind::Counter);
         assert_eq!(zenith.objectives[0].target, Some(3));
         assert_eq!(zenith.objectives[0].costs[0].qty, 60);
@@ -455,28 +473,96 @@ mod tests {
     }
 
     #[test]
-    fn unknown_slot_rule_explains_itself() {
-        let p = &parse_pack(&minimal().replace("slot_rule: variants", "slot_rule: per_character"))
-            .unwrap_err()[0];
-        assert_eq!(p.message, r#"Unknown slot rule "per_character""#);
-        assert_eq!(
-            p.hint.as_deref(),
-            Some("This version of Hermes only knows variants. The pack may need a newer Hermes.")
-        );
-        assert_eq!((p.line, p.path.as_str()), (5, "slot_rule"));
+    fn old_slot_rule_says_rename_to_type() {
+        let p = only(&minimal().replace("type: variants", "slot_rule: variants"));
+        assert_eq!(p.message, r#"Unknown field "slot_rule""#);
+        assert_eq!(p.hint.as_deref(), Some("Rename slot_rule: to type:."));
+        assert_eq!(p.path, "slot_rule");
     }
 
     #[test]
-    fn old_slot_rule_name_is_rejected() {
-        let problems = parse_pack(
-            &minimal().replace("slot_rule: variants", "slot_rule: one_variant_per_stage"),
-        )
-        .unwrap_err();
-        assert_eq!(problems.len(), 1);
+    fn unknown_pack_type_is_not_a_step_type() {
+        let p = only(&minimal().replace("type: variants", "type: nope"));
+        assert_eq!(p.message, r#"Unknown pack type "nope""#);
         assert_eq!(
-            (problems[0].line, problems[0].path.as_str()),
-            (5, "slot_rule")
+            p.hint.as_deref(),
+            Some(
+                "This version of Hermes only knows variants, kanban. The pack may need a newer Hermes."
+            )
         );
+        assert_eq!((p.line, p.path.as_str()), (5, "type"));
+    }
+
+    fn minimal_kanban() -> String {
+        "pack: kb\nversion: 1\nname: Kb\ngame: Test Game\ntype: kanban\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n- id: s2\n  name: Stage two\n  requires: [s1]\n  objectives:\n  - id: p1\n    type: check\n    name: Other\n".to_string()
+    }
+
+    #[test]
+    fn parses_kanban_pack_with_internal_variant() {
+        let pack = parse_pack(&minimal_kanban()).unwrap();
+        assert_eq!(pack.pack_type, PackType::Kanban);
+        assert_eq!(pack.variants.len(), 1);
+        assert_eq!(pack.variants[0].id, KANBAN_VARIANT);
+        assert!(pack.variants[0].skip_stages.is_empty());
+        assert!(pack.variants[0].attrs.is_empty());
+        assert_eq!(pack.stages[1].requires, vec!["s1".to_string()]);
+    }
+
+    #[test]
+    fn single_string_requires_still_parses() {
+        let pack = parse_pack(&zodiac_text()).unwrap();
+        let zenith = pack.stages.iter().find(|s| s.id == "zenith").unwrap();
+        assert_eq!(zenith.requires, vec!["relic".to_string()]);
+    }
+
+    #[test]
+    fn kanban_pack_rejects_variants() {
+        let text = minimal_kanban().replace("stages:\n", "variants:\n- id: A\nstages:\n");
+        assert_problem(&only(&text), "A kanban pack has no variants", "variants", 7);
+    }
+
+    #[test]
+    fn requires_list_entry_unknown() {
+        let text = minimal_kanban().replace("requires: [s1]", "requires: [s1, s9]");
+        assert_problem(
+            &only(&text),
+            r#"Stage "s2" requires "s9", which doesn't exist"#,
+            "stages[1].requires[1]",
+            line_of(&text, "requires:"),
+        );
+    }
+
+    #[test]
+    fn requires_list_entry_later() {
+        let text = minimal_kanban()
+            .replace(
+                "  name: Stage one\n",
+                "  name: Stage one\n  requires: [s2]\n",
+            )
+            .replace("requires: [s1]", "requires: []");
+        assert_problem(
+            &only(&text),
+            r#"Stage "s1" requires "s2", which comes after it"#,
+            "stages[0].requires[0]",
+            line_of(&text, "requires: [s2]"),
+        );
+    }
+
+    #[test]
+    fn requires_list_duplicate() {
+        let text = minimal_kanban().replace("requires: [s1]", "requires: [s1, s1]");
+        assert_problem(
+            &only(&text),
+            r#"Stage "s2" requires "s1" twice"#,
+            "stages[1].requires[1]",
+            line_of(&text, "requires:"),
+        );
+    }
+
+    #[test]
+    fn empty_requires_list_requires_nothing() {
+        let pack = parse_pack(&minimal_kanban().replace("requires: [s1]", "requires: []")).unwrap();
+        assert!(pack.stages[1].requires.is_empty());
     }
 
     #[test]
@@ -581,7 +667,7 @@ mod tests {
             "\u{feff}{}",
             minimal()
                 .replace('\n', "\r\n")
-                .replace("slot_rule: variants", "slot_rule: nope")
+                .replace("type: variants", "type: nope")
         );
         let p = &parse_pack(&text).unwrap_err()[0];
         assert_eq!(p.line, 5);
@@ -620,7 +706,7 @@ mod tests {
         assert_problem(
             &p,
             r#"Stage "s1" requires "s9", which doesn't exist"#,
-            "stages[0].requires",
+            "stages[0].requires[0]",
             line_of(&text, "requires: s9"),
         );
     }
@@ -633,7 +719,7 @@ mod tests {
         assert_problem(
             &p,
             r#"Stage "s1" requires "s2", which comes after it"#,
-            "stages[0].requires",
+            "stages[0].requires[0]",
             line_of(&text, "requires: s2"),
         );
         assert_eq!(
@@ -835,7 +921,7 @@ mod tests {
 
     #[test]
     fn no_variants_or_stages() {
-        let text = "pack: mini\nversion: 1\nname: Mini\ngame: G\nslot_rule: variants\nvariants: []\nstages: []\n";
+        let text = "pack: mini\nversion: 1\nname: Mini\ngame: G\ntype: variants\nvariants: []\nstages: []\n";
         let problems = parse_pack(text).unwrap_err();
         assert_eq!(problems.len(), 2);
         assert_problem(

@@ -1,0 +1,37 @@
+pack: coral-island-research
+version: 1
+name: Research
+game: Coral Island
+type: kanban
+stages:
+  - id: pickaxe1
+    name: Bronze Pickaxe
+    objectives:
+      - name: Bronze Bar
+        id: bronze_bar
+        target: 5
+        type: counter
+      - name: Wood
+        id: wood
+        target: 20
+        type: counter
+      - name: Coins
+        id: coins
+        target: 1500
+        type: counter
+  - id: pickaxe2
+    name: Silver Pickaxe
+    requires: pickaxe1
+    objectives:
+      - name: Silver Bar
+        id: silver_bar
+        target: 5
+        type: counter
+      - name: Wood
+        id: wood
+        target: 20
+        type: counter
+      - name: Coins
+        id: coins
+        target: 3000
+        type: counter
