@@ -12,6 +12,17 @@
 
   let packsLoaded = $state(false);
 
+  // One group per game, in the order games first appear in the list.
+  let groups = $derived.by(() => {
+    const byGame = new Map<string, PackSummary[]>();
+    for (const pack of packs) {
+      const list = byGame.get(pack.game);
+      if (list) list.push(pack);
+      else byGame.set(pack.game, [pack]);
+    }
+    return [...byGame].map(([game, packs]) => ({ game, packs }));
+  });
+
   listPacks().then((p) => {
     packs = p;
     packsLoaded = true;
@@ -44,8 +55,12 @@
     Pack
     <select bind:value={selectedPackId} onchange={onPackChange} required>
       <option value="" disabled selected>Choose a pack</option>
-      {#each packs as pack (pack.id)}
-        <option value={pack.id}>{pack.name}</option>
+      {#each groups as group (group.game)}
+        <optgroup label={group.game}>
+          {#each group.packs as pack (pack.id)}
+            <option value={pack.id}>{pack.name}</option>
+          {/each}
+        </optgroup>
       {/each}
     </select>
   </label>
