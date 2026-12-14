@@ -243,7 +243,8 @@
     font-weight: 600;
   }
   .btn.primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--hm-accent) 85%, white);
+    background: var(--hm-accent-hover);
+    border-color: var(--hm-accent-hover);
   }
   .notice {
     display: flex;

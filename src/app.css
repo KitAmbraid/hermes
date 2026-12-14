@@ -20,8 +20,11 @@
   --hm-text-faint: #7a8394;
 
   --hm-accent: #5dd3b6;
+  /* Hover shades are plain colours: some webviews drop color-mix(). */
+  --hm-accent-hover: #75dac1;
   --hm-on-accent: #0d1015;
   --hm-danger: #ff8a8a;
+  --hm-danger-hover: #ff9c9c;
 
   --hm-radius-sm: 8px;
   --hm-radius: 10px;
@@ -99,8 +102,8 @@ button[type="submit"] {
   font-weight: 600;
 }
 button[type="submit"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--hm-accent) 85%, white);
-  border-color: transparent;
+  background: var(--hm-accent-hover);
+  border-color: var(--hm-accent-hover);
 }
 
 input:not([type="checkbox"]),

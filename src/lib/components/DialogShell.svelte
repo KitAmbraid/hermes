@@ -101,12 +101,12 @@
   }
   /* Must out-rank the generic hover rule above, or coloured buttons turn grey on hover. */
   .footer :global(button.primary:hover:not(:disabled)) {
-    background: color-mix(in srgb, var(--hm-accent) 85%, white);
-    border-color: transparent;
+    background: var(--hm-accent-hover);
+    border-color: var(--hm-accent-hover);
   }
   .footer :global(button.danger:hover:not(:disabled)) {
-    background: color-mix(in srgb, var(--hm-danger) 85%, white);
-    border-color: transparent;
+    background: var(--hm-danger-hover);
+    border-color: var(--hm-danger-hover);
   }
   .footer :global(button:focus-visible) {
     outline: 2px solid var(--hm-accent);
