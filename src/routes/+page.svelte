@@ -4,21 +4,26 @@
   import { goto } from "$app/navigation";
   import { deleteTracker, listPackEntries, listPacks, listTrackers } from "$lib/api";
   import { bannerLink, missingPackBanners, type MissingBanner } from "$lib/missingPacks";
-  import type { PackEntry, TrackerSummary } from "$lib/types";
+  import { groupTrackers } from "$lib/trackerGroups";
+  import type { PackEntry, PackSummary, TrackerSummary } from "$lib/types";
+  import ProgressRing from "$lib/components/ProgressRing.svelte";
+  import TrackerMenu from "$lib/components/TrackerMenu.svelte";
   import NewTrackerDialog from "$lib/components/NewTrackerDialog.svelte";
   import MissingPackBanner from "$lib/components/MissingPackBanner.svelte";
 
   let trackers = $state<TrackerSummary[]>([]);
   let entries = $state<PackEntry[]>([]);
-  let hasPacks = $state(false);
+  let packs = $state<PackSummary[]>([]);
+  let hasPacks = $derived(packs.length > 0);
   let showNew = $state(false);
 
   let banners = $derived(missingPackBanners(trackers, entries));
+  let groups = $derived(groupTrackers(trackers, packs));
 
   async function refresh() {
-    const [t, packs, library] = await Promise.all([listTrackers(), listPacks(), listPackEntries()]);
+    const [t, p, library] = await Promise.all([listTrackers(), listPacks(), listPackEntries()]);
     trackers = t;
-    hasPacks = packs.length > 0;
+    packs = p;
     entries = library.entries;
   }
 
@@ -31,6 +36,15 @@
 
   function runAction(banner: MissingBanner) {
     goto(bannerLink(banner.action).href);
+  }
+
+  function openMissing(tracker: TrackerSummary) {
+    const banner = banners.find((b) => b.packId === tracker.packId);
+    if (banner) runAction(banner);
+  }
+
+  function sectionId(index: number) {
+    return `tracker-group-${index}`;
   }
 
   async function onDelete(tracker: TrackerSummary) {
@@ -48,41 +62,57 @@
   {#each banners as banner (banner.packId)}
     <MissingPackBanner {banner} onAction={() => runAction(banner)} />
   {/each}
-  <ul>
-    {#each trackers as tracker (tracker.id)}
-      <li class:missing={tracker.packMissing}>
-        {#if tracker.packMissing}
-          <button
-            type="button"
-            class="row"
-            onclick={() => {
-              const banner = banners.find((b) => b.packId === tracker.packId);
-              if (banner) runAction(banner);
-            }}
-          >
-            <span class="name">{tracker.name}</span>
-            <span class="meta">
-              <span>{trackerMeta(tracker)}</span>
-              <span class="pack-id">{tracker.packId}</span>
-            </span>
-          </button>
-          <span class="badge">Pack missing</span>
-          <button type="button" class="delete" aria-label={`Delete tracker ${tracker.name}`} onclick={() => onDelete(tracker)}>
-            Delete tracker
-          </button>
-        {:else}
-          <a class="row" href={`/tracker/${tracker.id}`}>
-            <span class="name">{tracker.name}</span>
-            <span class="meta">
-              <span>{trackerMeta(tracker)}</span>
-            </span>
-          </a>
-        {/if}
-      </li>
-    {/each}
-  </ul>
+  {#if groups.missing.length > 0}
+    <section class="group" aria-labelledby="tracker-group-missing">
+      <header>
+        <h2 id="tracker-group-missing" class="warn">Pack missing</h2>
+        <span class="count">{groups.missing.length}</span>
+      </header>
+      <ul>
+        {#each groups.missing as tracker (tracker.id)}
+          <li class="missing">
+            <button type="button" class="row" onclick={() => openMissing(tracker)}>
+              <ProgressRing percent={tracker.percentDone} />
+              <span class="text">
+                <span class="name">{tracker.name}</span>
+                <span class="meta">
+                  <span>{trackerMeta(tracker)}</span>
+                  <span class="pack-id">{tracker.packId}</span>
+                </span>
+              </span>
+            </button>
+            <TrackerMenu trackerName={tracker.name} onDelete={() => onDelete(tracker)} />
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+  {#each groups.games as group, i (group.game)}
+    <section class="group" aria-labelledby={sectionId(i)}>
+      <header>
+        <h2 id={sectionId(i)}>{group.game}</h2>
+        <span class="count">{group.trackers.length}</span>
+      </header>
+      <ul>
+        {#each group.trackers as tracker (tracker.id)}
+          <li>
+            <a class="row" href={`/tracker/${tracker.id}`}>
+              <ProgressRing percent={tracker.percentDone} />
+              <span class="text">
+                <span class="name">{tracker.name}</span>
+                <span class="meta">
+                  <span>{trackerMeta(tracker)}</span>
+                </span>
+              </span>
+            </a>
+            <TrackerMenu trackerName={tracker.name} onDelete={() => onDelete(tracker)} />
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/each}
   {#if showNew}
-    <NewTrackerDialog {onCreated} />
+    <NewTrackerDialog {onCreated} onClose={() => (showNew = false)} />
   {/if}
 </main>
 
@@ -106,6 +136,38 @@
   h1 {
     font-size: 28px;
     margin: 0;
+  }
+  .group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .group header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  h2 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hm-text-muted);
+  }
+  h2.warn {
+    color: #e9b963;
+  }
+  .count {
+    min-width: 20px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--hm-raised);
+    border: 1px solid var(--hm-line);
+    color: var(--hm-text-dim);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
   }
   ul {
     list-style: none;
@@ -135,16 +197,26 @@
     flex: 1;
     min-width: 0;
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    align-items: center;
+    gap: 14px;
     padding: 12px 16px;
     min-height: 52px;
     justify-content: center;
     color: var(--hm-text);
     cursor: pointer;
   }
+  .text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
   .name {
     font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   li.missing .name {
     color: var(--hm-text-muted);
@@ -160,29 +232,6 @@
     font-family: "JetBrains Mono", monospace;
     font-size: 12px;
   }
-  .badge {
-    padding: 5px 10px;
-    border-radius: 8px;
-    background: rgba(233, 185, 99, 0.08);
-    border: 1px solid rgba(233, 185, 99, 0.35);
-    color: #e9b963;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .delete {
-    all: unset;
-    cursor: pointer;
-    padding: 8px 12px;
-    border-radius: 8px;
-    color: var(--hm-text-muted);
-    font-size: 13px;
-    font-weight: 500;
-  }
-  .delete:hover {
-    color: var(--hm-danger);
-  }
-  .delete:focus-visible,
   .row:focus-visible {
     outline: 2px solid var(--hm-accent);
   }
