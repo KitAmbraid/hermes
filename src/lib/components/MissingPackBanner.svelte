@@ -47,12 +47,6 @@
     flex-direction: column;
     gap: 4px;
   }
-  .primary {
-    background: var(--hm-accent);
-    border-color: var(--hm-accent);
-    color: var(--hm-on-accent);
-    font-weight: 600;
-  }
   .title {
     font-weight: 600;
     color: var(--hm-text);

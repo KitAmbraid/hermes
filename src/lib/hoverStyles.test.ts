@@ -1,6 +1,6 @@
 // The project has no Node type definitions; this test only needs readFileSync.
 // @ts-expect-error -- node:fs has no types here
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
 // Some webviews drop a `color-mix()` declaration, and a dropped hover
@@ -38,4 +38,27 @@ test("the Packs page primary button sets its own hover border", () => {
   );
   expect(rule?.body).toContain("border-color: var(--hm-accent-hover)");
   expect(rule?.body).toContain("background: var(--hm-accent-hover)");
+});
+
+// The real cause of the transparent Add pack button: a scoped `.primary`
+// (0,2,0 with Svelte's class) loses to the global `button:hover:not(:disabled)`
+// (0,2,1), so hover paints the generic grey under dark accent text.
+
+test("app.css gives primary buttons a hover rule that out-ranks the generic one", () => {
+  const rule = hoverRules(read("src/app.css")).find((r) => r.selector === "button.primary:hover:not(:disabled)");
+  expect(rule?.body).toContain("background: var(--hm-accent-hover)");
+  expect(rule?.body).toContain("border-color: var(--hm-accent-hover)");
+});
+
+test("no component colours .primary without its own hover rule", () => {
+  const svelteFiles = (readdirSync("src", { recursive: true }) as string[])
+    .filter((f) => f.endsWith(".svelte"))
+    .map((f) => `src/${f}`);
+  const offenders = svelteFiles.filter((path) => {
+    const rules = [...read(path).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, s, b]) => ({ s: s.trim(), b }));
+    const colours = rules.some((r) => /\.primary\)?$/.test(r.s) && r.b.includes("background"));
+    const hovers = rules.some((r) => r.s.includes(".primary") && r.s.includes(":hover"));
+    return colours && !hovers;
+  });
+  expect(offenders).toEqual([]);
 });

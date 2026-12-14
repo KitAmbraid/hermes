@@ -105,6 +105,19 @@ button[type="submit"]:hover:not(:disabled) {
   background: var(--hm-accent-hover);
   border-color: var(--hm-accent-hover);
 }
+/* Accent button for any component. The hover rule must out-rank
+   button:hover:not(:disabled) above; a scoped `.primary` alone loses to it
+   and turns grey on hover. */
+button.primary {
+  background: var(--hm-accent);
+  border-color: var(--hm-accent);
+  color: var(--hm-on-accent);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) {
+  background: var(--hm-accent-hover);
+  border-color: var(--hm-accent-hover);
+}
 
 input:not([type="checkbox"]),
 select {
