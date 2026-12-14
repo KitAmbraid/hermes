@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to Hermes are listed here. Hermes is on 0.y.z, so a minor
+version can contain breaking changes; they are listed first.
+
+## [0.3.0] - 2026-12-14
+
+### Breaking changes
+
+- **Pack files: `slot_rule` is renamed `type`.** Packs that still say
+  `slot_rule: variants` no longer load; the Packs page shows the file as failed
+  with the hint "Rename slot_rule: to type:.".
+- **Pack files: the `gauge` step type is gone; use `counter`.** The two always
+  behaved the same. Packs with `type: gauge` steps fail validation with the
+  usual unknown-type error until they are changed by hand.
+- **Pack updates can't change a pack's type.** Updating a `variants` pack with a
+  `kanban` file of the same id (or the reverse) is refused; add it under a new
+  id instead.
+
+### Added
+
+- **Kanban packs** (`type: kanban`): packs with stages and no variants, such as
+  Coral Island research. Their trackers show a board with four columns, Locked,
+  Not started, In progress and Done. Each card moves on its own as you make
+  progress, and clicking it opens the stage's steps.
+- **Stage notes:** each stage of a kanban tracker can have a free-text note (for
+  example, which chest holds the materials). You edit it in the stage panel and
+  it shows on the card. Locked stages open read-only.
+- **`requires` lists:** a stage can require several stages and stays locked until
+  all of them are done. This works in both pack types.
+- **Counter steps have a checkbox:** one click sets the counter to its target,
+  and another click resets it to 0.
+- **The pack picker groups packs by game.**
+- **Trackers page:**
+  - Trackers are grouped by game, with a count per game. Trackers whose pack is
+    missing get their own "Pack missing" section at the top.
+  - Each tracker shows a small ring with its percent done.
+  - A "⋯" menu on every tracker can delete it, after a confirmation.
+  - New tracker opens in a dialog. The name is optional and defaults to the
+    pack's name.
+
+### Fixed
+
+- The primary buttons (Add pack on the Packs page and on the missing-pack
+  banner, and the dialog confirm buttons) no longer go grey or see-through on
+  hover.
+- The selected kanban card's highlight ring stays inside its column.
+
+### Upgrading
+
+The database gains a `stage_notes` table on first launch; existing trackers and
+progress are kept. Edit any of your own pack files that use `slot_rule:` or
+`type: gauge` (see Breaking changes).
+
+[0.3.0]: https://github.com/KitAmbraid/hermes/compare/v0.2.0...v0.3.0
