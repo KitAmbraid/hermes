@@ -1,8 +1,10 @@
 <script lang="ts">
   import { listPacks, getPackVariants, createTracker } from "../api";
   import type { PackSummary, VariantOption } from "../types";
+  import { resolveTrackerName } from "../trackerName";
+  import DialogShell from "./DialogShell.svelte";
 
-  let { onCreated }: { onCreated: (trackerId: string) => void } = $props();
+  let { onCreated, onClose }: { onCreated: (trackerId: string) => void; onClose: () => void } = $props();
 
   let packs = $state<PackSummary[]>([]);
   let variants = $state<VariantOption[]>([]);
@@ -13,7 +15,8 @@
   let packsLoaded = $state(false);
 
   // A kanban pack has no variants to pick; its tracker gets the pack's one internal variant.
-  let isKanban = $derived(packs.find((p) => p.id === selectedPackId)?.packType === "kanban");
+  let selectedPack = $derived(packs.find((p) => p.id === selectedPackId));
+  let isKanban = $derived(selectedPack?.packType === "kanban");
   let canCreate = $derived(!!selectedPackId && (isKanban || selectedVariantIds.length > 0));
 
   // One group per game, in the order games first appear in the list.
@@ -43,17 +46,28 @@
       : [...selectedVariantIds, id];
   }
 
-  async function submit(e: SubmitEvent) {
-    e.preventDefault();
-    const trackerId = await createTracker(selectedPackId, name, isKanban ? [] : selectedVariantIds);
-    onCreated(trackerId);
+  let creating = $state(false);
+
+  async function submit(e?: Event) {
+    e?.preventDefault();
+    if (!canCreate || !selectedPack || creating) return;
+    creating = true;
+    try {
+      const trackerName = resolveTrackerName(name, selectedPack.name);
+      const trackerId = await createTracker(selectedPackId, trackerName, isKanban ? [] : selectedVariantIds);
+      onCreated(trackerId);
+    } finally {
+      creating = false;
+    }
   }
 </script>
 
+<DialogShell labelledBy="new-tracker-title" width={560} {onClose}>
+<h2 id="new-tracker-title">New tracker</h2>
 <form onsubmit={submit}>
   <label>
     Name
-    <input bind:value={name} required />
+    <input bind:value={name} placeholder="Defaults to the pack name" />
   </label>
   <label>
     Pack
@@ -86,22 +100,22 @@
       {/each}
     </fieldset>
   {/if}
-  <button type="submit" disabled={!canCreate}>
+</form>
+{#snippet footer()}
+  <button type="button" onclick={onClose}>Cancel</button>
+  <button type="button" class="primary" disabled={!canCreate || creating} onclick={() => submit()}>
     Create tracker
   </button>
-</form>
+{/snippet}
+</DialogShell>
 
 <style>
   form {
     width: 100%;
-    padding: 24px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
-    background: var(--hm-surface);
-    border: 1px solid var(--hm-line);
-    border-radius: var(--hm-radius-lg);
   }
   form > label {
     width: 100%;
