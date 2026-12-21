@@ -385,7 +385,7 @@ mod tests {
         let pool = test_pool().await;
         let id = create_tracker(
             &pool,
-            "ffxiv-zodiac",
+            "test-variants",
             "My Relics",
             &["PLD".into(), "WAR".into()],
         )
@@ -395,7 +395,7 @@ mod tests {
         let trackers = list_trackers(&pool).await.unwrap();
         assert_eq!(trackers.len(), 1);
         assert_eq!(trackers[0].id, id);
-        assert_eq!(trackers[0].pack_id, "ffxiv-zodiac");
+        assert_eq!(trackers[0].pack_id, "test-variants");
 
         let variant_ids = get_tracker_variant_ids(&pool, &id).await.unwrap();
         assert_eq!(variant_ids, vec!["PLD".to_string(), "WAR".to_string()]);
@@ -406,7 +406,7 @@ mod tests {
         let pool = test_pool().await;
         let id = create_tracker(
             &pool,
-            "ffxiv-zodiac",
+            "test-variants",
             "My Relics",
             &["WAR".into(), "PLD".into(), "MNK".into()],
         )
@@ -425,7 +425,7 @@ mod tests {
         let pool = test_pool().await;
         let a = create_tracker(
             &pool,
-            "ffxiv-zodiac",
+            "test-variants",
             "A",
             &["PLD".into(), "WAR".into(), "MNK".into()],
         )
@@ -433,7 +433,7 @@ mod tests {
         .unwrap();
         let b = create_tracker(
             &pool,
-            "ffxiv-zodiac",
+            "test-variants",
             "B",
             &["PLD".into(), "WAR".into(), "MNK".into()],
         )
@@ -458,7 +458,7 @@ mod tests {
     #[tokio::test]
     async fn rejects_an_order_that_adds_or_drops_variants() {
         let pool = test_pool().await;
-        let id = create_tracker(&pool, "ffxiv-zodiac", "A", &["PLD".into(), "WAR".into()])
+        let id = create_tracker(&pool, "test-variants", "A", &["PLD".into(), "WAR".into()])
             .await
             .unwrap();
 
@@ -490,7 +490,7 @@ mod tests {
             .await
             .unwrap();
         sqlx::raw_sql(
-            "INSERT INTO trackers (id, pack_id, name) VALUES ('t1', 'ffxiv-zodiac', 'Old');
+            "INSERT INTO trackers (id, pack_id, name) VALUES ('t1', 'test-variants', 'Old');
              INSERT INTO tracker_variants (tracker_id, variant_id) VALUES ('t1', 'WAR'), ('t1', 'MNK'), ('t1', 'PLD');",
         )
         .execute(&pool)
@@ -551,7 +551,7 @@ mod tests {
     #[tokio::test]
     async fn round_trips_progress_values() {
         let pool = test_pool().await;
-        let id = create_tracker(&pool, "ffxiv-zodiac", "My Relics", &["PLD".into()])
+        let id = create_tracker(&pool, "test-variants", "My Relics", &["PLD".into()])
             .await
             .unwrap();
 

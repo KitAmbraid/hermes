@@ -531,7 +531,7 @@ mod tests {
     fn zodiac() -> String {
         std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../packs/ffxiv-zodiac.yaml"
+            "/../packs/test-variants.yaml"
         ))
         .unwrap()
     }
@@ -545,7 +545,7 @@ mod tests {
     }
 
     fn counts(n: usize) -> HashMap<String, usize> {
-        HashMap::from([("ffxiv-zodiac".to_string(), n)])
+        HashMap::from([("test-variants".to_string(), n)])
     }
 
     /// The zodiac text with `from` replaced by `to` (asserting it was present).
@@ -613,7 +613,7 @@ mod tests {
         assert!(!changes[0].problems.is_empty());
         assert!(changes[0].problems.iter().all(|p| p.line >= 1));
         assert!(changes[0].needs_confirm);
-        assert_eq!(changes[0].pack_id.as_deref(), Some("ffxiv-zodiac"));
+        assert_eq!(changes[0].pack_id.as_deref(), Some("test-variants"));
         let untracked = compare_registries(&cur, &next, &HashMap::new());
         assert!(!untracked[0].needs_confirm);
     }
@@ -781,7 +781,7 @@ mod tests {
                 },
                 Some(_),
             ) => {
-                assert_eq!(pack.id, "ffxiv-zodiac");
+                assert_eq!(pack.id, "test-variants");
                 assert_eq!(pack.stage_names.len(), 8);
                 assert_eq!(pack.variant_ids.len(), 10);
                 assert_eq!(trackers_waiting, 5);
@@ -796,7 +796,7 @@ mod tests {
     #[test]
     fn same_id_is_update_with_diff_and_version_not_newer() {
         let dir = temp_dir();
-        std::fs::write(dir.join("ffxiv-zodiac.yaml"), zodiac()).unwrap();
+        std::fs::write(dir.join("test-variants.yaml"), zodiac()).unwrap();
         let src = source_file("z.yaml", &without_a_step());
         match add(&dir, &src, 2) {
             (
@@ -814,7 +814,7 @@ mod tests {
                 assert!(matches!(
                     p.action,
                     PendingAction::Install { ref target, .. }
-                        if target.replaces.as_deref() == Some("ffxiv-zodiac.yaml")
+                        if target.replaces.as_deref() == Some("test-variants.yaml")
                 ));
             }
             other => panic!("{other:?}"),
@@ -824,7 +824,11 @@ mod tests {
     #[test]
     fn lookalike_failed_file_is_named() {
         let dir = temp_dir();
-        std::fs::write(dir.join("mine.yaml"), "pack: ffxiv-zodiac\nversion: nope\n").unwrap();
+        std::fs::write(
+            dir.join("mine.yaml"),
+            "pack: test-variants\nversion: nope\n",
+        )
+        .unwrap();
         let src = source_file("z.yaml", &zodiac());
         match add(&dir, &src, 0) {
             (AddPreview::New { lookalike, .. }, Some(_)) => {
@@ -848,8 +852,8 @@ mod tests {
     fn install_copies_and_never_touches_source_or_failed_files() {
         let dir = temp_dir();
         std::fs::write(
-            dir.join("ffxiv-zodiac.yaml"),
-            "pack: ffxiv-zodiac\nversion: nope\n",
+            dir.join("test-variants.yaml"),
+            "pack: test-variants\nversion: nope\n",
         )
         .unwrap();
         let src = source_file("z.yaml", &zodiac());
@@ -857,15 +861,15 @@ mod tests {
         let (_, pending) = preview_add(&current, &dir, &src, &HashMap::new());
         let reg = apply_pending(pending.unwrap(), &dir, &current).unwrap();
         assert_eq!(
-            std::fs::read_to_string(dir.join("ffxiv-zodiac.yaml")).unwrap(),
-            "pack: ffxiv-zodiac\nversion: nope\n"
+            std::fs::read_to_string(dir.join("test-variants.yaml")).unwrap(),
+            "pack: test-variants\nversion: nope\n"
         );
         assert_eq!(
-            std::fs::read_to_string(dir.join("ffxiv-zodiac-2.yaml")).unwrap(),
+            std::fs::read_to_string(dir.join("test-variants-2.yaml")).unwrap(),
             zodiac()
         );
         assert_eq!(std::fs::read_to_string(&src).unwrap(), zodiac());
-        assert!(!dir.join("ffxiv-zodiac-2.yaml.tmp").exists());
+        assert!(!dir.join("test-variants-2.yaml.tmp").exists());
         assert_eq!(reg.loaded().count(), 1);
         assert_eq!(reg.failed().count(), 1);
     }
@@ -879,12 +883,12 @@ mod tests {
         let (_, pending) = preview_add(&current, &dir, &src, &HashMap::new());
         let reg = apply_install(pending.unwrap(), &dir, &current).unwrap();
         assert!(!dir.join("wip.yaml").exists());
-        assert!(dir.join("ffxiv-zodiac.yaml").exists());
+        assert!(dir.join("test-variants.yaml").exists());
         assert_eq!(reg.entries.len(), 1);
         let loaded = reg.loaded().next().unwrap();
-        assert_eq!(loaded.file_name, "ffxiv-zodiac.yaml");
+        assert_eq!(loaded.file_name, "test-variants.yaml");
         assert_eq!(loaded.size, without_a_step().len() as u64);
-        let installed = reg.pack("ffxiv-zodiac").unwrap();
+        let installed = reg.pack("test-variants").unwrap();
         assert!(diff_packs(&installed, &parse_pack(&without_a_step()).unwrap()).is_empty());
     }
 
@@ -901,10 +905,10 @@ mod tests {
         let (preview, pending) = preview_add(&current, &dir, &src, &counts(3));
         assert!(matches!(preview, AddPreview::New { .. }), "{preview:?}");
         let reg = apply_pending(pending.unwrap(), &dir, &current).unwrap();
-        let zodiac_now = reg.pack("ffxiv-zodiac").unwrap();
+        let zodiac_now = reg.pack("test-variants").unwrap();
         assert!(Arc::ptr_eq(
             &zodiac_now,
-            &current.pack("ffxiv-zodiac").unwrap()
+            &current.pack("test-variants").unwrap()
         ));
         assert!(reg.pack("mini").is_some());
         assert_eq!(
@@ -933,13 +937,13 @@ mod tests {
             std::fs::read_to_string(dir.join("draft.yaml")).unwrap(),
             zodiac()
         );
-        assert!(dir.join("ffxiv-zodiac.yaml").exists());
+        assert!(dir.join("test-variants.yaml").exists());
         assert_eq!(
             reg.entries
                 .iter()
                 .map(|e| e.file_name())
                 .collect::<Vec<_>>(),
-            ["ffxiv-zodiac.yaml"]
+            ["test-variants.yaml"]
         );
     }
 
@@ -947,16 +951,16 @@ mod tests {
     fn unreloaded_file_on_the_canonical_name_is_not_overwritten() {
         let dir = temp_dir();
         let current = PackRegistry::scan(&dir);
-        std::fs::write(dir.join("FFXIV-Zodiac.YAML"), MINI).unwrap();
+        std::fs::write(dir.join("Test-Variants.YAML"), MINI).unwrap();
         let src = source_file("z.YAML", &zodiac());
         let (preview, pending) = preview_add(&current, &dir, &src, &HashMap::new());
         assert!(matches!(preview, AddPreview::New { .. }), "{preview:?}");
         apply_pending(pending.unwrap(), &dir, &current).unwrap();
         assert_eq!(
-            std::fs::read_to_string(dir.join("FFXIV-Zodiac.YAML")).unwrap(),
+            std::fs::read_to_string(dir.join("Test-Variants.YAML")).unwrap(),
             MINI
         );
-        assert!(dir.join("ffxiv-zodiac-2.yaml").exists());
+        assert!(dir.join("test-variants-2.yaml").exists());
     }
 
     #[test]
@@ -986,27 +990,27 @@ mod tests {
     fn same_named_failed_file_added_after_scan_is_not_overwritten() {
         let dir = temp_dir();
         let reg = PackRegistry::scan(&dir);
-        let broken = "pack: ffxiv-zodiac\nversion: nope\n";
-        std::fs::write(dir.join("ffxiv-zodiac.yaml"), broken).unwrap();
+        let broken = "pack: test-variants\nversion: nope\n";
+        std::fs::write(dir.join("test-variants.yaml"), broken).unwrap();
         let src = source_file("z.yaml", &zodiac());
         let (preview, pending) = preview_add(&reg, &dir, &src, &HashMap::new());
         match preview {
             AddPreview::New { lookalike, .. } => {
-                assert_eq!(lookalike.as_deref(), Some("ffxiv-zodiac.yaml"));
+                assert_eq!(lookalike.as_deref(), Some("test-variants.yaml"));
             }
             other => panic!("{other:?}"),
         }
         let pending = pending.unwrap();
         match &pending.action {
             PendingAction::Install { target, .. } => {
-                assert_eq!(target.file_name, "ffxiv-zodiac-2.yaml");
+                assert_eq!(target.file_name, "test-variants-2.yaml");
                 assert_eq!(target.replaces, None);
             }
             _ => panic!("expected install"),
         }
         apply_pending(pending, &dir, &reg).unwrap();
         assert_eq!(
-            std::fs::read_to_string(dir.join("ffxiv-zodiac.yaml")).unwrap(),
+            std::fs::read_to_string(dir.join("test-variants.yaml")).unwrap(),
             broken
         );
     }
@@ -1018,7 +1022,7 @@ mod tests {
         let current = PackRegistry::scan(&dir);
         let src = source_file("z.yaml", &zodiac());
         let target = InstallTarget {
-            file_name: "ffxiv-zodiac.yaml".into(),
+            file_name: "test-variants.yaml".into(),
             replaces: Some("old.yaml".into()),
         };
         let result = install(
@@ -1030,8 +1034,8 @@ mod tests {
             |_| Err(RemoveFileError::Io("locked".into())),
         );
         assert_eq!(result.unwrap_err(), ApplyError::Io("locked".into()));
-        assert!(!dir.join("ffxiv-zodiac.yaml").exists());
-        assert!(!dir.join("ffxiv-zodiac.yaml.tmp").exists());
+        assert!(!dir.join("test-variants.yaml").exists());
+        assert!(!dir.join("test-variants.yaml.tmp").exists());
         assert!(dir.join("old.yaml").exists());
     }
 
@@ -1045,7 +1049,7 @@ mod tests {
             apply_pending(pending.unwrap(), &dir, &PackRegistry::default()).unwrap_err(),
             ApplyError::Stale
         );
-        assert!(!dir.join("ffxiv-zodiac.yaml").exists());
+        assert!(!dir.join("test-variants.yaml").exists());
     }
 
     #[test]
@@ -1066,7 +1070,7 @@ mod tests {
         std::fs::write(dir.join("z.yaml"), zodiac()).unwrap();
         let pending = pending_for(&dir);
         let reg = apply_pending(pending, &dir, &PackRegistry::default()).unwrap();
-        assert!(reg.pack("ffxiv-zodiac").is_some());
+        assert!(reg.pack("test-variants").is_some());
     }
 
     const MINI_KANBAN: &str = "pack: mini\nversion: 2\nname: Mini\ngame: Test Game\ntype: kanban\nstages:\n- id: s1\n  name: Stage one\n  objectives:\n  - id: o1\n    type: check\n    name: Do it\n";

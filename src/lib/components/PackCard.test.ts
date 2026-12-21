@@ -4,8 +4,8 @@ import PackCard from "./PackCard.svelte";
 
 const entry = {
   status: "loaded" as const,
-  fileName: "ffxiv-zodiac.yaml",
-  id: "ffxiv-zodiac",
+  fileName: "test-variants.yaml",
+  id: "test-variants",
   name: "Zodiac Weapons",
   game: "Final Fantasy XIV",
   version: 1,
@@ -28,7 +28,7 @@ describe("PackCard", () => {
     expect(screen.getByText("Loaded")).toBeInTheDocument();
     expect(screen.getByText("Final Fantasy XIV")).toBeInTheDocument();
     expect(screen.getByText("10 variants · 8 stages")).toBeInTheDocument();
-    expect(screen.getByText("ffxiv-zodiac · ffxiv-zodiac.yaml")).toBeInTheDocument();
+    expect(screen.getByText("test-variants · test-variants.yaml")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Used by 2 trackers" })).toHaveAttribute("href", "/");
   });
 

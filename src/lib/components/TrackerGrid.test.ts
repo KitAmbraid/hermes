@@ -5,7 +5,7 @@ import type { TrackerView } from "../types";
 
 const view: TrackerView = {
   id: "t1",
-  packId: "ffxiv-zodiac",
+  packId: "test-variants",
   packType: "variants",
   notes: {},
   variants: [

@@ -277,7 +277,7 @@ mod tests {
     fn zodiac() -> String {
         std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../packs/ffxiv-zodiac.yaml"
+            "/../packs/test-variants.yaml"
         ))
         .unwrap()
     }
@@ -295,7 +295,7 @@ mod tests {
         assert_eq!(failed.len(), 1);
         assert_eq!(failed[0].file_name, "broken.yaml");
         assert!(failed[0].problems[0].line >= 1);
-        assert!(reg.pack("ffxiv-zodiac").is_some());
+        assert!(reg.pack("test-variants").is_some());
     }
 
     #[test]
@@ -316,7 +316,7 @@ mod tests {
         let p = &failed[0].problems[0];
         assert_eq!(
             p.message,
-            "Another file, a.yaml, already provides the pack \"ffxiv-zodiac\""
+            "Another file, a.yaml, already provides the pack \"test-variants\""
         );
         assert_eq!(p.path, "pack");
         assert!(p.line >= 1);
@@ -341,7 +341,7 @@ mod tests {
     #[test]
     fn failed_file_does_not_shadow_valid_pack() {
         let dir = temp_dir();
-        std::fs::write(dir.join("a.yaml"), "pack: ffxiv-zodiac\nversion: nope\n").unwrap();
+        std::fs::write(dir.join("a.yaml"), "pack: test-variants\nversion: nope\n").unwrap();
         std::fs::write(dir.join("b.yaml"), zodiac()).unwrap();
         let reg = PackRegistry::scan(&dir);
         assert_eq!(
@@ -351,7 +351,7 @@ mod tests {
             ["b.yaml"]
         );
         let failed: Vec<_> = reg.failed().collect();
-        assert_eq!(failed[0].declared_id.as_deref(), Some("ffxiv-zodiac"));
+        assert_eq!(failed[0].declared_id.as_deref(), Some("test-variants"));
     }
 
     #[test]
@@ -388,20 +388,20 @@ mod tests {
         // New id.
         let reg = registry_with(&[]);
         assert_eq!(
-            install_target(&reg, "ffxiv-zodiac", none),
-            target("ffxiv-zodiac.yaml", None)
+            install_target(&reg, "test-variants", none),
+            target("test-variants.yaml", None)
         );
         // Loaded as the canonical name.
-        let reg = registry_with(&[("ffxiv-zodiac.yaml", &z)]);
+        let reg = registry_with(&[("test-variants.yaml", &z)]);
         assert_eq!(
-            install_target(&reg, "ffxiv-zodiac", none),
-            target("ffxiv-zodiac.yaml", Some("ffxiv-zodiac.yaml"))
+            install_target(&reg, "test-variants", none),
+            target("test-variants.yaml", Some("test-variants.yaml"))
         );
         // Loaded under another name.
         let reg = registry_with(&[("wip.yaml", &z)]);
         assert_eq!(
-            install_target(&reg, "ffxiv-zodiac", none),
-            target("ffxiv-zodiac.yaml", Some("wip.yaml"))
+            install_target(&reg, "test-variants", none),
+            target("test-variants.yaml", Some("wip.yaml"))
         );
         // Canonical name taken by a Failed file.
         let reg = registry_with(&[("x.yaml", "nonsense: [")]);
@@ -437,10 +437,10 @@ mod tests {
         );
         // A Loaded file differing only in case is reused under its own spelling.
         let z = zodiac();
-        let reg = registry_with(&[("FFXIV-Zodiac.yaml", &z)]);
+        let reg = registry_with(&[("Test-Variants.yaml", &z)]);
         assert_eq!(
-            install_target(&reg, "ffxiv-zodiac", ["FFXIV-Zodiac.yaml"]),
-            target("FFXIV-Zodiac.yaml", Some("FFXIV-Zodiac.yaml"))
+            install_target(&reg, "test-variants", ["Test-Variants.yaml"]),
+            target("Test-Variants.yaml", Some("Test-Variants.yaml"))
         );
     }
 

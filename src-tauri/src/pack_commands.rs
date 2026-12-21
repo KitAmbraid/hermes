@@ -320,7 +320,7 @@ mod tests {
     fn zodiac() -> String {
         std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../packs/ffxiv-zodiac.yaml"
+            "/../packs/test-variants.yaml"
         ))
         .unwrap()
     }
@@ -339,7 +339,7 @@ mod tests {
     #[test]
     fn list_view_counts_trackers() {
         let (dir, reg) = scanned(&[("bad.yaml", "nope: ["), ("z.yaml", &zodiac())]);
-        let counts = HashMap::from([("ffxiv-zodiac".to_string(), 3)]);
+        let counts = HashMap::from([("test-variants".to_string(), 3)]);
         let lib = library_view(&reg, &dir, &counts);
         assert_eq!(lib.entries.len(), 2);
         assert!(matches!(
@@ -348,15 +348,14 @@ mod tests {
         ));
         assert!(matches!(
             &lib.entries[1],
-            PackEntryView::Loaded { tracker_count: 3, id, .. } if id == "ffxiv-zodiac"
+            PackEntryView::Loaded { tracker_count: 3, id, .. } if id == "test-variants"
         ));
     }
 
     #[test]
     fn kanban_pack_has_no_variant_count() {
         let coral = std::fs::read_to_string(
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../packs/coral-island-research.yaml"),
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../packs/test-kanban.yaml"),
         )
         .unwrap();
         let (dir, reg) = scanned(&[("c.yaml", &coral)]);
@@ -387,12 +386,12 @@ mod tests {
     async fn remove_retry_after_file_is_already_gone_completes() {
         for permanent in [true, false] {
             let state = state_with(&[("z.yaml", &zodiac())]).await;
-            db::create_tracker(&state.pool, "ffxiv-zodiac", "Mine", &["PLD".into()])
+            db::create_tracker(&state.pool, "test-variants", "Mine", &["PLD".into()])
                 .await
                 .unwrap();
             // An earlier attempt removed the file, then failed before the rest.
             std::fs::remove_file(state.packs_dir.join("z.yaml")).unwrap();
-            remove_loaded_pack(&state, "ffxiv-zodiac", true, permanent)
+            remove_loaded_pack(&state, "test-variants", true, permanent)
                 .await
                 .unwrap();
             assert!(db::list_trackers(&state.pool).await.unwrap().is_empty());

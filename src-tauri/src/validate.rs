@@ -463,7 +463,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn zodiac_text() -> String {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../packs/ffxiv-zodiac.yaml");
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../packs/test-variants.yaml");
         std::fs::read_to_string(path).unwrap()
     }
 
@@ -487,7 +487,7 @@ mod tests {
     #[test]
     fn zodiac_details_survive_parsing() {
         let pack = parse_pack(&zodiac_text()).unwrap();
-        assert_eq!(pack.pack, "ffxiv-zodiac");
+        assert_eq!(pack.pack, "test-variants");
         assert_eq!(pack.pack_type, PackType::Variants);
         assert_eq!(pack.stages[0].id, "relic");
         assert!(pack.stages[0].requires.is_empty());

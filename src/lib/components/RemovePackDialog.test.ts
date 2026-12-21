@@ -8,8 +8,8 @@ vi.mock("$lib/api");
 
 const entry: PackEntry = {
   status: "loaded",
-  fileName: "ffxiv-zodiac.yaml",
-  id: "ffxiv-zodiac",
+  fileName: "test-variants.yaml",
+  id: "test-variants",
   name: "Zodiac Weapons",
   game: "FFXIV",
   version: 1,
@@ -19,7 +19,7 @@ const entry: PackEntry = {
 };
 const tracker = (id: string, name: string): TrackerSummary => ({
   id,
-  packId: "ffxiv-zodiac",
+  packId: "test-variants",
   name,
   createdAt: "",
   variantCount: 3,
@@ -44,7 +44,7 @@ describe("RemovePackDialog", () => {
     expect(screen.getByRole("alertdialog", { name: "Remove Zodiac Weapons?" })).toBeInTheDocument();
     expect(screen.getByText("The file moves to your system trash.")).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "Remove pack" }));
-    expect(api.removePack).toHaveBeenCalledWith("ffxiv-zodiac", false, false);
+    expect(api.removePack).toHaveBeenCalledWith("test-variants", false, false);
     await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
@@ -58,7 +58,7 @@ describe("RemovePackDialog", () => {
 
     await fireEvent.click(screen.getByRole("radio", { name: /Delete the 2 trackers too/ }));
     await fireEvent.click(screen.getByRole("button", { name: "Remove pack and 2 trackers" }));
-    expect(api.removePack).toHaveBeenCalledWith("ffxiv-zodiac", true, false);
+    expect(api.removePack).toHaveBeenCalledWith("test-variants", true, false);
     await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
@@ -71,7 +71,7 @@ describe("RemovePackDialog", () => {
     ).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
     await fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
-    expect(api.removePack).toHaveBeenLastCalledWith("ffxiv-zodiac", false, true);
+    expect(api.removePack).toHaveBeenLastCalledWith("test-variants", false, true);
     await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
