@@ -24,6 +24,11 @@ version can contain breaking changes; they are listed first.
   per tracker and variant.
 - **Mark all done for a group:** each group has its own button, next to its
   progress count.
+- **Automatic updates:** at startup, Hermes checks for a new version and
+  offers to install it, showing what changed. The AppImage and Windows
+  installers update in place and restart; .deb and .rpm installs get a link
+  to download the new version. Copies older than this version have to be
+  updated by hand once.
 
 ## [0.3.0] - 2026-12-14
 
