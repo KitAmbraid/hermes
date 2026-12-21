@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkVersions, extractNotes } from "./release-notes";
+import { checkPubkey, checkVersions, extractNotes } from "./release-notes";
 
 const changelog = `# Changelog
 
@@ -66,5 +66,19 @@ describe("checkVersions", () => {
 
   it("rejects a tag without the v prefix", () => {
     expect(() => checkVersions("0.4.0", ok)).toThrow("must look like v");
+  });
+});
+
+describe("checkPubkey", () => {
+  it("rejects the placeholder", () => {
+    expect(() => checkPubkey("REPLACE_WITH_PUBKEY")).toThrow("updater public key");
+  });
+
+  it("rejects a missing key", () => {
+    expect(() => checkPubkey(undefined)).toThrow("updater public key");
+  });
+
+  it("accepts a real-looking key", () => {
+    expect(() => checkPubkey("dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk=")).not.toThrow();
   });
 });

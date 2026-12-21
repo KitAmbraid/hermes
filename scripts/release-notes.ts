@@ -38,13 +38,24 @@ export function checkVersions(tag: string, versions: Versions): void {
   }
 }
 
+/** Throws unless tauri.conf.json has a real updater public key. */
+export function checkPubkey(pubkey: string | undefined): void {
+  if (!pubkey || pubkey === "REPLACE_WITH_PUBKEY") {
+    throw new Error(
+      "src-tauri/tauri.conf.json has no updater public key (plugins.updater.pubkey). See README, Releasing.",
+    );
+  }
+}
+
 async function main(tag: string | undefined): Promise<void> {
   if (!tag) throw new Error("usage: bun scripts/release-notes.ts vX.Y.Z");
   const { readFileSync } = await import("node:fs");
   const read = (path: string) => readFileSync(path, "utf8");
   const cargo = /^\[package\][^[]*?^version\s*=\s*"([^"]+)"/m.exec(read("src-tauri/Cargo.toml"));
+  const tauriConf = JSON.parse(read("src-tauri/tauri.conf.json"));
+  checkPubkey(tauriConf.plugins?.updater?.pubkey);
   checkVersions(tag, {
-    tauri: JSON.parse(read("src-tauri/tauri.conf.json")).version,
+    tauri: tauriConf.version,
     cargo: cargo?.[1] ?? "(none)",
     pkg: JSON.parse(read("package.json")).version,
   });
