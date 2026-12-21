@@ -73,6 +73,17 @@ export function completeStage(
   return invoke("complete_stage", { trackerId, variantId, stageId, groupId });
 }
 
+/** Remembers whether a group is open for one variant and returns the updated view. */
+export function setGroupOpen(
+  trackerId: string,
+  variantId: string,
+  stageId: string,
+  groupId: string,
+  open: boolean,
+): Promise<TrackerView> {
+  return invoke("set_group_open", { trackerId, variantId, stageId, groupId, open });
+}
+
 /** Stores a new column order for the tracker's variants and returns the updated view. */
 export function reorderVariants(trackerId: string, variantIds: string[]): Promise<TrackerView> {
   return invoke("reorder_variants", { trackerId, variantIds });

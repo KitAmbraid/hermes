@@ -18,7 +18,7 @@ const baseView: TrackerView = {
         {
           variantId: "PLD",
           locked: false,
-          skipped: false, missing: [], started: false,
+          skipped: false, missing: [], started: false, openGroups: [],
           progress: { done: 0, total: 1 },
           objectives: [
             {
@@ -46,7 +46,7 @@ const baseView: TrackerView = {
         {
           variantId: "PLD",
           locked: true,
-          skipped: false, missing: [], started: false,
+          skipped: false, missing: [], started: false, openGroups: [],
           progress: { done: 0, total: 1 },
           objectives: [
             {
@@ -92,7 +92,7 @@ describe("createTrackerStore", () => {
         {
           variantId: "PLD",
           locked: false,
-          skipped: false, missing: [], started: false,
+          skipped: false, missing: [], started: false, openGroups: [],
           progress: { done: 1, total: 1 },
           objectives: [{ ...baseView.stages[0].perVariant[0].objectives[0], value: 1 }],
         },
@@ -194,6 +194,53 @@ describe("createTrackerStore", () => {
     await pending;
     expect(store.view).toEqual(serverView);
     expect(store.error).toBeNull();
+  });
+
+  test("setGroupOpen() opens the group at once and keeps the server's view", async () => {
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(baseView);
+    let resolve!: (v: TrackerView) => void;
+    const saved = vi.spyOn(api, "setGroupOpen").mockReturnValue(new Promise((r) => (resolve = r)));
+
+    const store = createTrackerStore("t1");
+    await store.load();
+    const pending = store.setGroupOpen("PLD", "relic", "g1", true);
+
+    expect(saved).toHaveBeenCalledWith("t1", "PLD", "relic", "g1", true);
+    expect(store.view?.stages[0].perVariant[0].openGroups).toEqual(["g1"]);
+
+    resolve(baseView);
+    await pending;
+    expect(store.view).toEqual(baseView);
+  });
+
+  test("setGroupOpen() closes the group at once", async () => {
+    const opened: TrackerView = {
+      ...baseView,
+      stages: baseView.stages.map((s) => ({
+        ...s,
+        perVariant: s.perVariant.map((c) => ({ ...c, openGroups: ["g1", "g2"] })),
+      })),
+    };
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(opened);
+    vi.spyOn(api, "setGroupOpen").mockReturnValue(new Promise(() => {}));
+
+    const store = createTrackerStore("t1");
+    await store.load();
+    void store.setGroupOpen("PLD", "relic", "g1", false);
+
+    expect(store.view?.stages[0].perVariant[0].openGroups).toEqual(["g2"]);
+  });
+
+  test("setGroupOpen() puts the old state back if saving fails", async () => {
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(baseView);
+    vi.spyOn(api, "setGroupOpen").mockRejectedValue("boom");
+
+    const store = createTrackerStore("t1");
+    await store.load();
+    await store.setGroupOpen("PLD", "relic", "g1", true);
+
+    expect(store.view).toEqual(baseView);
+    expect(store.error).toContain("boom");
   });
 
   test("setNote replaces the view with the server's", async () => {

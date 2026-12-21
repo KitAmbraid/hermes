@@ -12,6 +12,7 @@ function stage(id: string, label: string, over: Partial<VariantStageProgress> = 
     skipped: false,
     progress: { done: 0, total: 3 },
     objectives: [],
+    openGroups: [],
     ...over,
   };
   return { id, label, locked: cell.locked, perVariant: [cell], materials: [] };

@@ -45,6 +45,8 @@ export interface VariantStageProgress {
   skipped: boolean;
   progress: Fraction;
   objectives: ObjectiveView[];
+  /** Groups the user left open for this variant; every other group is closed. */
+  openGroups: string[];
 }
 
 export interface StageView {

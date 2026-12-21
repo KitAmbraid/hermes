@@ -9,6 +9,9 @@ pub type ProgressMap = HashMap<(String, String, String, String), i64>;
 /// A tracker's free-text notes, by stage id.
 pub type Notes = HashMap<String, String>;
 
+/// The groups open in a tracker, as `(variant_id, stage_id, group_id)`.
+pub type OpenGroups = std::collections::HashSet<(String, String, String)>;
+
 #[derive(Debug, Serialize, Clone)]
 pub struct Fraction {
     pub done: u32,
@@ -61,6 +64,8 @@ pub struct VariantStageProgress {
     pub skipped: bool,
     pub progress: Fraction,
     pub objectives: Vec<ObjectiveView>,
+    /// Ids of the groups the user left open for this variant, sorted.
+    pub open_groups: Vec<String>,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -268,6 +273,7 @@ pub fn build_tracker_view(
                             skipped: true,
                             progress: Fraction { done: 0, total: 0 },
                             objectives: vec![],
+                            open_groups: vec![],
                         });
                     }
                     let objectives = flatten_objectives(stage, variant, variant_id, progress);
@@ -285,6 +291,7 @@ pub fn build_tracker_view(
                         skipped: false,
                         progress: Fraction { done, total },
                         objectives,
+                        open_groups: vec![],
                     })
                 })
                 .collect();
@@ -321,6 +328,21 @@ pub fn build_tracker_view(
 }
 
 /// Sum of every variant-stage cell's progress, matching the header's overall bar.
+/// Fills each cell's `open_groups` from what the tracker has saved.
+pub fn apply_open_groups(view: &mut TrackerView, open: &OpenGroups) {
+    for stage in &mut view.stages {
+        for cell in &mut stage.per_variant {
+            let mut ids: Vec<String> = open
+                .iter()
+                .filter(|(v, s, _)| *v == cell.variant_id && *s == stage.id)
+                .map(|(_, _, g)| g.clone())
+                .collect();
+            ids.sort();
+            cell.open_groups = ids;
+        }
+    }
+}
+
 pub fn overall_progress(view: &TrackerView) -> Fraction {
     view.stages.iter().flat_map(|s| s.per_variant.iter()).fold(
         Fraction { done: 0, total: 0 },
@@ -406,6 +428,25 @@ mod tests {
                 },
             ],
         }
+    }
+
+    #[test]
+    fn open_groups_land_on_their_own_cell() {
+        let pack = two_stage_pack();
+        let variant_ids = both();
+        let mut view =
+            build_tracker_view("t1", &pack, &variant_ids, &HashMap::new(), &Notes::new());
+        let open: OpenGroups = [
+            ("PLD".to_string(), "stage_a".to_string(), "g2".to_string()),
+            ("PLD".to_string(), "stage_a".to_string(), "g1".to_string()),
+            ("WAR".to_string(), "stage_b".to_string(), "g1".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        apply_open_groups(&mut view, &open);
+        assert_eq!(cell(&view, "stage_a", "PLD").open_groups, ["g1", "g2"]);
+        assert!(cell(&view, "stage_a", "WAR").open_groups.is_empty());
+        assert_eq!(cell(&view, "stage_b", "WAR").open_groups, ["g1"]);
     }
 
     #[test]

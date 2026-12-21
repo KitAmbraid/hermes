@@ -1,6 +1,6 @@
 use sqlx::Row;
 use sqlx::sqlite::{SqlitePool, SqlitePoolOptions, SqliteRow};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 pub struct TrackerRow {
     pub id: String,
@@ -204,6 +204,53 @@ pub async fn set_stage_note(
     Ok(())
 }
 
+/// The groups open in a tracker, as `(variant_id, stage_id, group_id)`.
+pub async fn get_open_groups(
+    pool: &SqlitePool,
+    tracker_id: &str,
+) -> Result<HashSet<(String, String, String)>, sqlx::Error> {
+    let rows =
+        sqlx::query("SELECT variant_id, stage_id, group_id FROM open_groups WHERE tracker_id = ?")
+            .bind(tracker_id)
+            .fetch_all(pool)
+            .await?;
+    rows.iter()
+        .map(|row| {
+            Ok((
+                row.try_get("variant_id")?,
+                row.try_get("stage_id")?,
+                row.try_get("group_id")?,
+            ))
+        })
+        .collect()
+}
+
+/// Remembers whether a group is open for one variant of a tracker.
+pub async fn set_group_open(
+    pool: &SqlitePool,
+    tracker_id: &str,
+    variant_id: &str,
+    stage_id: &str,
+    group_id: &str,
+    open: bool,
+) -> Result<(), sqlx::Error> {
+    let sql = if open {
+        "INSERT OR IGNORE INTO open_groups (tracker_id, variant_id, stage_id, group_id)
+         VALUES (?, ?, ?, ?)"
+    } else {
+        "DELETE FROM open_groups
+         WHERE tracker_id = ? AND variant_id = ? AND stage_id = ? AND group_id = ?"
+    };
+    sqlx::query(sql)
+        .bind(tracker_id)
+        .bind(variant_id)
+        .bind(stage_id)
+        .bind(group_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 pub async fn set_progress(
     pool: &SqlitePool,
     tracker_id: &str,
@@ -290,7 +337,12 @@ async fn delete_tracker_rows(
     tx: &mut sqlx::SqliteConnection,
     tracker_id: &str,
 ) -> Result<(), sqlx::Error> {
-    for table in ["objective_progress", "tracker_variants", "stage_notes"] {
+    for table in [
+        "objective_progress",
+        "tracker_variants",
+        "stage_notes",
+        "open_groups",
+    ] {
         sqlx::query(&format!("DELETE FROM {table} WHERE tracker_id = ?"))
             .bind(tracker_id)
             .execute(&mut *tx)
@@ -566,6 +618,51 @@ mod tests {
         assert!(get_stage_notes(&pool, &t).await.unwrap().is_empty());
     }
 
+    fn key(v: &str, s: &str, g: &str) -> (String, String, String) {
+        (v.into(), s.into(), g.into())
+    }
+
+    #[tokio::test]
+    async fn open_groups_round_trip() {
+        let pool = test_pool().await;
+        let t = seed(&pool, "p", "A").await;
+        assert!(get_open_groups(&pool, &t).await.unwrap().is_empty());
+
+        set_group_open(&pool, &t, "PLD", "animus", "skyfall_i", true)
+            .await
+            .unwrap();
+        set_group_open(&pool, &t, "PLD", "animus", "skyfall_i", true)
+            .await
+            .unwrap();
+        set_group_open(&pool, &t, "WAR", "animus", "skyfall_ii", true)
+            .await
+            .unwrap();
+        let open = get_open_groups(&pool, &t).await.unwrap();
+        assert_eq!(open.len(), 2);
+        assert!(open.contains(&key("PLD", "animus", "skyfall_i")));
+        assert!(open.contains(&key("WAR", "animus", "skyfall_ii")));
+
+        set_group_open(&pool, &t, "PLD", "animus", "skyfall_i", false)
+            .await
+            .unwrap();
+        let open = get_open_groups(&pool, &t).await.unwrap();
+        assert!(!open.contains(&key("PLD", "animus", "skyfall_i")));
+        assert_eq!(open.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn open_groups_work_for_a_kanban_tracker() {
+        let pool = test_pool().await;
+        let t = create_tracker(&pool, "kb", "Board", &["_".to_string()])
+            .await
+            .unwrap();
+        set_group_open(&pool, &t, "_", "s1", "g", true)
+            .await
+            .unwrap();
+        let open = get_open_groups(&pool, &t).await.unwrap();
+        assert!(open.contains(&key("_", "s1", "g")));
+    }
+
     #[tokio::test]
     async fn delete_tracker_removes_all_its_rows() {
         let pool = test_pool().await;
@@ -573,9 +670,16 @@ mod tests {
         let b = seed(&pool, "p", "B").await;
         set_stage_note(&pool, &a, "s", "note a").await.unwrap();
         set_stage_note(&pool, &b, "s", "note b").await.unwrap();
+        set_group_open(&pool, &a, "PLD", "s", "g", true)
+            .await
+            .unwrap();
+        set_group_open(&pool, &b, "PLD", "s", "g", true)
+            .await
+            .unwrap();
 
         delete_tracker(&pool, &a).await.unwrap();
         assert_eq!(rows_in(&pool, "stage_notes").await, 1);
+        assert_eq!(rows_in(&pool, "open_groups").await, 1);
 
         assert!(get_tracker(&pool, &a).await.unwrap().is_none());
         assert!(get_tracker_variant_ids(&pool, &a).await.unwrap().is_empty());

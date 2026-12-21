@@ -210,13 +210,46 @@ async fn load_view(
     let notes = db::get_stage_notes(&state.pool, tracker_id)
         .await
         .map_err(|e| e.to_string())?;
-    Ok(view::build_tracker_view(
-        tracker_id,
-        pack,
-        &variant_ids,
-        &progress,
-        &notes,
-    ))
+    let open_groups = db::get_open_groups(&state.pool, tracker_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let mut view = view::build_tracker_view(tracker_id, pack, &variant_ids, &progress, &notes);
+    view::apply_open_groups(&mut view, &open_groups);
+    Ok(view)
+}
+
+/// Remembers whether a group is open in the stage panel for one variant.
+#[tauri::command]
+pub async fn set_group_open(
+    state: State<'_, AppState>,
+    tracker_id: String,
+    variant_id: String,
+    stage_id: String,
+    group_id: String,
+    open: bool,
+) -> Result<TrackerView, String> {
+    let tracker = db::get_tracker(&state.pool, &tracker_id)
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "tracker not found".to_string())?;
+    let pack = find_pack(&state, &tracker.pack_id)?;
+    pack.stages
+        .iter()
+        .find(|s| s.id == stage_id)
+        .ok_or_else(|| "stage not found".to_string())?
+        .group(&group_id)
+        .ok_or_else(|| "group not found".to_string())?;
+    db::set_group_open(
+        &state.pool,
+        &tracker_id,
+        &variant_id,
+        &stage_id,
+        &group_id,
+        open,
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    load_view(&state, &tracker_id, &pack).await
 }
 
 #[tauri::command]

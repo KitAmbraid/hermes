@@ -91,6 +91,7 @@ pub fn run() {
             commands::set_objective,
             commands::complete_stage,
             commands::set_stage_note,
+            commands::set_group_open,
             commands::reorder_variants,
             pack_commands::reload_packs,
             pack_commands::preview_add,

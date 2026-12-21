@@ -11,6 +11,7 @@ function cell(over: Partial<VariantStageProgress> = {}): VariantStageProgress {
     skipped: false,
     progress: { done: 0, total: 3 },
     objectives: [],
+    openGroups: [],
     ...over,
   };
 }

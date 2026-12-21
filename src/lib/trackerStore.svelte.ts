@@ -2,6 +2,7 @@ import {
   completeStage as completeStageApi,
   getTrackerView,
   reorderVariants,
+  setGroupOpen as setGroupOpenApi,
   setObjective,
   setStageNote,
 } from "./api";
@@ -61,6 +62,35 @@ export function createTrackerStore(trackerId: string) {
     }
   }
 
+  async function setGroupOpen(variantId: string, stageId: string, groupId: string, open: boolean) {
+    if (!view) return;
+
+    const previous = view;
+    error = null;
+    // Open or close right away; the server's copy replaces it once saved.
+    view = {
+      ...view,
+      stages: view.stages.map((s) =>
+        s.id !== stageId
+          ? s
+          : {
+              ...s,
+              perVariant: s.perVariant.map((c) => {
+                if (c.variantId !== variantId) return c;
+                const rest = c.openGroups.filter((g) => g !== groupId);
+                return { ...c, openGroups: open ? [...rest, groupId] : rest };
+              }),
+            },
+      ),
+    };
+    try {
+      view = await setGroupOpenApi(trackerId, variantId, stageId, groupId, open);
+    } catch (e) {
+      view = previous;
+      error = String(e);
+    }
+  }
+
   async function reorder(variantIds: string[]) {
     if (!view) return;
 
@@ -87,6 +117,7 @@ export function createTrackerStore(trackerId: string) {
     update,
     completeStage,
     setNote,
+    setGroupOpen,
     reorder,
   };
 }
