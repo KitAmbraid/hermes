@@ -3,6 +3,28 @@
 All notable changes to Hermes are listed here. Hermes is on 0.y.z, so a minor
 version can contain breaking changes; they are listed first.
 
+## [Unreleased]
+
+### Breaking changes
+
+- **Pack files: groups are steps of `type: group`.** A stage no longer has a
+  separate `groups:` list; groups go in `objectives:` alongside the other steps,
+  in any order. To convert a pack, rename each stage's `groups:` to
+  `objectives:` (or move its entries into the existing `objectives:` list) and
+  add `type: group` to each group. Keep the ids and saved progress carries over.
+  Packs that still use `groups:` fail to load, with the hint "Move each group
+  into objectives: with type: group."
+- A step and a group in the same stage can no longer share an id.
+
+### Added
+
+- **Steps and groups in any order:** the stage panel shows them as the pack
+  lists them.
+- **Collapsible groups:** groups start closed. Whether each is open is remembered
+  per tracker and variant.
+- **Mark all done for a group:** each group has its own button, next to its
+  progress count.
+
 ## [0.3.0] - 2026-12-14
 
 ### Breaking changes
