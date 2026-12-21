@@ -37,7 +37,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "REPLACE_WITH_PUBKEY",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMzMzkwQjMwQ0MyMDY2MDQKUldRRVppRE1NQXM1dzBUd0dpY2RkanlzWDlHSXFRODY4cG5ZK3h5c2YxM2d6NDN3dVc4Y09hbkEK",
       "endpoints": [
         "https://github.com/KitAmbraid/hermes/releases/latest/download/latest.json"
       ],
