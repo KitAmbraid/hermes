@@ -18,5 +18,8 @@ Hermes always opens as an 800×600 window wherever the system puts it. When the 
 - Keep 800×600 as the size for the very first launch (no saved state yet).
 - Add a capability permission only if the frontend needs one. Restoring happens in Rust, so none is expected.
 
+## Known limitation (accepted)
+If the app is closed while fullscreen, the plugin saves the whole screen as the window's normal size. It reopens fullscreen, but leaving fullscreen then fills the screen instead of returning to the earlier size. Accepted on 2026-12-21: Hermes has no fullscreen toggle, and the GNOME fullscreen shortcut is unbound by default, so this rarely comes up.
+
 ## Left to the builder
 - Make sure the window still appears on first launch, when there's no saved state and the config says hidden.
