@@ -5,6 +5,8 @@ version can contain breaking changes; they are listed first.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
 ### Breaking changes
 
 - **Pack files: groups are steps of `type: group`.** A stage no longer has a
