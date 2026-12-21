@@ -71,12 +71,7 @@ impl Step<'_> {
 fn steps(pack: &Pack) -> Vec<Step<'_>> {
     let mut out = Vec::new();
     for stage in &pack.stages {
-        let stage_objectives = stage.objectives.iter().map(|o| (None, o));
-        let group_objectives = stage
-            .groups
-            .iter()
-            .flat_map(|g| g.objectives.iter().map(move |o| (Some(g), o)));
-        for (group, objective) in stage_objectives.chain(group_objectives) {
+        for (group, objective) in stage.steps() {
             out.push(Step {
                 key: (
                     &stage.id,
@@ -198,7 +193,7 @@ fn sorted(ids: &[String]) -> Vec<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::{Group, PackType, Stage, Variant};
+    use crate::pack::{PackType, Stage, Variant};
 
     fn obj(id: &str, kind: ObjectiveKind, name: &str, target: Option<u32>) -> Objective {
         Objective {
@@ -209,6 +204,7 @@ mod tests {
             source: None,
             note: None,
             costs: vec![],
+            objectives: vec![],
         }
     }
 
@@ -221,7 +217,6 @@ mod tests {
             id: id.into(),
             name: format!("Stage {id}"),
             objectives,
-            groups: vec![],
             costs: vec![],
             requires: vec![],
             ordered: false,
@@ -323,14 +318,11 @@ mod tests {
     #[test]
     fn moving_a_step_into_a_group_is_removed_plus_added() {
         let old = pack(vec![stage("s1", vec![check("a", "A")])]);
-        let mut grouped = stage("s1", vec![]);
-        grouped.groups = vec![Group {
-            id: "g1".into(),
-            name: "Group g1".into(),
+        let group = Objective {
             objectives: vec![check("a", "A")],
-            costs: vec![],
-        }];
-        let new = pack(vec![grouped]);
+            ..obj("g1", ObjectiveKind::Group, "Group g1", None)
+        };
+        let new = pack(vec![stage("s1", vec![group])]);
         let d = diff_packs(&old, &new);
         assert_eq!(d.steps_removed, vec![step_ref("Stage s1", None, "A")]);
         assert_eq!(

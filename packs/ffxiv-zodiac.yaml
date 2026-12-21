@@ -216,8 +216,9 @@ stages:
   requires: zenith
 - id: animus
   name: Animus
-  groups:
+  objectives:
   - id: skyfall_i
+    type: group
     name: Book of Skyfall I
     costs:
     - currency: poetics
@@ -319,6 +320,7 @@ stages:
       source: Dungeon - Brayflox's Longstop (Hard)
       note: Defeat Gobmachine G-VI
   - id: skyfall_ii
+    type: group
     name: Book of Skyfall II
     costs:
     - currency: poetics
@@ -420,6 +422,7 @@ stages:
       source: Dungeon - Haukke Manor (Hard)
       note: Defeat Halicarnassus
   - id: netherfall_i
+    type: group
     name: Book of Netherfall I
     costs:
     - currency: poetics
@@ -521,6 +524,7 @@ stages:
       source: Dungeon - The Lost City of Amdapor
       note: Defeat Diabolos
   - id: skywind_i
+    type: group
     name: Book of Skywind I
     costs:
     - currency: poetics
@@ -622,6 +626,7 @@ stages:
       source: Dungeon - Halatali (Hard)
       note: Defeat Mumuepo the Beholden
   - id: skyfire_i
+    type: group
     name: Book of Skyfire I
     costs:
     - currency: poetics
@@ -723,6 +728,7 @@ stages:
       source: Dungeon - The Lost City of Amdapor
       note: Defeat Diabolos
   - id: skyfire_ii
+    type: group
     name: Book of Skyfire II
     costs:
     - currency: poetics
@@ -824,6 +830,7 @@ stages:
       source: Dungeon - Copperbell Mines (Hard)
       note: Defeat Ouranos
   - id: netherfire_i
+    type: group
     name: Book of Netherfire I
     costs:
     - currency: poetics
@@ -925,6 +932,7 @@ stages:
       source: Dungeon - Halatali (Hard)
       note: Defeat Mumuepo the Beholden
   - id: skywind_ii
+    type: group
     name: Book of Skywind II
     costs:
     - currency: poetics
@@ -1026,6 +1034,7 @@ stages:
       source: Dungeon - Brayflox's Longstop (Hard)
       note: Defeat Gobmachine G-VI
   - id: skyearth_i
+    type: group
     name: Book of Skyearth I
     costs:
     - currency: poetics
@@ -1160,8 +1169,9 @@ stages:
   requires: novus
 - id: braves
   name: Zodiac Braves
-  groups:
+  objectives:
   - id: a_ponze_of_flesh
+    type: group
     name: A Ponze of Flesh
     objectives:
     - id: bombard_core
@@ -1209,6 +1219,7 @@ stages:
       type: check
       name: Sickle Fang (Snowcloak)
   - id: labor_of_love
+    type: group
     name: Labor of Love
     objectives:
     - id: bombard_core
@@ -1255,6 +1266,7 @@ stages:
       type: check
       name: Indigo Pearl (Sastasha (Hard))
   - id: a_treasured_mother
+    type: group
     name: A Treasured Mother
     objectives:
     - id: bombard_core
@@ -1302,6 +1314,7 @@ stages:
       type: check
       name: Lost Treasure of the Stone Vigil (The Stone Vigil (Hard))
   - id: method_in_his_malice
+    type: group
     name: Method in His Malice
     objectives:
     - id: bombard_core

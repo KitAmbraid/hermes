@@ -272,41 +272,90 @@ fn check_stage(rules: &mut Rules, pack: &Pack, si: usize, stage: &Stage) {
         &format!("{at}.objectives"),
         |id| format!("Two steps in stage \"{}\" have the id \"{id}\"", stage.id),
     );
-    check_objectives(rules, &stage.objectives, &at);
-    check_unique(
-        rules,
-        stage.groups.iter().map(|g| g.id.as_str()),
-        &format!("{at}.groups"),
-        |id| format!("Two groups in stage \"{}\" have the id \"{id}\"", stage.id),
-    );
-    for (gi, group) in stage.groups.iter().enumerate() {
-        let gat = format!("{at}.groups[{gi}]");
-        check_unique(
-            rules,
-            group.objectives.iter().map(|o| o.id.as_str()),
-            &format!("{gat}.objectives"),
-            |id| {
-                format!(
-                    "Two steps in group \"{}\" of stage \"{}\" have the id \"{id}\"",
-                    group.id, stage.id
-                )
-            },
-        );
-        check_objectives(rules, &group.objectives, &gat);
+    check_objectives(rules, &stage.id, &stage.objectives, &at, None);
+}
+
+/// Checks the steps and groups in `objectives`, listed at `{parent}.objectives`.
+/// `group` is the group they sit in, if any.
+fn check_objectives(
+    rules: &mut Rules,
+    stage_id: &str,
+    objectives: &[Objective],
+    parent: &str,
+    group: Option<&Objective>,
+) {
+    for (oi, objective) in objectives.iter().enumerate() {
+        let at = format!("{parent}.objectives[{oi}]");
+        match objective.kind {
+            ObjectiveKind::Group => check_group(rules, stage_id, objective, &at, group),
+            kind => {
+                if kind == ObjectiveKind::Counter && objective.target.is_none() {
+                    rules.report(
+                        format!("Step \"{}\" needs a target", objective.id),
+                        Some("Counter steps need a target: how many to reach."),
+                        at.clone(),
+                    );
+                }
+                if !objective.objectives.is_empty() {
+                    rules.report(
+                        format!("Step \"{}\" can't have steps of its own", objective.id),
+                        Some("Use type: group to group steps."),
+                        format!("{at}.objectives"),
+                    );
+                }
+            }
+        }
     }
 }
 
-fn check_objectives(rules: &mut Rules, objectives: &[Objective], parent: &str) {
-    for (oi, objective) in objectives.iter().enumerate() {
-        let at = format!("{parent}.objectives[{oi}]");
-        if objective.kind != ObjectiveKind::Check && objective.target.is_none() {
+fn check_group(
+    rules: &mut Rules,
+    stage_id: &str,
+    group: &Objective,
+    at: &str,
+    parent: Option<&Objective>,
+) {
+    if let Some(parent) = parent {
+        rules.report(
+            format!("Group \"{}\" is inside group \"{}\"", group.id, parent.id),
+            Some("Groups can't be nested."),
+            at.to_string(),
+        );
+        return;
+    }
+    for (field, present) in [
+        ("target", group.target.is_some()),
+        ("source", group.source.is_some()),
+        ("note", group.note.is_some()),
+    ] {
+        if present {
             rules.report(
-                format!("Step \"{}\" needs a target", objective.id),
-                Some("Counter steps need a target: how many to reach."),
-                at.clone(),
+                format!("Group \"{}\" can't have a {field}", group.id),
+                None,
+                format!("{at}.{field}"),
             );
         }
     }
+    if group.objectives.is_empty() {
+        rules.report(
+            format!("Group \"{}\" needs at least one step", group.id),
+            None,
+            at.to_string(),
+        );
+        return;
+    }
+    check_unique(
+        rules,
+        group.objectives.iter().map(|o| o.id.as_str()),
+        &format!("{at}.objectives"),
+        |id| {
+            format!(
+                "Two steps in group \"{}\" of stage \"{stage_id}\" have the id \"{id}\"",
+                group.id
+            )
+        },
+    );
+    check_objectives(rules, stage_id, &group.objectives, at, Some(group));
 }
 
 fn load_problem(err: &LoadError) -> Problem {
@@ -347,6 +396,8 @@ fn shape_problem(err: &marked_yaml::FromNodeError) -> Problem {
         Error::UnknownFieldError(name, expected, _) => {
             let hint = if path == "slot_rule" {
                 "Rename slot_rule: to type:.".to_string()
+            } else if name == "groups" && path.starts_with("stages[") {
+                "Move each group into objectives: with type: group.".to_string()
             } else {
                 format!("Expected one of: {}.", expected.join(", "))
             };
@@ -389,7 +440,7 @@ fn shape_problem(err: &marked_yaml::FromNodeError) -> Problem {
 
 const NAME_GAME_HINT: &str = "Packs now need a display name and the game it's for, e.g. name: Zodiac Weapons and game: Final Fantasy XIV.";
 const PACK_TYPES: &[&str] = &["variants", "kanban"];
-const STEP_TYPES: &[&str] = &["check", "counter"];
+const STEP_TYPES: &[&str] = &["check", "counter", "group"];
 
 /// The text between `prefix` and the next backtick, e.g. the name in "missing field `x`".
 fn quoted_after<'a>(msg: &'a str, prefix: &str) -> Option<&'a str> {
@@ -458,7 +509,12 @@ mod tests {
         assert_eq!(ink.target, Some(3));
         assert_eq!(ink.costs[0].qty, 75);
         let animus = pack.stages.iter().find(|s| s.id == "animus").unwrap();
-        assert_eq!(animus.groups.len(), 9);
+        let groups = animus
+            .objectives
+            .iter()
+            .filter(|o| o.kind == ObjectiveKind::Group)
+            .count();
+        assert_eq!(groups, 9);
     }
 
     #[test]
@@ -569,14 +625,20 @@ mod tests {
     fn unknown_step_type_lists_known_types() {
         let p = &parse_pack(&minimal().replace("type: check", "type: timer")).unwrap_err()[0];
         assert_eq!(p.message, r#"Unknown step type "timer""#);
-        assert_eq!(p.hint.as_deref(), Some("Known types: check, counter."));
+        assert_eq!(
+            p.hint.as_deref(),
+            Some("Known types: check, counter, group.")
+        );
     }
 
     #[test]
     fn gauge_step_type_is_rejected() {
         let p = &parse_pack(&minimal().replace("type: check", "type: gauge")).unwrap_err()[0];
         assert_eq!(p.message, r#"Unknown step type "gauge""#);
-        assert_eq!(p.hint.as_deref(), Some("Known types: check, counter."));
+        assert_eq!(
+            p.hint.as_deref(),
+            Some("Known types: check, counter, group.")
+        );
     }
 
     #[test]
@@ -833,32 +895,104 @@ mod tests {
         );
     }
 
+    /// `minimal()` plus a group `g` after `o1`, holding `body` (indented for a group's steps).
+    fn with_group(group_fields: &str, steps: &str) -> String {
+        format!(
+            "{}  - id: g\n    type: group\n    name: G\n{group_fields}    objectives:\n{steps}",
+            minimal()
+        )
+    }
+
+    const STEP_O2: &str = "    - id: o2\n      type: check\n      name: A\n";
+
+    #[test]
+    fn groups_sit_among_steps_in_order() {
+        let text = format!(
+            "{}  - id: o3\n    type: check\n    name: After\n",
+            with_group("", STEP_O2)
+        );
+        let pack = parse_pack(&text).expect("parses");
+        let items = &pack.stages[0].objectives;
+        let ids: Vec<_> = items.iter().map(|o| o.id.as_str()).collect();
+        assert_eq!(ids, ["o1", "g", "o3"]);
+        assert_eq!(items[1].kind, ObjectiveKind::Group);
+        assert_eq!(items[1].objectives[0].id, "o2");
+    }
+
+    #[test]
+    fn old_groups_list_says_move_into_objectives() {
+        let text = format!("{}  groups:\n  - id: g\n    name: G\n", minimal());
+        let p = only(&text);
+        assert_eq!(p.message, r#"Unknown field "groups""#);
+        assert_eq!(
+            p.hint.as_deref(),
+            Some("Move each group into objectives: with type: group.")
+        );
+    }
+
     #[test]
     fn duplicate_step_id_in_group() {
-        let text = format!(
-            "{}  groups:\n  - id: g\n    name: G\n    objectives:\n    - id: o2\n      type: check\n      name: A\n    - id: o2\n      type: check\n      name: B\n",
-            minimal()
+        let text = with_group(
+            "",
+            "    - id: o2\n      type: check\n      name: A\n    - id: o2\n      type: check\n      name: B\n",
         );
         assert_problem(
             &only(&text),
             r#"Two steps in group "g" of stage "s1" have the id "o2""#,
-            "stages[0].groups[0].objectives[1].id",
+            "stages[0].objectives[1].objectives[1].id",
             22,
         );
     }
 
     #[test]
-    fn duplicate_group_ids() {
-        let text = format!(
-            "{}  groups:\n  - id: g\n    name: G\n  - id: g\n    name: H\n",
-            minimal()
-        );
+    fn group_and_step_share_an_id() {
+        let text = with_group("", STEP_O2).replace("- id: g", "- id: o1");
         assert_problem(
             &only(&text),
-            r#"Two groups in stage "s1" have the id "g""#,
-            "stages[0].groups[1].id",
-            18,
+            r#"Two steps in stage "s1" have the id "o1""#,
+            "stages[0].objectives[1].id",
+            15,
         );
+    }
+
+    #[test]
+    fn group_without_steps() {
+        let text = format!("{}  - id: g\n    type: group\n    name: G\n", minimal());
+        assert_problem(
+            &only(&text),
+            r#"Group "g" needs at least one step"#,
+            "stages[0].objectives[1]",
+            15,
+        );
+    }
+
+    #[test]
+    fn group_with_target_source_or_note() {
+        for field in ["target: 3", "source: A - B - C", "note: hi"] {
+            let text = with_group(&format!("    {field}\n"), STEP_O2);
+            let name = field.split(':').next().unwrap();
+            let p = only(&text);
+            assert_eq!(p.message, format!(r#"Group "g" can't have a {name}"#));
+            assert_eq!(p.path, format!("stages[0].objectives[1].{name}"));
+        }
+    }
+
+    #[test]
+    fn step_with_steps_of_its_own() {
+        let text = format!("{}    objectives:\n{}", minimal(), STEP_O2);
+        let p = only(&text);
+        assert_eq!(p.message, r#"Step "o1" can't have steps of its own"#);
+        assert_eq!(p.hint.as_deref(), Some("Use type: group to group steps."));
+        assert_eq!(p.path, "stages[0].objectives[0].objectives");
+    }
+
+    #[test]
+    fn group_inside_a_group() {
+        let inner = "    - id: h\n      type: group\n      name: H\n      objectives:\n      - id: o9\n        type: check\n        name: Z\n";
+        let p = only(&with_group("", inner));
+        assert_eq!(p.message, r#"Group "h" is inside group "g""#);
+        assert_eq!(p.hint.as_deref(), Some("Groups can't be nested."));
+        assert_eq!(p.path, "stages[0].objectives[1].objectives[0]");
     }
 
     #[test]

@@ -52,16 +52,10 @@ fn find_objective<'a>(
     group_id: Option<&str>,
     objective_id: &str,
 ) -> Option<&'a pack::Objective> {
-    match group_id {
-        None => stage.objectives.iter().find(|o| o.id == objective_id),
-        Some(group_id) => stage
-            .groups
-            .iter()
-            .find(|g| g.id == group_id)?
-            .objectives
-            .iter()
-            .find(|o| o.id == objective_id),
-    }
+    stage
+        .steps()
+        .find(|(g, o)| g.map(|g| g.id.as_str()) == group_id && o.id == objective_id)
+        .map(|(_, o)| o)
 }
 
 #[tauri::command]
@@ -313,6 +307,8 @@ fn objective_max(objective: &pack::Objective) -> u32 {
     match objective.kind {
         ObjectiveKind::Check => 1,
         ObjectiveKind::Counter => objective.target.unwrap_or(0),
+        // Steps never are groups; a group holds no value of its own.
+        ObjectiveKind::Group => 0,
     }
 }
 
@@ -353,14 +349,12 @@ fn plan_completion(
         return Err(format!("stage {stage_id} is locked for {variant_id}"));
     }
 
-    let ungrouped = stage.objectives.iter().map(|o| ("", o));
-    let grouped = stage
-        .groups
-        .iter()
-        .flat_map(|g| g.objectives.iter().map(move |o| (g.id.as_str(), o)));
-    Ok(ungrouped
-        .chain(grouped)
-        .map(|(g, o)| (g.to_string(), o.id.clone(), objective_max(o) as i64))
+    Ok(stage
+        .steps()
+        .map(|(g, o)| {
+            let group_id = g.map_or(String::new(), |g| g.id.clone());
+            (group_id, o.id.clone(), objective_max(o) as i64)
+        })
         .collect())
 }
 
@@ -412,7 +406,7 @@ pub async fn reorder_variants(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::{Group, Objective, ObjectiveKind, Pack, PackType, Stage, Variant};
+    use crate::pack::{Objective, ObjectiveKind, Pack, PackType, Stage, Variant};
     use std::collections::HashMap;
 
     fn check(id: &str) -> Objective {
@@ -424,6 +418,15 @@ mod tests {
             source: None,
             note: None,
             costs: vec![],
+            objectives: vec![],
+        }
+    }
+
+    fn group(id: &str, objectives: Vec<Objective>) -> Objective {
+        Objective {
+            kind: ObjectiveKind::Group,
+            objectives,
+            ..check(id)
         }
     }
 
@@ -445,7 +448,6 @@ mod tests {
                 id: "s".into(),
                 name: "S".into(),
                 objectives: vec![check("a"), check("b"), check("c")],
-                groups: vec![],
                 costs: vec![],
                 requires: vec![],
                 ordered: false,
@@ -513,13 +515,7 @@ mod tests {
         p.stages.push(Stage {
             id: "s2".into(),
             name: "S2".into(),
-            objectives: vec![counter("u", None)],
-            groups: vec![Group {
-                id: "g".into(),
-                name: "G".into(),
-                objectives: vec![counter("x", Some(3))],
-                costs: vec![],
-            }],
+            objectives: vec![counter("u", None), group("g", vec![counter("x", Some(3))])],
             costs: vec![],
             requires: vec!["s".into()],
             ordered: false,

@@ -118,7 +118,11 @@ fn build_materials(stage: &Stage) -> Vec<MaterialGroup> {
             costs: cost_lines(&stage.costs),
         });
     }
-    for group in stage.groups.iter().filter(|g| !g.costs.is_empty()) {
+    let groups = stage
+        .objectives
+        .iter()
+        .filter(|o| o.kind == ObjectiveKind::Group);
+    for group in groups.filter(|g| !g.costs.is_empty()) {
         out.push(MaterialGroup {
             group_id: Some(group.id.clone()),
             group_label: Some(group.name.clone()),
@@ -152,7 +156,7 @@ fn build_objective_view(
     // Stored progress may exceed a target lowered by a pack update; cap on display only.
     let value = (progress.get(&key).copied().unwrap_or(0).max(0) as u32).min(max);
     let target = match objective.kind {
-        ObjectiveKind::Check => None,
+        ObjectiveKind::Check | ObjectiveKind::Group => None,
         ObjectiveKind::Counter => objective.target,
     };
 
@@ -182,27 +186,20 @@ fn flatten_objectives(
     variant_id: &str,
     progress: &ProgressMap,
 ) -> Vec<ObjectiveView> {
-    let mut out: Vec<ObjectiveView> = stage
-        .objectives
-        .iter()
-        .map(|o| build_objective_view(o, variant, variant_id, &stage.id, None, None, progress))
-        .collect();
-
-    for group in &stage.groups {
-        out.extend(group.objectives.iter().map(|o| {
+    stage
+        .steps()
+        .map(|(group, o)| {
             build_objective_view(
                 o,
                 variant,
                 variant_id,
                 &stage.id,
-                Some(&group.id),
-                Some(&group.name),
+                group.map(|g| g.id.as_str()),
+                group.map(|g| g.name.as_str()),
                 progress,
             )
-        }));
-    }
-
-    out
+        })
+        .collect()
 }
 
 // Stage order in a pack is assumed to be dependency order (a stage's
@@ -372,8 +369,8 @@ mod tests {
                         source: None,
                         note: None,
                         costs: vec![],
+                        objectives: vec![],
                     }],
-                    groups: vec![],
                     costs: vec![],
                     requires: vec![],
                     ordered: false,
@@ -392,8 +389,8 @@ mod tests {
                             currency: "tomestones".into(),
                             qty: 3,
                         }],
+                        objectives: vec![],
                     }],
-                    groups: vec![],
                     costs: vec![
                         Cost {
                             currency: "gil".into(),
@@ -409,6 +406,45 @@ mod tests {
                 },
             ],
         }
+    }
+
+    #[test]
+    fn steps_and_groups_keep_pack_order() {
+        let pack = two_stage_pack();
+        let step = |id: &str| Objective {
+            id: id.into(),
+            ..pack.stages[0].objectives[0].clone()
+        };
+        let mut stage = pack.stages[0].clone();
+        stage.objectives = vec![
+            step("a"),
+            Objective {
+                kind: ObjectiveKind::Group,
+                name: "Book".into(),
+                objectives: vec![step("b")],
+                ..step("g")
+            },
+            step("c"),
+        ];
+        let views = flatten_objectives(&stage, &pack.variants[0], "A", &ProgressMap::new());
+        let got: Vec<_> = views
+            .iter()
+            .map(|o| {
+                (
+                    o.id.as_str(),
+                    o.group_id.as_deref(),
+                    o.group_label.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("a", None, None),
+                ("b", Some("g"), Some("Book")),
+                ("c", None, None)
+            ]
+        );
     }
 
     #[test]
@@ -754,7 +790,6 @@ mod tests {
             id: "stage_c".into(),
             name: "Stage C".into(),
             objectives: vec![pack.stages[0].objectives[0].clone()],
-            groups: vec![],
             costs: vec![],
             requires: vec!["stage_b".into()],
             ordered: false,

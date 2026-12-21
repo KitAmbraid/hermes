@@ -69,10 +69,9 @@ impl Variant {
 pub struct Stage {
     pub id: String,
     pub name: String,
+    /// Steps and groups, in the order they are shown.
     #[serde(default)]
     pub objectives: Vec<Objective>,
-    #[serde(default)]
-    pub groups: Vec<Group>,
     #[serde(default)]
     pub costs: Vec<Cost>,
     #[serde(default, deserialize_with = "one_or_many")]
@@ -81,15 +80,27 @@ pub struct Stage {
     pub ordered: bool,
 }
 
-#[derive(Debug, Deserialize, Clone, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct Group {
-    pub id: String,
-    pub name: String,
-    #[serde(default)]
-    pub objectives: Vec<Objective>,
-    #[serde(default)]
-    pub costs: Vec<Cost>,
+impl Stage {
+    /// Every step of the stage in order, with the group it sits in (if any).
+    /// Groups themselves aren't yielded; their steps are.
+    pub fn steps(&self) -> impl Iterator<Item = (Option<&Objective>, &Objective)> {
+        self.objectives.iter().flat_map(|o| {
+            let items: Box<dyn Iterator<Item = (Option<&Objective>, &Objective)>> =
+                if o.kind == ObjectiveKind::Group {
+                    Box::new(o.objectives.iter().map(move |step| (Some(o), step)))
+                } else {
+                    Box::new(std::iter::once((None, o)))
+                };
+            items
+        })
+    }
+
+    /// The group with this id, if the stage has one.
+    pub fn group(&self, group_id: &str) -> Option<&Objective> {
+        self.objectives
+            .iter()
+            .find(|o| o.kind == ObjectiveKind::Group && o.id == group_id)
+    }
 }
 
 #[derive(Debug, Deserialize, Clone, PartialEq)]
@@ -105,6 +116,9 @@ pub struct Objective {
     pub note: Option<String>,
     #[serde(default)]
     pub costs: Vec<Cost>,
+    /// A group's steps. Only groups have them.
+    #[serde(default)]
+    pub objectives: Vec<Objective>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, Copy, PartialEq, Eq)]
@@ -112,6 +126,7 @@ pub struct Objective {
 pub enum ObjectiveKind {
     Check,
     Counter,
+    Group,
 }
 
 #[derive(Debug, Deserialize, Clone, PartialEq)]
