@@ -313,13 +313,15 @@ fn objective_max(objective: &pack::Objective) -> u32 {
 }
 
 /// The writes that mark every objective of a stage done for one variant, as
-/// `(group_id, objective_id, value)`. Refuses skipped and locked cells.
+/// `(group_id, objective_id, value)`; with `group_id`, only that group's steps.
+/// Refuses skipped and locked cells.
 fn plan_completion(
     pack: &pack::Pack,
     variant_ids: &[String],
     progress: &ProgressMap,
     variant_id: &str,
     stage_id: &str,
+    group_id: Option<&str>,
 ) -> Result<Vec<(String, String, i64)>, String> {
     let stage = pack
         .stages
@@ -349,8 +351,15 @@ fn plan_completion(
         return Err(format!("stage {stage_id} is locked for {variant_id}"));
     }
 
+    if let Some(group_id) = group_id
+        && stage.group(group_id).is_none()
+    {
+        return Err("group not found".to_string());
+    }
+
     Ok(stage
         .steps()
+        .filter(|(g, _)| group_id.is_none() || g.map(|g| g.id.as_str()) == group_id)
         .map(|(g, o)| {
             let group_id = g.map_or(String::new(), |g| g.id.clone());
             (group_id, o.id.clone(), objective_max(o) as i64)
@@ -364,6 +373,7 @@ pub async fn complete_stage(
     tracker_id: String,
     variant_id: String,
     stage_id: String,
+    group_id: Option<String>,
 ) -> Result<TrackerView, String> {
     let tracker = db::get_tracker(&state.pool, &tracker_id)
         .await
@@ -377,7 +387,14 @@ pub async fn complete_stage(
         .await
         .map_err(|e| e.to_string())?;
 
-    let writes = plan_completion(&pack, &variant_ids, &progress, &variant_id, &stage_id)?;
+    let writes = plan_completion(
+        &pack,
+        &variant_ids,
+        &progress,
+        &variant_id,
+        &stage_id,
+        group_id.as_deref(),
+    )?;
     db::set_progress_many(&state.pool, &tracker_id, &variant_id, &stage_id, &writes)
         .await
         .map_err(|e| e.to_string())?;
@@ -544,21 +561,36 @@ mod tests {
             &ProgressMap::new(),
             "PLD",
             "s",
+            None,
         );
         assert_eq!(plan, Ok(vec![w("", "a", 1), w("", "b", 1), w("", "c", 1)]));
     }
 
     #[test]
     fn plan_completion_includes_groups() {
-        let plan =
-            plan_completion(&completion_pack(), &ids(&["PLD"]), &s_done(), "PLD", "s2").unwrap();
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD"]),
+            &s_done(),
+            "PLD",
+            "s2",
+            None,
+        )
+        .unwrap();
         assert!(plan.contains(&w("g", "x", 3)), "{plan:?}");
     }
 
     #[test]
     fn plan_completion_untargeted_counter_is_zero() {
-        let plan =
-            plan_completion(&completion_pack(), &ids(&["PLD"]), &s_done(), "PLD", "s2").unwrap();
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD"]),
+            &s_done(),
+            "PLD",
+            "s2",
+            None,
+        )
+        .unwrap();
         assert!(plan.contains(&w("", "u", 0)), "{plan:?}");
         assert_eq!(plan.len(), 2);
     }
@@ -571,6 +603,7 @@ mod tests {
             &ProgressMap::new(),
             "WAR",
             "s",
+            None,
         );
         assert_eq!(plan, Err("WAR skips stage s".to_string()));
     }
@@ -583,6 +616,7 @@ mod tests {
             &ProgressMap::new(),
             "PLD",
             "s2",
+            None,
         );
         assert_eq!(plan, Err("stage s2 is locked for PLD".to_string()));
     }
@@ -595,8 +629,48 @@ mod tests {
             &ProgressMap::new(),
             "WAR",
             "s2",
+            None,
         );
         assert_eq!(plan, Err("variant not in tracker".to_string()));
+    }
+
+    #[test]
+    fn plan_completion_of_a_group_writes_only_its_steps() {
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD"]),
+            &s_done(),
+            "PLD",
+            "s2",
+            Some("g"),
+        );
+        assert_eq!(plan, Ok(vec![w("g", "x", 3)]));
+    }
+
+    #[test]
+    fn plan_completion_rejects_unknown_group() {
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD"]),
+            &s_done(),
+            "PLD",
+            "s2",
+            Some("nope"),
+        );
+        assert_eq!(plan, Err("group not found".to_string()));
+    }
+
+    #[test]
+    fn plan_completion_of_a_group_rejects_locked() {
+        let plan = plan_completion(
+            &completion_pack(),
+            &ids(&["PLD"]),
+            &ProgressMap::new(),
+            "PLD",
+            "s2",
+            Some("g"),
+        );
+        assert_eq!(plan, Err("stage s2 is locked for PLD".to_string()));
     }
 
     #[test]
@@ -607,6 +681,7 @@ mod tests {
             &ProgressMap::new(),
             "PLD",
             "nope",
+            None,
         );
         assert_eq!(plan, Err("stage not found".to_string()));
     }

@@ -39,12 +39,12 @@ export function createTrackerStore(trackerId: string) {
     }
   }
 
-  async function completeStage(variantId: string, stageId: string) {
+  async function completeStage(variantId: string, stageId: string, groupId: string | null = null) {
     if (!view) return;
 
     error = null;
     try {
-      view = await completeStageApi(trackerId, variantId, stageId);
+      view = await completeStageApi(trackerId, variantId, stageId, groupId);
     } catch (e) {
       error = String(e);
     }

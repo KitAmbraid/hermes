@@ -137,9 +137,20 @@ describe("createTrackerStore", () => {
     await store.load();
     await store.completeStage("PLD", "relic");
 
-    expect(complete).toHaveBeenCalledWith("t1", "PLD", "relic");
+    expect(complete).toHaveBeenCalledWith("t1", "PLD", "relic", null);
     expect(store.view).toEqual(updatedView);
     expect(store.error).toBeNull();
+  });
+
+  test("completeStage() with a group completes only that group", async () => {
+    vi.spyOn(api, "getTrackerView").mockResolvedValue(baseView);
+    const complete = vi.spyOn(api, "completeStage").mockResolvedValue(baseView);
+
+    const store = createTrackerStore("t1");
+    await store.load();
+    await store.completeStage("PLD", "animus", "skyfall_i");
+
+    expect(complete).toHaveBeenCalledWith("t1", "PLD", "animus", "skyfall_i");
   });
 
   test("completeStage() keeps the view and shows the error when it fails", async () => {

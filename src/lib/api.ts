@@ -60,9 +60,17 @@ export function setObjective(
   });
 }
 
-/** Marks every step of a stage done for one variant and returns the updated view. */
-export function completeStage(trackerId: string, variantId: string, stageId: string): Promise<TrackerView> {
-  return invoke("complete_stage", { trackerId, variantId, stageId });
+/**
+ * Marks every step of a stage done for one variant (only the group's steps when
+ * `groupId` is given) and returns the updated view.
+ */
+export function completeStage(
+  trackerId: string,
+  variantId: string,
+  stageId: string,
+  groupId: string | null,
+): Promise<TrackerView> {
+  return invoke("complete_stage", { trackerId, variantId, stageId, groupId });
 }
 
 /** Stores a new column order for the tracker's variants and returns the updated view. */
