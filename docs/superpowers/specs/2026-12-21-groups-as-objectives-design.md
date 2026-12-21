@@ -103,7 +103,10 @@ objectives:
   tracker: add `open_groups` to the table list in `db.rs`'s tracker delete, next
   to `stage_notes`.
   A new command `set_group_open(tracker_id, variant_id, stage_id, group_id, open)`
-  inserts or deletes a row. Each `VariantStageProgress` cell gets
+  inserts or deletes a row. Kanban trackers need no special case: they have the
+  single hidden variant `_` (`pack::KANBAN_VARIANT`), which their cells, progress
+  and the board's card click already use. Their rows use `variant_id = "_"`, which
+  gives one open state per tracker + stage + group. Each `VariantStageProgress` cell gets
   `open_groups: Vec<String>`, which `load_view` fills like notes.
 
 ### Panel (`StageDetailPanel.svelte`)
@@ -141,4 +144,4 @@ collapsible groups and group "Mark all done" under Added.
   ones.
 - Test coverage: parsing/validation of each rule above, interleaved order in the
   view and panel, group-scoped completion and its refusals, open-state
-  persistence and deletion, and `diff.rs` with nested steps.
+  persistence and deletion (including a kanban tracker), and `diff.rs` with nested steps.
