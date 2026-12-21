@@ -327,7 +327,6 @@ pub fn build_tracker_view(
     }
 }
 
-/// Sum of every variant-stage cell's progress, matching the header's overall bar.
 /// Fills each cell's `open_groups` from what the tracker has saved.
 pub fn apply_open_groups(view: &mut TrackerView, open: &OpenGroups) {
     for stage in &mut view.stages {
@@ -343,6 +342,7 @@ pub fn apply_open_groups(view: &mut TrackerView, open: &OpenGroups) {
     }
 }
 
+/// Sum of every variant-stage cell's progress, matching the header's overall bar.
 pub fn overall_progress(view: &TrackerView) -> Fraction {
     view.stages.iter().flat_map(|s| s.per_variant.iter()).fold(
         Fraction { done: 0, total: 0 },
