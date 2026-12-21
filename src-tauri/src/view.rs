@@ -93,11 +93,10 @@ pub struct TrackerView {
     pub notes: Notes,
 }
 
-fn is_complete(objective: &ObjectiveView) -> bool {
-    match objective.target {
-        Some(target) => objective.value >= target,
-        None => objective.value >= 1,
-    }
+/// What a step is worth toward its stage's progress: 1 for a check, the
+/// target for a counter.
+fn objective_max(objective: &ObjectiveView) -> u32 {
+    objective.target.unwrap_or(1)
 }
 
 fn cost_lines(costs: &[Cost]) -> Vec<CostLine> {
@@ -275,8 +274,8 @@ pub fn build_tracker_view(
                         });
                     }
                     let objectives = flatten_objectives(stage, variant, variant_id, progress);
-                    let done = objectives.iter().filter(|o| is_complete(o)).count() as u32;
-                    let total = objectives.len() as u32;
+                    let done = objectives.iter().map(|o| o.value).sum::<u32>();
+                    let total = objectives.iter().map(objective_max).sum::<u32>();
                     if !locked && done == total {
                         done_stages.push(stage.id.as_str());
                     }
@@ -599,7 +598,7 @@ mod tests {
         pack.variants[1].skip_stages = vec!["stage_a".into()];
         let view = build_tracker_view("t1", &pack, &both(), &HashMap::new(), &Notes::new());
         let overall = overall_progress(&view);
-        assert_eq!((overall.done, overall.total), (0, 3));
+        assert_eq!((overall.done, overall.total), (0, 5));
     }
 
     #[test]
@@ -625,7 +624,7 @@ mod tests {
             .iter()
             .find(|p| p.variant_id == "PLD")
             .unwrap();
-        assert_eq!(pld.progress.done, 0); // 1 < target 2, not yet complete
+        assert_eq!(pld.progress.done, 1); // a counter at 1 of 2 counts 1
         assert_eq!(pld.objectives[0].value, 1);
         assert_eq!(pld.objectives[0].costs[0].qty, 3);
 
@@ -701,7 +700,8 @@ mod tests {
         let view = build_tracker_view("t1", &pack, &ids, &progress, &Notes::new());
         let cell = &view.stages[1].per_variant[0];
         assert_eq!(cell.objectives[0].value, 2);
-        assert_eq!(cell.progress.done, 1);
+        assert_eq!(cell.progress.done, 2);
+        assert_eq!(cell.progress.total, 2);
     }
 
     #[test]
@@ -739,7 +739,42 @@ mod tests {
         let view = build_tracker_view("t1", &pack, &ids, &progress, &Notes::new());
         let overall = overall_progress(&view);
         assert_eq!(overall.done, 1);
-        assert_eq!(overall.total, 4);
+        assert_eq!(overall.total, 6);
+    }
+
+    #[test]
+    fn counter_counts_its_value_and_target() {
+        let mut pack = two_stage_pack();
+        pack.stages[1].requires = vec![];
+        pack.stages[1].objectives[0].target = Some(3);
+        let mut check = pack.stages[0].objectives[0].clone();
+        check.id = "obj_check".into();
+        pack.stages[1].objectives.insert(0, check);
+        pack.stages.push(Stage {
+            id: "stage_c".into(),
+            name: "Stage C".into(),
+            objectives: vec![pack.stages[0].objectives[0].clone()],
+            groups: vec![],
+            costs: vec![],
+            requires: vec!["stage_b".into()],
+            ordered: false,
+        });
+        let ids = vec!["PLD".to_string()];
+        let progress = HashMap::from([
+            done("PLD", "stage_b", "obj_check"),
+            (
+                ("PLD".into(), "stage_b".into(), "".into(), "obj_b".into()),
+                2,
+            ),
+        ]);
+
+        let view = build_tracker_view("t1", &pack, &ids, &progress, &Notes::new());
+        let b = cell(&view, "stage_b", "PLD");
+        assert_eq!((b.progress.done, b.progress.total), (3, 4));
+        assert!(
+            cell(&view, "stage_c", "PLD").locked,
+            "2/3 counter is not complete"
+        );
     }
 
     /// `two_stage_pack` plus `stage_c`, which requires both `stage_a` and `stage_b`.
@@ -810,7 +845,7 @@ mod tests {
         assert!(cell(&view, "stage_a", "PLD").started);
         let b = cell(&view, "stage_b", "PLD");
         assert!(b.started);
-        assert_eq!(b.progress.done, 0);
+        assert_eq!(b.progress.done, 1);
     }
 
     #[test]
