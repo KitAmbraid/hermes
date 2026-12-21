@@ -5,6 +5,7 @@ mod ops;
 mod pack;
 mod pack_commands;
 mod registry;
+mod update;
 mod validate;
 mod view;
 
@@ -38,6 +39,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(window_state_flags())
@@ -102,6 +105,7 @@ pub fn run() {
             pack_commands::reveal_pack_file,
             pack_commands::open_packs_dir,
             pack_commands::list_pack_entries,
+            update::install_kind,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
