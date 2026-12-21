@@ -14,6 +14,9 @@
     readOnly = false,
     note = null,
     onNoteChange,
+    openGroups = [],
+    onGroupToggle,
+    onCompleteGroup,
   }: {
     stageLabel: string;
     variantLabel: string;
@@ -29,6 +32,12 @@
     note?: string | null;
     /** Saves the note. The note field is shown only when this is given. */
     onNoteChange?: (text: string) => void;
+    /** Ids of the groups shown open; every other group is closed. */
+    openGroups?: string[];
+    /** Asks to open or close a group. */
+    onGroupToggle?: (groupId: string, open: boolean) => void;
+    /** Marks every step of one group done. Its button is shown only when this is given. */
+    onCompleteGroup?: (groupId: string) => void;
   } = $props();
 
   const NOTE_DEBOUNCE_MS = 500;
@@ -98,30 +107,35 @@
   );
 
   interface Section {
+    key: string;
     id: string | null;
     label: string | null;
     objectives: ObjectiveView[];
     materials: CostLine[];
   }
 
-  // Objectives arrive flat; collect them into ungrouped and per-group sections,
-  // keeping pack order, and attach each group's own materials to its section.
+  // Objectives arrive flat in pack order. Each group becomes one section, and
+  // each run of ungrouped steps between groups another, so order is kept.
+  // A group's own materials are attached to its section.
   let sections = $derived.by(() => {
     const out: Section[] = [];
-    const byKey = new Map<string, Section>();
     for (const objective of objectives) {
-      const key = objective.groupId ?? "";
-      let section = byKey.get(key);
-      if (!section) {
-        section = { id: objective.groupId, label: objective.groupLabel, objectives: [], materials: [] };
-        byKey.set(key, section);
-        out.push(section);
+      const last = out.at(-1);
+      if (last && last.id === objective.groupId) {
+        last.objectives.push(objective);
+        continue;
       }
-      section.objectives.push(objective);
+      out.push({
+        key: objective.groupId ? `group:${objective.groupId}` : `steps:${out.length}`,
+        id: objective.groupId,
+        label: objective.groupLabel,
+        objectives: [objective],
+        materials: [],
+      });
     }
     for (const material of materials) {
       if (material.groupId) {
-        const section = byKey.get(material.groupId);
+        const section = out.find((s) => s.id === material.groupId);
         if (section) section.materials = material.costs;
       }
     }
@@ -283,25 +297,59 @@
       ></textarea>
     </label>
   {/if}
-  {#each sections as section (section.id ?? "")}
+  {#each sections as section (section.key)}
     {#if section.id}
-      <section class="group" aria-label={section.label ?? section.id}>
+      {@const groupId = section.id}
+      {@const open = openGroups.includes(groupId)}
+      {@const done = sectionDone(section.objectives)}
+      {@const total = sectionTotal(section.objectives)}
+      <section class="group" class:open aria-label={section.label ?? groupId}>
         <header class="group-header">
-          <h3>{section.label}</h3>
+          <h3>
+            <button
+              type="button"
+              class="toggle"
+              aria-expanded={open}
+              aria-controls="group-body-{groupId}"
+              onclick={() => onGroupToggle?.(groupId, !open)}
+            >
+              <svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                ><path d="M9 6l6 6-6 6" /></svg
+              >
+              {section.label}
+            </button>
+          </h3>
           <span class="count">
-            {sectionDone(section.objectives)}
-            <span class="of">/ {sectionTotal(section.objectives)}</span>
+            {done}
+            <span class="of">/ {total}</span>
           </span>
+          {#if onCompleteGroup}
+            <button
+              type="button"
+              class="group-complete"
+              disabled={readOnly || done >= total}
+              onclick={() => onCompleteGroup(groupId)}
+            >
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                ><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+              >
+              Mark all done
+            </button>
+          {/if}
         </header>
-        <ul class="steps">
-          {#each section.objectives as objective (objective.id)}
-            {@render objectiveRow(objective)}
-          {/each}
-        </ul>
-        {#if section.materials.length > 0}
-          <div class="group-materials">
-            <span class="group-label">Materials</span>
-            {@render costList(section.materials)}
+        {#if open}
+          <div class="group-body" id="group-body-{groupId}">
+            <ul class="steps">
+              {#each section.objectives as objective (objective.id)}
+                {@render objectiveRow(objective)}
+              {/each}
+            </ul>
+            {#if section.materials.length > 0}
+              <div class="group-materials">
+                <span class="group-label">Materials</span>
+                {@render costList(section.materials)}
+              </div>
+            {/if}
           </div>
         {/if}
       </section>
@@ -610,9 +658,47 @@
   }
   .group-header {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+    align-items: center;
     gap: 12px;
+  }
+  .group-header h3 {
+    flex: 1;
+    min-width: 0;
+  }
+  .toggle {
+    width: 100%;
+    min-height: 32px;
+    padding: 0;
+    gap: 8px;
+    border: none;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: left;
+  }
+  /* Out-ranks the global button:hover, which would paint it grey. */
+  .toggle:hover:not(:disabled) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--hm-accent);
+  }
+  .chevron {
+    flex: none;
+    color: var(--hm-text-muted);
+    transition: transform 0.15s;
+  }
+  .group.open .chevron {
+    transform: rotate(90deg);
+  }
+  .group-complete {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .group-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
   .group-materials {
     display: flex;

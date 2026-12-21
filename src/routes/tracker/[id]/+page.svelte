@@ -69,6 +69,16 @@
     store.completeStage(selected.variantId, selected.stageId);
   }
 
+  function onCompleteGroup(groupId: string) {
+    if (!selected) return;
+    store.completeStage(selected.variantId, selected.stageId, groupId);
+  }
+
+  function onGroupToggle(groupId: string, open: boolean) {
+    if (!selected) return;
+    store.setGroupOpen(selected.variantId, selected.stageId, groupId, open);
+  }
+
   let activeStage = $derived.by(() => {
     if (!selected || !store.view) return null;
     const sel = selected;
@@ -112,8 +122,11 @@
           readOnly={activeCell.locked}
           note={store.view.notes[activeStage.id] ?? ""}
           onNoteChange={onNoteChange(activeStage.id)}
+          openGroups={activeCell.openGroups}
           {onChange}
           {onCompleteAll}
+          {onCompleteGroup}
+          {onGroupToggle}
           onClose={closePanel}
         />
       {/key}
@@ -124,8 +137,11 @@
         objectives={activeCell.objectives}
         materials={activeStage.materials}
         progress={activeCell.progress}
+        openGroups={activeCell.openGroups}
         {onChange}
         {onCompleteAll}
+        {onCompleteGroup}
+        {onGroupToggle}
         onClose={closePanel}
       />
     {/if}

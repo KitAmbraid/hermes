@@ -113,6 +113,7 @@ describe("StageDetailPanel groups", () => {
             costs: [{ label: "poetics", qty: 100 }],
           },
         ],
+        openGroups: ["skyfire_i", "skyfire_ii"],
         onChange: vi.fn(),
         onClose: vi.fn(),
       },
@@ -149,6 +150,106 @@ describe("StageDetailPanel groups", () => {
 
     const header = screen.getByRole("heading", { name: "Skyfire I" }).closest("header")!;
     expect(header.querySelector(".count")?.textContent?.replace(/\s+/g, " ").trim()).toBe("3 / 4");
+  });
+});
+
+describe("StageDetailPanel collapsible groups", () => {
+  const step = (id: string, groupId: string | null, value = 0): ObjectiveView => ({
+    id,
+    label: id,
+    kind: "check",
+    value,
+    target: null,
+    source: null,
+    note: null,
+    costs: [],
+    groupId,
+    groupLabel: groupId ? `Book ${groupId}` : null,
+  });
+
+  function renderGroups(over: Record<string, unknown> = {}) {
+    const onGroupToggle = vi.fn();
+    const onCompleteGroup = vi.fn();
+    render(StageDetailPanel, {
+      props: {
+        stageLabel: "Animus",
+        variantLabel: "BLM",
+        objectives: [step("before", null), step("a1", "g1"), step("a2", "g1"), step("after", null)],
+        materials: [{ groupId: "g1", groupLabel: "Book g1", costs: [{ label: "poetics", qty: 100 }] }],
+        onChange: vi.fn(),
+        onClose: vi.fn(),
+        onGroupToggle,
+        onCompleteGroup,
+        ...over,
+      },
+    });
+    return { onGroupToggle, onCompleteGroup };
+  }
+
+  test("a group starts closed: heading shown, steps and materials hidden", () => {
+    renderGroups();
+    const group = within(screen.getByRole("region", { name: "Book g1" }));
+    expect(group.getByRole("button", { name: "Book g1" })).toHaveAttribute("aria-expanded", "false");
+    expect(group.queryByLabelText("a1")).not.toBeInTheDocument();
+    expect(group.queryByText("poetics")).not.toBeInTheDocument();
+    expect(group.getByText("0")).toBeInTheDocument();
+  });
+
+  test("a group listed in openGroups shows its steps", () => {
+    renderGroups({ openGroups: ["g1"] });
+    const group = within(screen.getByRole("region", { name: "Book g1" }));
+    expect(group.getByRole("button", { name: "Book g1" })).toHaveAttribute("aria-expanded", "true");
+    expect(group.getByLabelText("a1")).toBeInTheDocument();
+    expect(group.getByText("poetics")).toBeInTheDocument();
+  });
+
+  test("clicking the heading asks to open, and to close an open group", async () => {
+    const closed = renderGroups();
+    await fireEvent.click(screen.getByRole("button", { name: "Book g1" }));
+    expect(closed.onGroupToggle).toHaveBeenCalledWith("g1", true);
+  });
+
+  test("clicking an open group's heading asks to close it", async () => {
+    const open = renderGroups({ openGroups: ["g1"] });
+    await fireEvent.click(screen.getByRole("button", { name: "Book g1" }));
+    expect(open.onGroupToggle).toHaveBeenCalledWith("g1", false);
+  });
+
+  test("toggling still works on a read-only stage", async () => {
+    const { onGroupToggle } = renderGroups({ readOnly: true });
+    const toggle = screen.getByRole("button", { name: "Book g1" });
+    expect(toggle).toBeEnabled();
+    await fireEvent.click(toggle);
+    expect(onGroupToggle).toHaveBeenCalledWith("g1", true);
+  });
+
+  test("a group's mark all done completes that group without toggling it", async () => {
+    const { onGroupToggle, onCompleteGroup } = renderGroups();
+    const group = within(screen.getByRole("region", { name: "Book g1" }));
+    await fireEvent.click(group.getByRole("button", { name: "Mark all done" }));
+    expect(onCompleteGroup).toHaveBeenCalledWith("g1");
+    expect(onGroupToggle).not.toHaveBeenCalled();
+  });
+
+  test("a group's mark all done is disabled when the group is complete", () => {
+    renderGroups({ objectives: [step("a1", "g1", 1)] });
+    const group = within(screen.getByRole("region", { name: "Book g1" }));
+    expect(group.getByRole("button", { name: "Mark all done" })).toBeDisabled();
+  });
+
+  test("a group's mark all done is disabled on a read-only stage", () => {
+    renderGroups({ readOnly: true });
+    const group = within(screen.getByRole("region", { name: "Book g1" }));
+    expect(group.getByRole("button", { name: "Mark all done" })).toBeDisabled();
+  });
+
+  test("steps after a group show after it", () => {
+    renderGroups({ openGroups: ["g1"] });
+    const before = screen.getByLabelText("before");
+    const region = screen.getByRole("region", { name: "Book g1" });
+    const after = screen.getByLabelText("after");
+    expect(before.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
