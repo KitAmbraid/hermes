@@ -132,6 +132,24 @@ describe("StageDetailPanel groups", () => {
     // A group's materials live inside its section, not in the stage-wide list.
     expect(screen.queryByRole("heading", { name: "Materials" })).not.toBeInTheDocument();
   });
+
+  test("a group's count weighs a counter by its target", () => {
+    render(StageDetailPanel, {
+      props: {
+        stageLabel: "Animus",
+        variantLabel: "BLM",
+        objectives: [
+          check("a1", "skyfire_i", "Skyfire I", 1),
+          { ...counter(2), id: "a2", target: 3, groupId: "skyfire_i", groupLabel: "Skyfire I" },
+        ],
+        onChange: vi.fn(),
+        onClose: vi.fn(),
+      },
+    });
+
+    const header = screen.getByRole("heading", { name: "Skyfire I" }).closest("header")!;
+    expect(header.querySelector(".count")?.textContent?.replace(/\s+/g, " ").trim()).toBe("3 / 4");
+  });
 });
 
 describe("StageDetailPanel counter stepper", () => {

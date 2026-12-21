@@ -78,6 +78,15 @@
     return objective.target != null && objective.value >= objective.target;
   }
 
+  // Same weighting as the backend's cell progress: a check is worth 1, a counter its target.
+  function sectionDone(objectives: ObjectiveView[]): number {
+    return objectives.reduce((sum, o) => sum + Math.min(o.value, o.target ?? 1), 0);
+  }
+
+  function sectionTotal(objectives: ObjectiveView[]): number {
+    return objectives.reduce((sum, o) => sum + (o.target ?? 1), 0);
+  }
+
   function step(objective: ObjectiveView, delta: number) {
     let next = Math.max(0, objective.value + delta);
     if (objective.target != null) next = Math.min(objective.target, next);
@@ -280,8 +289,8 @@
         <header class="group-header">
           <h3>{section.label}</h3>
           <span class="count">
-            {section.objectives.filter(isComplete).length}
-            <span class="of">/ {section.objectives.length}</span>
+            {sectionDone(section.objectives)}
+            <span class="of">/ {sectionTotal(section.objectives)}</span>
           </span>
         </header>
         <ul class="steps">
