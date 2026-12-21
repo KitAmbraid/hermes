@@ -9,6 +9,13 @@ mod validate;
 mod view;
 
 use tauri::Manager;
+use tauri_plugin_window_state::{StateFlags, WindowExt};
+
+/// What the window-state plugin saves and restores. Visibility is left
+/// out: the window starts hidden and `setup` always shows it.
+fn window_state_flags() -> StateFlags {
+    StateFlags::all() - StateFlags::VISIBLE
+}
 
 pub struct AppState {
     pub pool: sqlx::SqlitePool,
@@ -31,7 +38,21 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(window_state_flags())
+                .skip_initial_state("main")
+                .build(),
+        )
         .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                if let Err(e) = window.restore_state(window_state_flags()) {
+                    eprintln!("could not restore window state: {e}");
+                }
+                if let Err(e) = window.show() {
+                    eprintln!("could not show window: {e}");
+                }
+            }
             let handle = app.handle().clone();
             tauri::async_runtime::block_on(async move {
                 let data_dir = handle.path().app_data_dir().expect("no app data dir");
